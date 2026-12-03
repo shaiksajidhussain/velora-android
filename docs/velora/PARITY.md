@@ -11,7 +11,7 @@ Status as of `v1.0.0-alpha.1`. The iOS app (`Velora/App/BitChord`) is the design
 | Open Source Credits / GPL notice | ✅ | Settings › Open Source Credits; README |
 | Developer profile | ✅ | Photo, bio, skills, projects, 4 links, India; follows the theme |
 | Appearance engine (one store, iOS keys) | ✅ | `VeloraAppearance`; 20 unit tests |
-| 20 themes + studio slot | ✅ | All upstream screens follow them through the Material ColorScheme |
+| 20 themes + studio slot | ✅ | All upstream screens follow them through the Material ColorScheme. The gallery's iOS-style mock-up cards (added last) were not screenshot-checked |
 | Day/night schedule, OLED under Battery Saver | ✅ | Unit tested; the schedule wakes once per change, never on a tick |
 | 10 backgrounds with intensity/brightness | ✅ | Still images, rendered once at low resolution |
 | Custom Theme Studio | 🟡 | All editing features work. The picker is HEX plus HSV sliders, not iOS's colour wheel |
@@ -27,3 +27,11 @@ Status as of `v1.0.0-alpha.1`. The iOS app (`Velora/App/BitChord`) is the design
 | Search / Explore / artist / album / playlist pages | 🟡 | Take on the theme and backgrounds; no layout redesign beyond upstream |
 | Palette shortcut in the Home top bar (iOS) | ⬜ | Appearance is reached from Settings |
 | Release signing with a production key | ⬜ | Needs your keystore; the alpha APK is signed with the local debug **test** key |
+
+## Gates (final build, `472787ef`+)
+
+- Unit tests: 134 passed, 0 failed (`:sharedUi:jvmTest`), 20 of them VELORA's.
+- Lint (`:app:lintProdDebug`): 293 errors, the **same count as the upstream baseline** (`a085ac6f`). Nothing new from VELORA; the one VELORA error found was fixed.
+- Builds: `assembleProdDebug` and `assembleProdRelease` (R8-minified) succeed.
+- Playback: checked on the emulator in debug and release. The AudioTrack started and the position advanced. Signed out; no account used.
+- ANRs: the emulator (2 GB RAM, under heavy load) showed "isn't responding" during startup, for **upstream BitChord as well (3×)**. The release build recovered and played. Check this on a real device.

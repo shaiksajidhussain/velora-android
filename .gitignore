@@ -50,3 +50,6 @@ AGENTS.md
 
 # Claude Code session files (launch configs, worktrees)
 .claude/
+
+# VELORA release APKs (attach to releases instead)
+dist/*.apk
