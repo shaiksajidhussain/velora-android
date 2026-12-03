@@ -282,6 +282,7 @@ import com.music.bitchord.ui.components.LocalAppBackdrop
 import com.music.bitchord.ui.components.LocalLiquidGlassEnabled
 import com.music.bitchord.ui.components.backdrop.backdrops.LayerBackdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.layerBackdrop
+import com.music.bitchord.ui.velora.drawVeloraBackground
 import com.music.bitchord.ui.components.backdrop.backdrops.rememberLayerBackdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.rememberSnapshotBackdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.snapshotBackdropSource
@@ -447,12 +448,18 @@ class MainActivity : AppCompatActivity() {
             LaunchedEffect(highPerformance, performanceRefreshRate, composeView) {
                 applyPerformanceMode(highPerformance, performanceRefreshRate, composeView)
             }
-            val darkTheme = when (theme) {
+            val upstreamDark = when (theme) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
             }
-            BitChordTheme(darkTheme = darkTheme, font = appFont) {
+            // VELORA's one appearance engine: the chosen theme (or the schedule, or Battery
+            // Saver's OLED override) decides; the upstream Theme setting decides for System.
+            VeloraPowerSaveWatcher()
+            val velora = com.music.bitchord.ui.velora.rememberVeloraWindow(upstreamDark)
+            val darkTheme = velora.dark
+            val veloraBackground = androidx.compose.runtime.rememberUpdatedState(velora.background)
+            BitChordTheme(darkTheme = darkTheme, font = appFont, velora = velora.theme) {
                 // The glass surfaces sample this layer, and a layer records only
                 // what is drawn into it — which, for BitChord, is a page that
                 // paints no background of its own. Everywhere a page is not
@@ -462,10 +469,11 @@ class MainActivity : AppCompatActivity() {
                 // and text came through it untouched. The window's background is
                 // the floor the pages have always been drawn against, so it is
                 // laid down here too and the recording is opaque like the screen.
-                val windowBackground = MaterialTheme.colorScheme.background
-                val paintBackdrop: ContentDrawScope.() -> Unit = remember(windowBackground) {
+                // VELORA: the window's floor is the chosen background (a still image or the
+                // theme's canvas), so the glass samples the same surface the pages stand on.
+                val paintBackdrop: ContentDrawScope.() -> Unit = remember {
                     {
-                        drawRect(windowBackground)
+                        drawVeloraBackground(veloraBackground.value)
                         drawContent()
                     }
                 }
@@ -474,6 +482,10 @@ class MainActivity : AppCompatActivity() {
                     LocalOverscrollFactory provides iosOverscrollFactory,
                     LocalLiquidGlassEnabled provides liquidGlassEnabled,
                     LocalAppBackdrop provides appBackdrop,
+                    com.music.bitchord.ui.velora.LocalVeloraTheme provides velora.theme,
+                    com.music.bitchord.ui.velora.LocalVeloraTokens provides velora.tokens,
+                    com.music.bitchord.ui.velora.LocalGlobalBackground provides velora.background.background.isGlobal,
+                    LocalVeloraBackground provides veloraBackground,
                 ) {
                 // The window's width, measured rather than asked for.
                 //
@@ -493,6 +505,9 @@ class MainActivity : AppCompatActivity() {
                         windowHeight = maxHeight,
                         appBackdrop = appBackdrop,
                     )
+                    // VELORA's animated launch, over the app already loading underneath.
+                    val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+                    com.music.bitchord.ui.velora.VeloraLaunchSplash(reduceMotion = reduceAnimation)
                 }
                 }
             }
@@ -1127,6 +1142,9 @@ private fun BitChordApp(
     }
     val controller = rememberMediaController()
     val player = rememberPlayerState(controller)
+    // VELORA's Adaptive Artwork theme and Artwork Adaptive background follow the playing cover.
+    val playingArt = player.song?.thumbnailUrl
+    LaunchedEffect(playingArt) { com.music.bitchord.ui.velora.VeloraNowPlaying.artworkUrl.value = playingArt }
     val queueUndo by QueueScreenUndo.notice.collectAsStateWithLifecycle()
     // A music video's picture follows this controller's clock — see [MusicVideoEngine].
     DisposableEffect(controller) {
@@ -2950,10 +2968,11 @@ private fun BitChordApp(
         if (!navigator.pop() && !viewModel.closeMoodGenre()) selectedTab = TAB_HOME
     }
 
+    val veloraBackground = LocalVeloraBackground.current
     Box(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .drawBehind { drawVeloraBackground(veloraBackground.value) }
             // Nothing of the page under a portrait player that is fully up:
             // that player is its own window, opaque from edge to edge, and
             // this one drawing on behind it — the page, the glass bar and the
@@ -3277,9 +3296,22 @@ private fun BitChordApp(
                                 onConfirmBitPerfect = { confirmBitPerfect = it },
                                 contentPadding = listPadding,
                             )
+                        } else if (pageRoute is AppRoute.Velora) {
+                            androidx.compose.runtime.CompositionLocalProvider(
+                                com.music.bitchord.ui.velora.LocalVeloraNavigate provides { navigator.push(AppRoute.Velora(it)) },
+                            ) {
+                                com.music.bitchord.ui.velora.VeloraStudioPage(
+                                    page = pageRoute.page,
+                                    contentPadding = listPadding,
+                                    onBack = { navigator.pop() },
+                                )
+                            }
                         } else if (pageRoute == AppRoute.Settings || pageRoute is AppRoute.SettingsSection) {
                             // The main page and every category's page are the
                             // one screen, each showing its own share of the rows.
+                            androidx.compose.runtime.CompositionLocalProvider(
+                                com.music.bitchord.ui.velora.LocalVeloraNavigate provides { navigator.push(AppRoute.Velora(it)) },
+                            ) {
                             SettingsScreen(
                                 section = (pageRoute as? AppRoute.SettingsSection)?.category,
                                 onOpenSection = { navigator.push(AppRoute.SettingsSection(it)) },
@@ -3311,6 +3343,7 @@ private fun BitChordApp(
                                 onConfirmFixedVolume = { confirmFixedVolume = true },
                                 contentPadding = listPadding,
                             )
+                            }
                         } else if (page != null) {
                             // Local Music, Downloads and the other device folders are
                             // this same release page: the header any playlist has, then
@@ -4008,6 +4041,7 @@ private fun BitChordApp(
                         is AppRoute.SettingsSection -> stringResource(route.category.title)
                         is AppRoute.SettingsChoice -> stringResource(route.choice.title)
                         AppRoute.EqualizerPresets -> stringResource(R.string.equalizer_preset)
+                        is AppRoute.Velora -> route.page.title
                         AppRoute.Replay -> stringResource(R.string.replay)
                         null -> when {
                             detail != null && detailActiveShelf != null -> detailActiveShelf?.title.orEmpty()
@@ -4386,7 +4420,10 @@ private fun BitChordApp(
                 }
 
                 val miniArtwork = rememberMiniAutoMixArtwork(player.song, player.queue, player.queueIndex)
-                if (glassActive) Column(
+                // VELORA: Native Liquid Glass is the folding glass bar; the other mini player
+                // styles stand on their own above the tab bar.
+                val veloraMini by com.music.bitchord.ui.velora.VeloraAppearance.miniPlayer.collectAsStateWithLifecycle()
+                if (glassActive && veloraMini == com.music.bitchord.ui.velora.MiniPlayerStyle.LIQUID_GLASS) Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .widthIn(max = FLOATING_BAR_MAX_WIDTH)
@@ -6669,3 +6706,29 @@ private suspend fun LazyListState.scrollToTopEased() {
 
 /** Safely converts a nullable Float to non-null, defaulting to 0f for null. */
 private fun Float?.orZero(): Float = this ?: 0f
+
+
+/** The window's VELORA background, read at draw time so a change redraws without recomposing the pages. */
+internal val LocalVeloraBackground = androidx.compose.runtime.staticCompositionLocalOf<androidx.compose.runtime.State<com.music.bitchord.ui.velora.BackgroundSpec>> {
+    error("No VELORA background")
+}
+
+/** Keeps [com.music.bitchord.ui.velora.VeloraAppearance.powerSave] in step with Battery Saver. */
+@Composable
+private fun VeloraPowerSaveWatcher() {
+    val context = LocalContext.current
+    androidx.compose.runtime.DisposableEffect(context) {
+        val power = context.getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager
+        com.music.bitchord.ui.velora.VeloraAppearance.powerSave.value = power.isPowerSaveMode
+        val receiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: android.content.Context?, intent: android.content.Intent?) {
+                com.music.bitchord.ui.velora.VeloraAppearance.powerSave.value = power.isPowerSaveMode
+            }
+        }
+        androidx.core.content.ContextCompat.registerReceiver(
+            context, receiver, android.content.IntentFilter(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
+            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        onDispose { context.unregisterReceiver(receiver) }
+    }
+}

@@ -1,0 +1,358 @@
+package com.music.bitchord.ui.velora
+
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.json.Json
+
+/** Where the appearance choices are kept. The phone app plugs in SharedPreferences; tests and the desktop use memory. */
+interface VeloraStorage {
+    fun get(key: String): String?
+    fun put(key: String, value: String?)
+}
+
+class MemoryStorage : VeloraStorage {
+    private val map = mutableMapOf<String, String>()
+    override fun get(key: String) = map[key]
+    override fun put(key: String, value: String?) {
+        if (value == null) map.remove(key) else map[key] = value
+    }
+}
+
+/**
+ * The person's appearance choices: VELORA's one appearance engine (iOS: AppearanceStore).
+ *
+ * Kept apart from the upstream AppSettings on purpose: this is presentation only, so the redesign
+ * never writes to the settings that drive playback, accounts or sync. Every value is a StateFlow so
+ * a screen recomposes only for the choice it reads.
+ */
+object VeloraAppearance {
+    val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+        explicitNulls = false
+        prettyPrint = true
+        coerceInputValues = true
+    }
+
+    private object Key {
+        const val theme = "appearance.theme"
+        const val customAccent = "appearance.customAccent"
+        const val homeStyle = "appearance.homeStyle"
+        const val playerStyle = "appearance.playerStyle"
+        const val library = "appearance.libraryAppearance"
+        const val motion = "appearance.motionIntensity"
+        const val glass = "appearance.glassIntensity"
+        const val layoutColors = "appearance.layoutColors"
+        const val background = "appearance.background"
+        const val brightness = "appearance.backgroundBrightness"
+        const val intensity = "appearance.backgroundIntensity"
+        const val experience = "appearance.experience"
+        const val playerBackdrop = "appearance.playerBackdropIntensity"
+        const val progress = "appearance.progress"
+        const val controlStyle = "appearance.controlStyle"
+        const val controlDensity = "appearance.controlDensity"
+        const val artwork = "appearance.artworkPresentation"
+        const val miniPlayer = "appearance.miniPlayerStyle"
+        const val vinylTurns = "appearance.vinylTurns"
+        const val hideControls = "appearance.hideControls"
+        const val customThemes = "appearance.customThemes"
+        const val customTheme = "appearance.customTheme"
+        const val customPacks = "appearance.customPacks"
+        const val customPack = "appearance.customPack"
+        const val schedule = "appearance.themeSchedule"
+        const val lowPowerOLED = "appearance.lowPowerOLED"
+        const val appIcon = "appearance.appIcon"
+    }
+
+    private var storage: VeloraStorage = MemoryStorage()
+
+    private val _theme = MutableStateFlow(ThemeId.SYSTEM)
+    private val _customAccent = MutableStateFlow(AppearanceTheme.defaultAccent)
+    private val _homeStyle = MutableStateFlow(HomeStyle.default)
+    private val _playerStyle = MutableStateFlow(PlayerStyle.default)
+    private val _library = MutableStateFlow(LibraryAppearance.STANDARD)
+    private val _motion = MutableStateFlow(MotionIntensity.BALANCED)
+    private val _glass = MutableStateFlow(GlassIntensity.STANDARD)
+    private val _layoutColors = MutableStateFlow(false)
+    private val _background = MutableStateFlow(AppBackground.THEME_CANVAS)
+    private val _tuning = MutableStateFlow(BackgroundTuning())
+    private val _experience = MutableStateFlow<ExperiencePack?>(null)
+    private val _playerBackdrop = MutableStateFlow(0.85f)
+    private val _progress = MutableStateFlow(ProgressOptions())
+    private val _controlStyle = MutableStateFlow(ControlStyle.CLASSIC)
+    private val _controlDensity = MutableStateFlow(ControlDensity.AUTOMATIC)
+    private val _artwork = MutableStateFlow(ArtworkPresentation.AUTOMATIC)
+    private val _miniPlayer = MutableStateFlow(MiniPlayerStyle.LIQUID_GLASS)
+    private val _vinylTurns = MutableStateFlow(true)
+    private val _hideControls = MutableStateFlow(false)
+    private val _customThemes = MutableStateFlow<List<CustomTheme>>(emptyList())
+    private val _customThemeId = MutableStateFlow<String?>(null)
+    private val _customPacks = MutableStateFlow<List<CustomPack>>(emptyList())
+    private val _customPackId = MutableStateFlow<String?>(null)
+    private val _schedule = MutableStateFlow(ThemeSchedule())
+    private val _lowPowerOLED = MutableStateFlow(false)
+    private val _appIcon = MutableStateFlow("original")
+
+    val theme: StateFlow<ThemeId> = _theme.asStateFlow()
+    val customAccent: StateFlow<Rgb> = _customAccent.asStateFlow()
+    val homeStyle: StateFlow<HomeStyle> = _homeStyle.asStateFlow()
+    val playerStyle: StateFlow<PlayerStyle> = _playerStyle.asStateFlow()
+    val library: StateFlow<LibraryAppearance> = _library.asStateFlow()
+    val motion: StateFlow<MotionIntensity> = _motion.asStateFlow()
+    val glass: StateFlow<GlassIntensity> = _glass.asStateFlow()
+    val layoutColors: StateFlow<Boolean> = _layoutColors.asStateFlow()
+    val background: StateFlow<AppBackground> = _background.asStateFlow()
+    val tuning: StateFlow<BackgroundTuning> = _tuning.asStateFlow()
+    val experience: StateFlow<ExperiencePack?> = _experience.asStateFlow()
+    val playerBackdrop: StateFlow<Float> = _playerBackdrop.asStateFlow()
+    val progress: StateFlow<ProgressOptions> = _progress.asStateFlow()
+    val controlStyle: StateFlow<ControlStyle> = _controlStyle.asStateFlow()
+    val controlDensity: StateFlow<ControlDensity> = _controlDensity.asStateFlow()
+    val artwork: StateFlow<ArtworkPresentation> = _artwork.asStateFlow()
+    val miniPlayer: StateFlow<MiniPlayerStyle> = _miniPlayer.asStateFlow()
+    val vinylTurns: StateFlow<Boolean> = _vinylTurns.asStateFlow()
+    /** Player Customisation's Hide Controls: the transport fades away until the screen is tapped. */
+    val hideControls: StateFlow<Boolean> = _hideControls.asStateFlow()
+    val customThemes: StateFlow<List<CustomTheme>> = _customThemes.asStateFlow()
+    val customThemeId: StateFlow<String?> = _customThemeId.asStateFlow()
+    val customPacks: StateFlow<List<CustomPack>> = _customPacks.asStateFlow()
+    val customPackId: StateFlow<String?> = _customPackId.asStateFlow()
+    val schedule: StateFlow<ThemeSchedule> = _schedule.asStateFlow()
+    val lowPowerOLED: StateFlow<Boolean> = _lowPowerOLED.asStateFlow()
+    /** The launcher icon chosen in App Icon (the phone app switches its activity alias). */
+    val appIcon: StateFlow<String> = _appIcon.asStateFlow()
+
+    /** Battery Saver, kept current by the phone app. Pure OLED Black follows it when asked. */
+    val powerSave = MutableStateFlow(false)
+    /** Moves when the schedule's period changes, so the theme re-resolves. Minutes after midnight. */
+    val clockMinute = MutableStateFlow(12 * 60)
+
+    /** Reads every choice from [store]. Called once, before the first frame. */
+    fun attach(store: VeloraStorage) {
+        storage = store
+        val s = store
+        _theme.value = ThemeId.stored(s.get(Key.theme))
+        _customAccent.value = s.get(Key.customAccent)?.let(Rgb::parse) ?: AppearanceTheme.defaultAccent
+        _homeStyle.value = HomeStyle.stored(s.get(Key.homeStyle))
+        _playerStyle.value = PlayerStyle.stored(s.get(Key.playerStyle))
+        _library.value = LibraryAppearance.stored(s.get(Key.library))
+        _motion.value = MotionIntensity.stored(s.get(Key.motion))
+        _glass.value = GlassIntensity.stored(s.get(Key.glass))
+        _layoutColors.value = s.get(Key.layoutColors) == "true"
+        _background.value = AppBackground.stored(s.get(Key.background))
+        _tuning.value = BackgroundTuning(
+            brightness = s.get(Key.brightness)?.toFloatOrNull()?.coerceIn(BackgroundTuning.brightnessRange) ?: 1f,
+            intensity = s.get(Key.intensity)?.toFloatOrNull()?.coerceIn(BackgroundTuning.intensityRange) ?: 0.7f,
+        )
+        _experience.value = ExperiencePack.stored(s.get(Key.experience))
+        _playerBackdrop.value = s.get(Key.playerBackdrop)?.toFloatOrNull()?.coerceIn(0.3f, 1f) ?: 0.85f
+        _progress.value = decode(s.get(Key.progress), ProgressOptions()).sanitised()
+        _controlStyle.value = ControlStyle.stored(s.get(Key.controlStyle))
+        _controlDensity.value = ControlDensity.stored(s.get(Key.controlDensity))
+        _artwork.value = ArtworkPresentation.stored(s.get(Key.artwork))
+        _miniPlayer.value = MiniPlayerStyle.stored(s.get(Key.miniPlayer))
+        _vinylTurns.value = s.get(Key.vinylTurns) != "false"
+        // Like iOS's immersive player, Hide Controls lasts until a tap or the next launch.
+        _hideControls.value = false
+        _customThemes.value = decode(s.get(Key.customThemes), emptyList<CustomTheme>()).map { it.sanitised() }
+        _customThemeId.value = s.get(Key.customTheme)?.takeIf { it.isNotEmpty() }
+        _customPacks.value = decode(s.get(Key.customPacks), emptyList<CustomPack>()).map { it.sanitised() }
+        _customPackId.value = s.get(Key.customPack)?.takeIf { it.isNotEmpty() }
+        _schedule.value = decode(s.get(Key.schedule), ThemeSchedule())
+        _lowPowerOLED.value = s.get(Key.lowPowerOLED) == "true"
+        _appIcon.value = s.get(Key.appIcon) ?: "original"
+    }
+
+    private inline fun <reified T> decode(text: String?, fallback: T): T =
+        text?.let { runCatching { json.decodeFromString<T>(it) }.getOrNull() } ?: fallback
+
+    private inline fun <reified T> encode(value: T): String = json.encodeToString(value)
+
+    // MARK: Setters. Each saves at once, so a choice survives the process being killed.
+
+    fun setTheme(v: ThemeId) { _theme.value = v; storage.put(Key.theme, v.raw); refreshPack() }
+    fun setCustomAccent(v: Rgb) { _customAccent.value = v; storage.put(Key.customAccent, v.hex) }
+    fun setHomeStyle(v: HomeStyle) { _homeStyle.value = v; storage.put(Key.homeStyle, v.raw); refreshPack() }
+    fun setPlayerStyle(v: PlayerStyle) { _playerStyle.value = v; storage.put(Key.playerStyle, v.raw); refreshPack() }
+    fun setLibrary(v: LibraryAppearance) { _library.value = v; storage.put(Key.library, v.raw); refreshPack() }
+    fun setMotion(v: MotionIntensity) { _motion.value = v; storage.put(Key.motion, v.raw) }
+    fun setGlass(v: GlassIntensity) { _glass.value = v; storage.put(Key.glass, v.raw); refreshPack() }
+    fun setLayoutColors(v: Boolean) { _layoutColors.value = v; storage.put(Key.layoutColors, v.toString()) }
+    fun setBackground(v: AppBackground) { _background.value = v; storage.put(Key.background, v.raw); refreshPack() }
+    fun setTuning(v: BackgroundTuning) {
+        val t = BackgroundTuning(v.brightness.coerceIn(BackgroundTuning.brightnessRange), v.intensity.coerceIn(BackgroundTuning.intensityRange))
+        _tuning.value = t
+        storage.put(Key.brightness, t.brightness.toString())
+        storage.put(Key.intensity, t.intensity.toString())
+    }
+    fun setPlayerBackdrop(v: Float) { _playerBackdrop.value = v.coerceIn(0.3f, 1f); storage.put(Key.playerBackdrop, _playerBackdrop.value.toString()) }
+    fun setProgress(v: ProgressOptions) { val o = v.sanitised(); _progress.value = o; storage.put(Key.progress, encode(o)) }
+    fun setControlStyle(v: ControlStyle) { _controlStyle.value = v; storage.put(Key.controlStyle, v.raw) }
+    fun setControlDensity(v: ControlDensity) { _controlDensity.value = v; storage.put(Key.controlDensity, v.raw) }
+    fun setArtwork(v: ArtworkPresentation) { _artwork.value = v; storage.put(Key.artwork, v.raw) }
+    fun setMiniPlayer(v: MiniPlayerStyle) { _miniPlayer.value = v; storage.put(Key.miniPlayer, v.raw) }
+    fun setVinylTurns(v: Boolean) { _vinylTurns.value = v; storage.put(Key.vinylTurns, v.toString()) }
+    fun setHideControls(v: Boolean) { _hideControls.value = v; storage.put(Key.hideControls, v.toString()) }
+    fun setSchedule(v: ThemeSchedule) { _schedule.value = v; storage.put(Key.schedule, encode(v)) }
+    fun setLowPowerOLED(v: Boolean) { _lowPowerOLED.value = v; storage.put(Key.lowPowerOLED, v.toString()) }
+    fun setAppIcon(v: String) { _appIcon.value = v; storage.put(Key.appIcon, v) }
+
+    private fun setExperience(v: ExperiencePack?) { _experience.value = v; storage.put(Key.experience, v?.raw ?: "") }
+
+    /** A pack shows as applied only while every part still matches it. */
+    private fun refreshPack() {
+        _experience.value?.let { if (!it.matchesStore()) setExperience(null) }
+    }
+
+    fun ExperiencePack.matchesStore(): Boolean =
+        _theme.value == theme && _background.value == background && _homeStyle.value == home &&
+            _playerStyle.value == player && _library.value == library && _glass.value == glass
+
+    /** Sets every part of a built-in pack. Layout colours go off so the layouts draw in the pack's theme. */
+    fun apply(pack: ExperiencePack) {
+        _theme.value = pack.theme; storage.put(Key.theme, pack.theme.raw)
+        _background.value = pack.background; storage.put(Key.background, pack.background.raw)
+        _homeStyle.value = pack.home; storage.put(Key.homeStyle, pack.home.raw)
+        _playerStyle.value = pack.player; storage.put(Key.playerStyle, pack.player.raw)
+        _library.value = pack.library; storage.put(Key.library, pack.library.raw)
+        _glass.value = pack.glass; storage.put(Key.glass, pack.glass.raw)
+        setLayoutColors(false)
+        setExperience(pack)
+        setCustomPackId(null)
+    }
+
+    // MARK: Custom themes
+
+    /** The theme the studio slot uses: the chosen one, else the first saved. */
+    val customTheme: CustomTheme? get() = _customThemes.value.firstOrNull { it.id == _customThemeId.value } ?: _customThemes.value.firstOrNull()
+
+    fun saveCustomTheme(theme: CustomTheme, use: Boolean = true) {
+        val t = theme.sanitised()
+        val list = _customThemes.value
+        _customThemes.value = if (list.any { it.id == t.id }) list.map { if (it.id == t.id) t else it } else list + t
+        storage.put(Key.customThemes, encode(_customThemes.value))
+        if (use) {
+            _customThemeId.value = t.id; storage.put(Key.customTheme, t.id)
+            setTheme(ThemeId.STUDIO)
+        }
+    }
+
+    fun useCustomTheme(id: String) {
+        _customThemeId.value = id; storage.put(Key.customTheme, id)
+        setTheme(ThemeId.STUDIO)
+    }
+
+    fun deleteCustomTheme(id: String) {
+        _customThemes.value = _customThemes.value.filterNot { it.id == id }
+        storage.put(Key.customThemes, encode(_customThemes.value))
+        if (_customThemeId.value == id) {
+            _customThemeId.value = null; storage.put(Key.customTheme, null)
+            if (_theme.value == ThemeId.STUDIO && _customThemes.value.isEmpty()) setTheme(ThemeId.SYSTEM)
+        }
+    }
+
+    // MARK: Custom packs
+
+    /** The current look, as a pack the person can save. */
+    fun currentAsPack(name: String) = CustomPack(
+        name = name, theme = _theme.value.raw,
+        customTheme = if (_theme.value == ThemeId.STUDIO) customTheme?.id else null,
+        background = _background.value.raw, home = _homeStyle.value.raw, library = _library.value.raw,
+        player = _playerStyle.value.raw, progress = _progress.value, controls = _controlStyle.value.raw,
+        density = _controlDensity.value.raw, miniPlayer = _miniPlayer.value.raw, artwork = _artwork.value.raw,
+        glass = _glass.value.raw,
+    ).sanitised()
+
+    fun saveCustomPack(pack: CustomPack) {
+        val p = pack.sanitised()
+        val list = _customPacks.value
+        _customPacks.value = if (list.any { it.id == p.id }) list.map { if (it.id == p.id) p else it } else list + p
+        storage.put(Key.customPacks, encode(_customPacks.value))
+    }
+
+    fun deleteCustomPack(id: String) {
+        _customPacks.value = _customPacks.value.filterNot { it.id == id }
+        storage.put(Key.customPacks, encode(_customPacks.value))
+        if (_customPackId.value == id) setCustomPackId(null)
+    }
+
+    private fun setCustomPackId(id: String?) { _customPackId.value = id; storage.put(Key.customPack, id ?: "") }
+
+    fun applyCustomPack(pack: CustomPack) {
+        pack.customTheme?.let { id -> if (_customThemes.value.any { it.id == id }) { _customThemeId.value = id; storage.put(Key.customTheme, id) } }
+        setTheme(ThemeId.stored(pack.theme))
+        setBackground(AppBackground.stored(pack.background))
+        setHomeStyle(HomeStyle.stored(pack.home))
+        setLibrary(LibraryAppearance.stored(pack.library))
+        setPlayerStyle(PlayerStyle.stored(pack.player))
+        setProgress(pack.progress)
+        setControlStyle(ControlStyle.stored(pack.controls))
+        setControlDensity(ControlDensity.stored(pack.density))
+        setMiniPlayer(MiniPlayerStyle.stored(pack.miniPlayer))
+        setArtwork(ArtworkPresentation.stored(pack.artwork))
+        setGlass(GlassIntensity.stored(pack.glass))
+        setExperience(null)
+        setCustomPackId(pack.id)
+    }
+
+    // MARK: Import and export
+
+    fun exportJson(themes: List<CustomTheme> = _customThemes.value, packs: List<CustomPack> = _customPacks.value): String =
+        encode(AppearanceArchive(themes = themes, packs = packs))
+
+    sealed class ImportResult {
+        data class Imported(val themes: Int, val packs: Int) : ImportResult()
+        data class Failed(val message: String) : ImportResult()
+    }
+
+    /** Reads a file, giving every theme and pack a new identity so nothing already saved is replaced. */
+    fun decodeArchive(text: String): AppearanceArchive {
+        val archive = runCatching { json.decodeFromString<AppearanceArchive>(text) }.getOrNull()
+            ?: throw IllegalArgumentException("That file isn't a VELORA appearance file.")
+        require(archive.kind == AppearanceArchive.KIND) { "That file isn't a VELORA appearance file." }
+        require(archive.version <= AppearanceArchive.VERSION) { "That file was made by a newer VELORA." }
+        val newIds = mutableMapOf<String, String>()
+        val themes = archive.themes.map { t ->
+            val fresh = CustomTheme.newId()
+            newIds[t.id] = fresh
+            t.sanitised().copy(id = fresh)
+        }
+        val packs = archive.packs.map { p -> p.sanitised().copy(id = CustomTheme.newId(), customTheme = p.customTheme?.let { newIds[it] }) }
+        return archive.copy(themes = themes, packs = packs)
+    }
+
+    fun importJson(text: String): ImportResult = try {
+        val a = decodeArchive(text)
+        a.themes.forEach { saveCustomTheme(it, use = false) }
+        a.packs.forEach { saveCustomPack(it) }
+        ImportResult.Imported(a.themes.size, a.packs.size)
+    } catch (e: IllegalArgumentException) {
+        ImportResult.Failed(e.message ?: "That file isn't a VELORA appearance file.")
+    }
+
+    // MARK: The theme in use
+
+    /** Battery Saver's OLED override first, then the schedule, then the chosen theme. */
+    fun activeTheme(): ThemeId = when {
+        _lowPowerOLED.value && powerSave.value -> ThemeId.OLED
+        _schedule.value.enabled -> ThemeId.stored(_schedule.value.themeValue(clockMinute.value))
+        else -> _theme.value
+    }
+
+    // MARK: Reset by category
+
+    fun resetThemes() { setTheme(ThemeId.SYSTEM); setCustomAccent(AppearanceTheme.defaultAccent); setSchedule(ThemeSchedule()); setLowPowerOLED(false) }
+    fun resetBackgrounds() { setBackground(AppBackground.THEME_CANVAS); setTuning(BackgroundTuning()) }
+    fun resetLayouts() { setHomeStyle(HomeStyle.default); setLibrary(LibraryAppearance.STANDARD); setLayoutColors(false) }
+    fun resetPlayerLayouts() { setPlayerStyle(PlayerStyle.default); setPlayerBackdrop(0.85f); setVinylTurns(true) }
+    fun resetProgress() = setProgress(ProgressOptions())
+    fun resetControls() { setControlStyle(ControlStyle.CLASSIC); setControlDensity(ControlDensity.AUTOMATIC); setArtwork(ArtworkPresentation.AUTOMATIC); setHideControls(false) }
+
+    /** Back to the defaults. Saved custom themes and packs are the person's work: a reset never deletes them. */
+    fun resetAll() {
+        resetThemes(); resetBackgrounds(); resetLayouts(); resetPlayerLayouts(); resetProgress(); resetControls()
+        setMotion(MotionIntensity.BALANCED); setGlass(GlassIntensity.STANDARD); setMiniPlayer(MiniPlayerStyle.LIQUID_GLASS)
+        setExperience(null); setCustomPackId(null)
+    }
+}

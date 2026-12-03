@@ -72,6 +72,14 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         AndroidStreamHooks.installEarly()
         PlayerPlatform.install(AndroidPlayerHost(this))
         com.music.bitchord.ui.AppUi.install(com.music.bitchord.ui.AndroidAppUiHost)
+        // VELORA's appearance choices, read before the first frame.
+        val veloraPrefs = getSharedPreferences("velora_appearance", MODE_PRIVATE)
+        com.music.bitchord.ui.velora.VeloraAppearance.attach(object : com.music.bitchord.ui.velora.VeloraStorage {
+            override fun get(key: String): String? = veloraPrefs.getString(key, null)
+            override fun put(key: String, value: String?) {
+                veloraPrefs.edit().apply { if (value == null) remove(key) else putString(key, value) }.apply()
+            }
+        })
         // The shared data layer (lyrics, the YouTube Music client) logs to
         // logcat on debug builds only, as the app's own DebugLog always has.
         if (BuildConfig.DEBUG) {

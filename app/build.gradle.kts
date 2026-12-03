@@ -82,13 +82,15 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.music.bitchord"
+        // VELORA ships as its own app beside BitChord, never over it.
+        applicationId = "com.velora.music"
         // 26 keeps reach wide; real-time blur (RenderEffect) kicks in on API 31+,
         // Haze falls back to a translucent scrim below that.
         minSdk = 26
         targetSdk = 36
-        versionCode = rootProject.extra["bitchordVersionCode"] as Int
-        versionName = rootProject.extra["bitchordVersionName"] as String
+        // VELORA's own version line (the upstream base is recorded in docs/velora/UPSTREAM.md).
+        versionCode = 1
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -108,7 +110,7 @@ android {
         // Which release assets are this app's: the phone and TV APKs ship in
         // the same GitHub release, told apart by file name. See
         // AppUpdateChecker.apkAssetUrl.
-        buildConfigField("String", "UPDATE_APK_PREFIX", "\"BitChord-\"")
+        buildConfigField("String", "UPDATE_APK_PREFIX", "\"VELORA-Android-\"")
     }
 
     splits {
@@ -140,8 +142,8 @@ android {
     productFlavors {
         create("dev") {
             dimension = "env"
-            applicationId = "com.dev.bitchord"
-            resValue("string", "app_name", "BitChord Dev")
+            applicationId = "com.velora.music.dev"
+            resValue("string", "app_name", "VELORA Dev")
         }
         create("prod") {
             dimension = "env"
@@ -195,9 +197,10 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            // Null without a keystore to sign with: the build then produces
-            // app-release-unsigned.apk instead of failing outright.
-            signingConfig = signingConfigs.findByName("release")
+            // VELORA: without a release keystore the release build is signed with the
+            // local debug (test) key, so it installs for device testing. No production
+            // signing identity is generated here; supply keystore.properties for one.
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
         /*
          * The release build, installable next to the dev and prod apps: same R8,

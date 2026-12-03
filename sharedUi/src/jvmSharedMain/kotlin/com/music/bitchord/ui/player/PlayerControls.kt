@@ -229,6 +229,21 @@ internal fun PlayerScrubber(
     onScrubFinished: () -> Unit,
     centerLabel: @Composable BoxScope.() -> Unit = {},
 ) {
+    // VELORA Progress Bar Studio: any style or option but the default draws VELORA's bar; the
+    // default is the upstream thin line, unchanged.
+    val veloraProgress by com.music.bitchord.ui.velora.VeloraAppearance.progress.collectAsStateWithLifecycle()
+    if (veloraProgress != com.music.bitchord.ui.velora.ProgressOptions()) {
+        VeloraProgressBar(
+            options = veloraProgress,
+            value = shown,
+            durationMs = durationMs,
+            onScrub = onScrub,
+            onScrubFinished = onScrubFinished,
+            timeColor = chromeWhite(0.55f),
+            centerLabel = centerLabel,
+        )
+        return
+    }
     val shown = shown()
     val showTotalDuration by PlayerSettings.showTotalDuration.collectAsStateWithLifecycle()
     val totalDuration = durationMs.takeIf { it > 0L }
@@ -648,9 +663,15 @@ internal fun TransportRow(
     compact: Boolean = false,
     animationsActive: Boolean = true,
 ) {
-    val playSize = if (compact) 58.dp else 74.dp
-    val playTouch = if (compact) 76.dp else 92.dp
-    val skipSize = if (compact) 44.dp else PLAYER_SKIP_ICON_SIZE
+    // VELORA Player Control Studio: the key style, the deck's density and the layout's default.
+    val keyStyle by com.music.bitchord.ui.velora.VeloraAppearance.controlStyle.collectAsStateWithLifecycle()
+    val keyDensity by com.music.bitchord.ui.velora.VeloraAppearance.controlDensity.collectAsStateWithLifecycle()
+    val playerStyle by com.music.bitchord.ui.velora.VeloraAppearance.playerStyle.collectAsStateWithLifecycle()
+    val deck = deckSizes(keyStyle, keyDensity, playerStyle, compact)
+    val glyph = keyStyle.glyphScale()
+    val playSize = (if (deck.compact) 58.dp else 74.dp) * glyph
+    val playTouch = if (deck.compact) 76.dp else 92.dp
+    val skipSize = (if (deck.compact) 44.dp else PLAYER_SKIP_ICON_SIZE) * glyph
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val previousMotion = rememberPlayerSkipMotion(active = animationsActive, reduceMotion = reduceAnimation)
     val nextMotion = rememberPlayerSkipMotion(active = animationsActive, reduceMotion = reduceAnimation)
@@ -662,12 +683,13 @@ internal fun TransportRow(
         reduceMotion = reduceAnimation,
     )
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(vertical = deck.keyPadding),
         // SpaceAround, not SpaceEvenly: the outer margins take half a gap, so
         // the three buttons spread a little further apart from each other.
         horizontalArrangement = Arrangement.SpaceAround,
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Box(Modifier.veloraKey(keyStyle, skipSize + 18.dp, play = false), contentAlignment = Alignment.Center) {
         TransportGlyph(
             icon = Res.drawable.ic_player_previous,
             contentDescription = stringResource(Res.string.widget_previous),
@@ -680,6 +702,7 @@ internal fun TransportRow(
             skipMotion = previousMotion,
             skipPrevious = true,
         )
+        }
         if (isLoading) {
             // Same footprint as the play/pause target — a smaller box here
             // would shunt everything below it on every load.
@@ -690,7 +713,7 @@ internal fun TransportRow(
                     modifier = Modifier.size(if (compact) 30.dp else 38.dp),
                 )
             }
-        } else {
+        } else Box(Modifier.veloraKey(keyStyle, playSize + 12.dp, play = true), contentAlignment = Alignment.Center) {
             TransportGlyph(
                 icon = if (isPlaying) Res.drawable.ic_player_pause else Res.drawable.ic_player_play,
                 contentDescription = stringResource(if (isPlaying) Res.string.pause else Res.string.play),
@@ -701,6 +724,7 @@ internal fun TransportRow(
                 playPauseMotion = playPauseMotion,
             )
         }
+        Box(Modifier.veloraKey(keyStyle, skipSize + 18.dp, play = false), contentAlignment = Alignment.Center) {
         TransportGlyph(
             icon = Res.drawable.ic_player_next,
             contentDescription = stringResource(Res.string.widget_next),
@@ -712,6 +736,7 @@ internal fun TransportRow(
             haptic = Haptic.SkipNext,
             skipMotion = nextMotion,
         )
+        }
     }
 }
 

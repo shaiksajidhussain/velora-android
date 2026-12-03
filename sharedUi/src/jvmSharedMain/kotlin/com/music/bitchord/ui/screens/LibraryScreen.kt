@@ -42,6 +42,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -121,11 +122,23 @@ fun LibraryScreen(
 ) {
     val pinnedPlaylists by AppUi.host.pinnedPlaylists.collectAsStateWithLifecycle()
     val onDevice = stringResource(Res.string.on_device)
+    // Aurora Glass lays a still band of aurora light behind the page (drawn once, never animated).
+    val veloraLibrary by com.music.bitchord.ui.velora.VeloraAppearance.library.collectAsStateWithLifecycle()
+    val auroraAccent = com.music.bitchord.ui.velora.LocalVeloraTheme.current.accentColor
     PullToRefresh(
         refreshing = refreshing,
         onRefresh = onRefresh,
         state = pullState,
-        modifier = modifier,
+        modifier = if (veloraLibrary == com.music.bitchord.ui.velora.LibraryAppearance.AURORA_GLASS) modifier.drawBehind {
+            drawRect(androidx.compose.ui.graphics.Brush.radialGradient(
+                listOf(auroraAccent.copy(alpha = 0.32f), androidx.compose.ui.graphics.Color.Transparent),
+                androidx.compose.ui.geometry.Offset(size.width * 0.2f, 0f), size.width * 1.1f,
+            ))
+            drawRect(androidx.compose.ui.graphics.Brush.radialGradient(
+                listOf(androidx.compose.ui.graphics.Color(0xFF39D4B4).copy(alpha = 0.18f), androidx.compose.ui.graphics.Color.Transparent),
+                androidx.compose.ui.geometry.Offset(size.width, size.height * 0.25f), size.width * 0.9f,
+            ))
+        } else modifier,
     ) {
         LazyColumn(
             state = listState,
@@ -379,6 +392,11 @@ internal fun LibraryGridShelf(
             subtitle = shelf.subtitle,
             onShowAll = onShowAll.takeIf { shelf.items.size + extraCount > LIBRARY_ROW_MAX_ITEMS },
         )
+        val veloraLibrary by com.music.bitchord.ui.velora.VeloraAppearance.library.collectAsStateWithLifecycle()
+        if (veloraLibrary != com.music.bitchord.ui.velora.LibraryAppearance.STANDARD) {
+            VeloraLibraryRow(veloraLibrary, visibleItems, cardKeys, onItemClick, onItemLongPress, leadingCard)
+            return@Column
+        }
         ShelfRow(
             contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
             horizontalArrangement = Arrangement.spacedBy(LIBRARY_GRID_SPACING),

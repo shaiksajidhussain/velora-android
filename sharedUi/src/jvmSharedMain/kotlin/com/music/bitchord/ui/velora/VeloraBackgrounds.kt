@@ -1,0 +1,268 @@
+package com.music.bitchord.ui.velora
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+// The background engine (iOS: BackgroundEngine.swift). Nothing here moves or redraws on a clock.
+// Silk, Liquid Metal and Liquid are rendered once into a small bitmap per size and colours; drawn
+// stretched with filtering, the bitmap is its own soft blur. The soft gradients and Artwork
+// Adaptive are plain gradient brushes. An idle screen costs one bitmap draw to keep up.
+
+/** What a background is drawn from: everything that changes its pixels, so it can be cached by value. */
+@Immutable
+data class BackgroundSpec(
+    val background: AppBackground,
+    val tuning: BackgroundTuning,
+    val accent: Color,
+    val canvas: Color,
+    val dark: Boolean,
+    /** The playing cover's accent, wash and elevated colours, for Artwork Adaptive. */
+    val artwork: List<Color>? = null,
+    val artworkBase: Color? = null,
+)
+
+/**
+ * The fraction of the screen's pixels each textured layer is rendered at: the filtered upscale is
+ * its blur (iOS blurs Silk by 1.2 pt, Liquid Metal by 14 pt and Liquid by 28 pt).
+ */
+private fun renderScale(background: AppBackground) = when (background) {
+    AppBackground.SILK -> 0.4f
+    AppBackground.LIQUID_METAL -> 0.07f
+    else -> 0.06f
+}
+
+private val renderCache = object : LinkedHashMap<Pair<BackgroundSpec, IntSize>, ImageBitmap>(4, 0.75f, true) {
+    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Pair<BackgroundSpec, IntSize>, ImageBitmap>?) = size > 4
+}
+
+/** Renders the textured layer of [spec] (Silk, Liquid Metal, Liquid) at a quarter of [size]; cached, bounded to four. */
+internal fun renderedLayer(spec: BackgroundSpec, size: IntSize, density: Float): ImageBitmap? {
+    if (spec.background !in setOf(AppBackground.SILK, AppBackground.LIQUID_METAL, AppBackground.LIQUID)) return null
+    if (size.width <= 0 || size.height <= 0) return null
+    val key = spec.copy(tuning = BackgroundTuning(), artwork = null, artworkBase = null, canvas = Color.Transparent) to size
+    renderCache[key]?.let { return it }
+    val scale = renderScale(spec.background)
+    val w = (size.width * scale).roundToInt().coerceAtLeast(8)
+    val h = (size.height * scale).roundToInt().coerceAtLeast(8)
+    val bitmap = ImageBitmap(w, h)
+    val canvas = androidx.compose.ui.graphics.Canvas(bitmap)
+    // Drawn in points (the iOS shapes are designed in points), scaled down to the bitmap.
+    val points = Size(size.width / density, size.height / density)
+    CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, canvas, Size(w.toFloat(), h.toFloat())) {
+        scaleDraw(w / points.width) {
+            val full = points
+            when (spec.background) {
+                AppBackground.SILK -> drawSilk(full, listOf(spec.accent, Rgb.of(0xE9D5FF).color, Rgb.of(0xFBCFE8).color), spec.dark)
+                AppBackground.LIQUID_METAL -> drawMetal(full, spec.accent, spec.dark)
+                AppBackground.LIQUID -> drawLiquid(full, spec.accent, spec.dark)
+                else -> Unit
+            }
+        }
+    }
+    renderCache[key] = bitmap
+    return bitmap
+}
+
+private inline fun DrawScope.scaleDraw(f: Float, block: DrawScope.() -> Unit) {
+    drawContext.canvas.save()
+    drawContext.canvas.scale(f, f)
+    block()
+    drawContext.canvas.restore()
+}
+
+/** The intensity over the canvas; light windows take the colour more gently so dark text stays legible. */
+internal fun BackgroundSpec.layerOpacity(): Float {
+    val i = if (background == AppBackground.LIQUID) 0.06f + 0.94f * tuning.intensity else 0.25f + 0.75f * tuning.intensity
+    return if (dark) i else i * 0.55f
+}
+
+/** iOS's `.brightness(x)`: adds x to each channel. */
+internal fun BackgroundSpec.brightnessFilter(): ColorFilter? {
+    if (!background.takesTuning || tuning.brightness == 1f) return null
+    val shift = (tuning.brightness - 1f) * (if (dark) 0.22f else 0.12f) * 255f
+    return ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(1f, 0f, 0f, 0f, shift, 0f, 1f, 0f, 0f, shift, 0f, 0f, 1f, 0f, shift, 0f, 0f, 0f, 1f, 0f)))
+}
+
+/** Draws [spec] to fill this scope: the canvas, then the still layer. Used by the page backdrop and the glass layer alike. */
+fun DrawScope.drawVeloraBackground(spec: BackgroundSpec) {
+    drawRect(if (spec.background == AppBackground.PURE_BLACK) Color.Black else spec.canvas)
+    val alpha = spec.layerOpacity()
+    val filter = spec.brightnessFilter()
+    when (spec.background) {
+        AppBackground.THEME_CANVAS, AppBackground.PURE_BLACK -> Unit
+        AppBackground.SILK, AppBackground.LIQUID_METAL, AppBackground.LIQUID -> {
+            val bitmap = renderedLayer(spec, IntSize(size.width.roundToInt(), size.height.roundToInt()), density) ?: return
+            drawImage(
+                bitmap, srcOffset = IntOffset.Zero, srcSize = IntSize(bitmap.width, bitmap.height),
+                dstOffset = IntOffset.Zero, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
+                alpha = alpha, colorFilter = filter, filterQuality = FilterQuality.High,
+            )
+        }
+        AppBackground.SOFT_BLUSH, AppBackground.SOFT_LAVENDER, AppBackground.SOFT_MINT, AppBackground.SOFT_SKY -> {
+            val c = softColors(spec.background, spec.dark)
+            drawRect(Brush.linearGradient(c, Offset.Zero, Offset(size.width, size.height)), alpha = alpha, colorFilter = filter)
+            drawRect(
+                Brush.radialGradient(listOf(c[2].copy(alpha = 0.9f), Color.Transparent), Offset(size.width * 0.8f, size.height * 0.2f), 360f * density),
+                alpha = alpha, colorFilter = filter,
+            )
+        }
+        AppBackground.ARTWORK_ADAPTIVE -> {
+            val c = spec.artwork?.takeIf { it.isNotEmpty() } ?: listOf(spec.accent, spec.accent, spec.accent)
+            if (spec.dark && spec.artworkBase != null) drawRect(spec.artworkBase, alpha = alpha)
+            fun pool(color: Color, a: Float, x: Float, y: Float, r: Float) = drawRect(
+                Brush.radialGradient(listOf(color.copy(alpha = a), Color.Transparent), Offset(size.width * x, size.height * y), r * density),
+                alpha = alpha, colorFilter = filter,
+            )
+            pool(c[0], 0.55f, 0.15f, 0.1f, 420f)
+            pool(c[1 % c.size], 0.45f, 0.9f, 0.45f, 380f)
+            pool(c[2 % c.size], 0.4f, 0.35f, 0.95f, 360f)
+        }
+    }
+}
+
+/** The soft gradients' three pastels; deepened over a dark canvas so light text stays legible. */
+internal fun softColors(background: AppBackground, dark: Boolean): List<Color> {
+    val hex = when (background) {
+        AppBackground.SOFT_BLUSH -> listOf(0xFFD6C9L, 0xFBC4D4L, 0xFFE9D6L)
+        AppBackground.SOFT_LAVENDER -> listOf(0xDCD3FFL, 0xC9D4FFL, 0xF1DDFFL)
+        AppBackground.SOFT_MINT -> listOf(0xC8F2E0L, 0xBFE9F0L, 0xE6F9D8L)
+        else -> listOf(0xC9E4FFL, 0xFAD4E4L, 0xE1E8FFL)
+    }
+    return hex.map { if (dark) Rgb.of(it).scaled(0.3).color else Rgb.of(it).color }
+}
+
+// MARK: - The still layers (drawn once, at the render scale)
+
+private fun DrawScope.drawSilk(size: Size, colors: List<Color>, dark: Boolean) {
+    val threads = 46
+    for (i in 0 until threads) {
+        val f = i.toFloat() / threads
+        val path = Path()
+        val y0 = size.height * (0.15f + f * 0.7f)
+        path.moveTo(-10f, y0)
+        var x = -10f
+        while (x <= size.width + 10) {
+            val fold = sin(x / 120 + 3.6f + f * 3.2f) * 60 + sin(x / 53 - 5.4f + f * 6) * 14
+            path.lineTo(x, y0 + fold * (0.6f + f))
+            x += 7f
+        }
+        val sheen = 0.5f + 0.5f * sin(f * 9 - 10)
+        drawPath(path, colors[i % colors.size].copy(alpha = (if (dark) 0.08f else 0.12f) + 0.22f * sheen), style = Stroke(width = 2.4f))
+    }
+}
+
+private fun DrawScope.drawMetal(size: Size, tint: Color, dark: Boolean) {
+    val steel = if (dark) listOf(0.06f, 0.55f, 0.12f, 0.85f, 0.08f) else listOf(0.72f, 0.98f, 0.6f, 1f, 0.7f)
+    drawRect(Brush.linearGradient(steel.map { Color(it, it, it) }, Offset(0f, size.height * 0.25f), Offset(size.width, size.height * 0.8f)))
+    for (band in 0 until 7) {
+        val path = Path()
+        val base = size.height * (band + 0.5f) / 7
+        val phase = band * 1.7f + 4
+        path.moveTo(-20f, base)
+        var x = -20f
+        while (x <= size.width + 20) {
+            path.lineTo(x, base + sin(x / 90 + phase) * 34 + sin(x / 37 - phase * 1.3f) * 9)
+            x += 8f
+        }
+        val light = Color.White.copy(alpha = if (dark) 0.22f else 0.6f)
+        val shade = Color.Black.copy(alpha = if (dark) 0.5f else 0.12f)
+        drawPath(path, if (band % 2 == 0) light else shade, style = Stroke(width = 26f, cap = StrokeCap.Round))
+    }
+    drawRect(Brush.radialGradient(listOf(tint.copy(alpha = 0.28f), Color.Transparent), Offset(size.width * 0.7f, size.height * 0.3f), size.width))
+}
+
+private fun DrawScope.drawLiquid(size: Size, tint: Color, dark: Boolean) {
+    val w = size.width
+    val h = size.height
+    val hues = listOf(tint, tint.hueShifted(0.05f), tint.hueShifted(-0.06f))
+    val pools = listOf(
+        floatArrayOf(0.2f, 0.18f, 0.62f, 0f), floatArrayOf(0.85f, 0.32f, 0.55f, 1f), floatArrayOf(0.35f, 0.62f, 0.7f, 2f),
+        floatArrayOf(0.9f, 0.82f, 0.6f, 0f), floatArrayOf(0.1f, 0.95f, 0.5f, 1f),
+    )
+    for (p in pools) {
+        val c = Offset(w * p[0], h * p[1])
+        val radius = w * p[2]
+        val hue = hues[p[3].toInt()]
+        drawOval(
+            Brush.radialGradient(listOf(hue.copy(alpha = if (dark) 0.85f else 0.6f), hue.copy(alpha = 0f)), c, radius),
+            topLeft = Offset(c.x - radius, c.y - radius * 0.8f), size = Size(radius * 2, radius * 1.6f),
+        )
+        val gloss = Offset(c.x - radius * 0.3f, c.y - radius * 0.3f)
+        drawOval(
+            Brush.radialGradient(listOf(Color.White.copy(alpha = if (dark) 0.22f else 0.45f), Color.Transparent), gloss, radius * 0.22f),
+            topLeft = Offset(gloss.x - radius * 0.22f, gloss.y - radius * 0.14f), size = Size(radius * 0.44f, radius * 0.28f),
+        )
+    }
+}
+
+/** The same colour with its hue turned by [amount] (a fraction of the colour wheel). */
+internal fun Color.hueShifted(amount: Float): Color {
+    val hsv = FloatArray(3)
+    rgbToHsv(toArgb(), hsv)
+    hsv[0] = ((hsv[0] / 360f + amount + 1f) % 1f) * 360f
+    return hsvToColor(hsv, alpha)
+}
+
+private fun rgbToHsv(argb: Int, out: FloatArray) {
+    val r = ((argb shr 16) and 0xFF) / 255f
+    val g = ((argb shr 8) and 0xFF) / 255f
+    val b = (argb and 0xFF) / 255f
+    val max = maxOf(r, g, b)
+    val min = minOf(r, g, b)
+    val d = max - min
+    val h = when {
+        d == 0f -> 0f
+        max == r -> 60f * (((g - b) / d) % 6f)
+        max == g -> 60f * ((b - r) / d + 2f)
+        else -> 60f * ((r - g) / d + 4f)
+    }
+    out[0] = if (h < 0) h + 360f else h
+    out[1] = if (max == 0f) 0f else d / max
+    out[2] = max
+}
+
+private fun hsvToColor(hsv: FloatArray, alpha: Float): Color {
+    val (h, s, v) = Triple(hsv[0], hsv[1], hsv[2])
+    val c = v * s
+    val x = c * (1 - kotlin.math.abs((h / 60f) % 2 - 1))
+    val m = v - c
+    val (r, g, b) = when {
+        h < 60 -> Triple(c, x, 0f)
+        h < 120 -> Triple(x, c, 0f)
+        h < 180 -> Triple(0f, c, x)
+        h < 240 -> Triple(0f, x, c)
+        h < 300 -> Triple(x, 0f, c)
+        else -> Triple(c, 0f, x)
+    }
+    return Color(r + m, g + m, b + m, alpha)
+}
+
+/** One background at any size: gallery tiles and previews. */
+@Composable
+fun BackgroundPreview(spec: BackgroundSpec, modifier: Modifier = Modifier) {
+    val s = remember(spec) { spec }
+    Canvas(modifier) { drawVeloraBackground(s) }
+}

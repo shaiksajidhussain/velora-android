@@ -1054,7 +1054,15 @@ fun NowPlayingScreen(
     // to it, in place of the full-width box at the video's shape.
     val squareVideo = videoMode && VideoThumbnails.square
     val fullCanvasWindow = playerFillsWindow(windowWidth)
-    val fullBleedArt by PlayerSettings.fullBleedArtwork.collectAsStateWithLifecycle()
+    val upstreamFullBleed by PlayerSettings.fullBleedArtwork.collectAsStateWithLifecycle()
+    // VELORA's player layout decides the artwork: full bleed, its size and shape in the slot.
+    val velora = rememberVeloraPlayerLook()
+    val fullBleedArt = veloraFullBleed(velora.style, velora.presentation, upstreamFullBleed)
+    val veloraReduceMotion by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    // Vinyl Studio's record turns only while the song plays, with Turning on and motion allowed.
+    val vinylTurn = rememberVinylTurn(
+        velora.style == com.music.bitchord.ui.velora.PlayerStyle.VINYL && velora.vinylTurns && isPlaying && !veloraReduceMotion,
+    )
     val sessionCanvas = rememberCanvasArtwork(song)?.takeUnless { videoMode }
         ?.nowPlayingRendition(fullCanvasWindow)
     val coverEntry = remember(song.videoId, song.queueEntryId, queue, queueIndex) {
@@ -1179,7 +1187,14 @@ fun NowPlayingScreen(
     // written below, so reopening the player (and a process restart) returns to
     // the same surface on phones and tablets without making this UI state a
     // continuously collected setting.
-    val restoredPlayerScreen = remember { PlayerSettings.lastPlayerScreen.value }
+    val restoredPlayerScreen = remember {
+        // Lyrics First opens on the lyrics and Queue Focus on the queue; the others restore the last pane.
+        when {
+            velora.style == com.music.bitchord.ui.velora.PlayerStyle.LYRICS_FIRST -> LastPlayerScreen.LYRICS
+            velora.style == com.music.bitchord.ui.velora.PlayerStyle.QUEUE_FOCUS -> LastPlayerScreen.QUEUE
+            else -> PlayerSettings.lastPlayerScreen.value
+        }
+    }
     var queueOpen by remember {
         mutableStateOf(restoredPlayerScreen == LastPlayerScreen.QUEUE)
     }
@@ -2810,6 +2825,9 @@ fun NowPlayingScreen(
                             .then(if (!frostOff) Modifier.hazeSource(queueHaze, zIndex = -1f) else Modifier)
                             .graphicsLayer { alpha = fullArtworkBackdropAlpha },
                     )
+                    // VELORA: what the player layout lays over the artwork mesh (true black for
+                    // the OLED layouts, a dim or a still colour from the cover for the others).
+                    VeloraPlayerBackdrop(velora.style, remoteArt)
                 }
 
                 // Mount once, behind the controls. A known portrait aspect changes the
@@ -3558,7 +3576,9 @@ fun NowPlayingScreen(
                                 ),
                                 size = Size(side, side),
                             )
-                            if (!videoMode || squareVideo) return@with square
+                            // VELORA: the layout's own size and place for the cover in its slot.
+                            if (!videoMode) return@with lerp(veloraCardIn(square, velora.style), square, p())
+                            if (squareVideo) return@with square
                             // A music video's card is its picture box: the
                             // player's full width at the video's shape, centred
                             // on the square's slot — the frame the sleeve flies
@@ -3645,11 +3665,48 @@ fun NowPlayingScreen(
                         // it docks.
                         fun sleeveShown(): Float = bannerShown() * dockT()
                         fun sleeveCorner(): Dp {
-                            val corner = 8.dp * (1f - sleeveShown())
+                            val cardSide = cardRect().width
+                            val veloraCorner = with(density) {
+                                veloraCornerPx(velora.style, velora.presentation, cardSide, density.density).toDp()
+                            }
+                            val corner = lerp(veloraCorner, 8.dp, p()) * (1f - sleeveShown())
                             val t = dockT()
                             return if (dock == null || t >= 1f) corner else lerp(dock.miniArtCorner(), corner, t)
                         }
 
+                        // VELORA: what fills the rest of the artwork's slot in this layout — the
+                        // record, the orbit, the large type, the studio panel, the sculpted well.
+                        // Placed at the slot's full size, under the sleeve, gone as it collapses.
+                        if (!videoMode && !fullBleedArt) {
+                            Box(
+                                Modifier
+                                    .layout { measurable, constraints ->
+                                        val slot = with(density) {
+                                            val side = artSize().roundToPx().toFloat()
+                                            Rect(Offset(fromStart(artStart().roundToPx().toFloat(), side), artTop().roundToPx().toFloat()), Size(side, side))
+                                        }
+                                        val placeable = measurable.measure(Constraints.fixed(slot.width.roundToInt(), slot.height.roundToInt()))
+                                        layout(constraints.maxWidth, 0) { placeable.place(slot.left.roundToInt(), slot.top.roundToInt()) }
+                                    }
+                                    .graphicsLayer { alpha = (1f - p() * 2f).coerceIn(0f, 1f) * (if (docking()) 0f else 1f) },
+                            ) {
+                                val prevSong = queue.getOrNull(queueIndex - 1)
+                                val nextSong = queue.getOrNull(queueIndex + 1)
+                                VeloraSlotFill(
+                                    style = velora.style,
+                                    song = song,
+                                    isPlaying = isPlaying,
+                                    side = fullArt,
+                                    position = { if (durationMs > 0) (position.positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f },
+                                    durationMs = durationMs,
+                                    previous = prevSong,
+                                    next = nextSong,
+                                    onPrevious = { onJumpTo(queueIndex - 1) },
+                                    onNext = { onJumpTo(queueIndex + 1) },
+                                    reduceMotion = veloraReduceMotion,
+                                )
+                            }
+                        }
                         // The sleeve proper — card, banner and thumbnail in turn, see
                         // [sleeveRect]. Separate from the slot below, which keeps the
                         // card's place for the stats line and the gestures: a banner
@@ -3711,6 +3768,8 @@ fun NowPlayingScreen(
                                     scaleX = scale
                                     scaleY = scale
                                     translationX = swipeSettle.value * (1f - p()) * (1f - share) * t
+                                    // Vinyl Studio's label turns with the record, let go of as the player collapses.
+                                    rotationZ = vinylTurn() * (1f - p()) * t
                                 }
                                 // Haze must observe the drawable layer itself, the
                                 // banner included — a source on the surrounding layout
@@ -4695,6 +4754,8 @@ fun NowPlayingScreen(
                 }
             }
         }
+            // VELORA: Hide Controls (iOS's immersive player): only the artwork, until a tap.
+        if (velora.hideControls && !videoFullscreen) VeloraImmersiveArtwork(remoteArt)
     }
 }
 

@@ -1,0 +1,1168 @@
+package com.music.bitchord.ui.velora
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Brush
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.FileDownload
+import androidx.compose.material.icons.rounded.FileUpload
+import androidx.compose.material.icons.rounded.Gradient
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.LinearScale
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Save
+import androidx.compose.material.icons.rounded.Style
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Wallpaper
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.music.bitchord.AppIcon
+import com.music.bitchord.R
+import com.music.bitchord.ui.player.VeloraProgressPreview
+import com.music.bitchord.ui.screens.RowDivider
+import com.music.bitchord.ui.screens.SettingsGroup
+import com.music.bitchord.ui.screens.SettingsRow
+import com.music.bitchord.ui.theme.rememberArtworkPalette
+import kotlin.math.roundToInt
+
+/** The pages of VELORA's Appearance Studio, each a route of its own. */
+enum class VeloraPage(val title: String) {
+    HUB("Appearance"),
+    PACKS("Experience Packs"),
+    THEMES("Themes"),
+    BACKGROUNDS("Backgrounds"),
+    HOME("Home Layout"),
+    PLAYER("Player Layout"),
+    LIBRARY("Library Layout"),
+    PROGRESS("Progress Bar Studio"),
+    CONTROLS("Player Controls"),
+    STUDIO("Custom Theme Studio"),
+    THEME_EDITOR("Edit Theme"),
+    ICONS("App Icon"),
+    DEVELOPER("Developer"),
+    CREDITS("Open Source Credits"),
+}
+
+/** Opens a Studio page; provided by the app shell. */
+val LocalVeloraNavigate = staticCompositionLocalOf<(VeloraPage) -> Unit> { {} }
+
+/** The theme open in the editor; held outside the page so it survives recomposition and rotation of the route. */
+private object EditorState {
+    var draft by mutableStateOf<CustomTheme?>(null)
+}
+
+@Composable
+fun VeloraStudioPage(page: VeloraPage, contentPadding: PaddingValues, onBack: () -> Unit) {
+    LazyColumn(contentPadding = contentPadding) {
+        item(key = page.name) {
+            if (page != VeloraPage.HUB) com.music.bitchord.ui.screens.SettingsPageTitle(page.title)
+            when (page) {
+                VeloraPage.HUB -> Hub()
+                VeloraPage.PACKS -> Packs()
+                VeloraPage.THEMES -> Themes()
+                VeloraPage.BACKGROUNDS -> Backgrounds()
+                VeloraPage.HOME -> HomeGallery()
+                VeloraPage.PLAYER -> PlayerGallery()
+                VeloraPage.LIBRARY -> LibraryGallery()
+                VeloraPage.PROGRESS -> ProgressStudio()
+                VeloraPage.CONTROLS -> ControlStudio()
+                VeloraPage.STUDIO -> ThemeStudio()
+                VeloraPage.THEME_EDITOR -> ThemeEditor(onBack)
+                VeloraPage.ICONS -> IconPicker()
+                VeloraPage.DEVELOPER -> DeveloperProfile()
+                VeloraPage.CREDITS -> Credits()
+            }
+            Spacer(Modifier.height(32.dp))
+        }
+    }
+}
+
+// ---- Settings entry ---------------------------------------------------------
+
+/** VELORA's rows at the top of Settings: the brand, Appearance and the developer. */
+@Composable
+fun VeloraSettingsEntry() {
+    val open = LocalVeloraNavigate.current
+    val pack by VeloraAppearance.experience.collectAsStateWithLifecycle()
+    val theme by VeloraAppearance.theme.collectAsStateWithLifecycle()
+    BrandHeader()
+    SettingsGroup(topSpacing = 4.dp) {
+        SettingsRow(Icons.Rounded.Palette, "Appearance", subtitle = "Themes, layouts, backgrounds and packs",
+            value = pack?.title ?: theme.title, onClick = { open(VeloraPage.HUB) })
+        RowDivider()
+        SettingsRow(Icons.Rounded.Person, "Developer", subtitle = "Developed by ${Developer.NAME}", onClick = { open(VeloraPage.DEVELOPER) })
+        RowDivider()
+        SettingsRow(Icons.Rounded.Info, "Open Source Credits", subtitle = Brand.UPSTREAM_CREDIT, onClick = { open(VeloraPage.CREDITS) })
+    }
+}
+
+// ---- Hub --------------------------------------------------------------------
+
+@Composable
+private fun Hub() {
+    val open = LocalVeloraNavigate.current
+    val pack by VeloraAppearance.experience.collectAsStateWithLifecycle()
+    val theme by VeloraAppearance.theme.collectAsStateWithLifecycle()
+    val bg by VeloraAppearance.background.collectAsStateWithLifecycle()
+    val home by VeloraAppearance.homeStyle.collectAsStateWithLifecycle()
+    val player by VeloraAppearance.playerStyle.collectAsStateWithLifecycle()
+    val library by VeloraAppearance.library.collectAsStateWithLifecycle()
+    val progress by VeloraAppearance.progress.collectAsStateWithLifecycle()
+    val controls by VeloraAppearance.controlStyle.collectAsStateWithLifecycle()
+    val glass by VeloraAppearance.glass.collectAsStateWithLifecycle()
+    val motion by VeloraAppearance.motion.collectAsStateWithLifecycle()
+    var confirmReset by remember { mutableStateOf(false) }
+
+    BrandHeader()
+    SettingsGroup(header = "Looks", footer = "A pack sets the theme, background, layouts and glass together. Change any part afterwards.") {
+        SettingsRow(Icons.Rounded.AutoAwesome, "Experience Packs", value = pack?.title ?: "Custom", onClick = { open(VeloraPage.PACKS) })
+        RowDivider()
+        SettingsRow(Icons.Rounded.Palette, "Theme", value = theme.title, onClick = { open(VeloraPage.THEMES) })
+        RowDivider()
+        SettingsRow(Icons.Rounded.Brush, "Custom Theme Studio", onClick = { open(VeloraPage.STUDIO) })
+        RowDivider()
+        SettingsRow(Icons.Rounded.Wallpaper, "Background", value = bg.title, onClick = { open(VeloraPage.BACKGROUNDS) })
+    }
+    SettingsGroup(header = "Layouts") {
+        SettingsRow(Icons.Rounded.Home, "Home", value = home.title, onClick = { open(VeloraPage.HOME) })
+        RowDivider()
+        SettingsRow(Icons.Rounded.PlayCircle, "Player", value = player.title, onClick = { open(VeloraPage.PLAYER) })
+        RowDivider()
+        SettingsRow(Icons.Rounded.LibraryMusic, "Library", value = library.title, onClick = { open(VeloraPage.LIBRARY) })
+        RowDivider()
+        SettingsRow(Icons.Rounded.LinearScale, "Progress Bar", value = progress.style.title, onClick = { open(VeloraPage.PROGRESS) })
+        RowDivider()
+        SettingsRow(Icons.Rounded.Tune, "Player Controls", value = controls.title, onClick = { open(VeloraPage.CONTROLS) })
+    }
+    SettingsGroup(header = "Surfaces", footer = "Reduced glass and calm motion are lightest on battery. The system's Remove animations setting always wins.") {
+        Picker("Glass", GlassIntensity.entries, glass, { it.title }, VeloraAppearance::setGlass)
+        RowDivider()
+        Picker("Motion", MotionIntensity.entries, motion, { it.title }, VeloraAppearance::setMotion)
+    }
+    SettingsGroup(header = "Icon") {
+        SettingsRow(Icons.Rounded.Image, "App Icon", onClick = { open(VeloraPage.ICONS) })
+    }
+    SettingsGroup(header = "Reset") {
+        SettingsRow(Icons.Rounded.Refresh, "Reset All Appearance", subtitle = "Your saved themes and packs are kept.", onClick = { confirmReset = true })
+    }
+    if (confirmReset) {
+        Confirm("Reset all appearance?", "Themes, backgrounds, layouts, progress and controls go back to their defaults.", "Reset",
+            onConfirm = { VeloraAppearance.resetAll(); confirmReset = false }, onDismiss = { confirmReset = false })
+    }
+}
+
+// ---- Packs ------------------------------------------------------------------
+
+@Composable
+private fun Packs() {
+    val context = LocalContext.current
+    val current by VeloraAppearance.experience.collectAsStateWithLifecycle()
+    val custom by VeloraAppearance.customPacks.collectAsStateWithLifecycle()
+    val customId by VeloraAppearance.customPackId.collectAsStateWithLifecycle()
+    var naming by remember { mutableStateOf<CustomPack?>(null) }
+    var creating by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf<CustomPack?>(null) }
+    val io = rememberArchiveIo(context)
+
+    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        ExperiencePack.entries.forEach { pack ->
+            PackCard(pack, selected = current == pack) { VeloraAppearance.apply(pack) }
+        }
+    }
+    SettingsGroup(header = "My packs", footer = "Save the look you have now as a pack. Packs export as JSON that the iOS app reads too.") {
+        SettingsRow(Icons.Rounded.Save, "Save Current Look as Pack", onClick = { creating = true })
+        custom.forEach { p ->
+            RowDivider()
+            SettingsRow(
+                icon = if (p.id == customId) Icons.Rounded.Check else Icons.Rounded.Style,
+                title = p.name,
+                subtitle = listOf(ThemeId.stored(p.theme).title, HomeStyle.stored(p.home).title, PlayerStyle.stored(p.player).title).joinToString(" · "),
+                onClick = { VeloraAppearance.applyCustomPack(p) },
+                trailing = {
+                    RowActions(
+                        onEdit = { naming = p },
+                        onDuplicate = { VeloraAppearance.saveCustomPack(p.duplicated()) },
+                        onDelete = { deleting = p },
+                    )
+                },
+            )
+        }
+    }
+    SettingsGroup(header = "Share") {
+        SettingsRow(Icons.Rounded.FileUpload, "Export Themes and Packs", onClick = { io.export() })
+        RowDivider()
+        SettingsRow(Icons.Rounded.FileDownload, "Import…", onClick = { io.import() })
+    }
+    if (creating) NameDialog("Save pack", "My Pack", onDone = { VeloraAppearance.saveCustomPack(VeloraAppearance.currentAsPack(it)); creating = false }, onDismiss = { creating = false })
+    naming?.let { p ->
+        NameDialog("Rename pack", p.name, onDone = { VeloraAppearance.saveCustomPack(p.copy(name = it)); naming = null }, onDismiss = { naming = null })
+    }
+    deleting?.let { p ->
+        Confirm("Delete “${p.name}”?", "This can't be undone.", "Delete", onConfirm = { VeloraAppearance.deleteCustomPack(p.id); deleting = null }, onDismiss = { deleting = null })
+    }
+}
+
+private fun packSpec(p: ExperiencePack): BackgroundSpec {
+    val t = AppearanceTheme.resolve(p.theme, systemIsDark = true)
+    return BackgroundSpec(p.background, BackgroundTuning(), t.accentColor, t.canvasColor, p.background.forcesDark || t.isDark)
+}
+
+@Composable
+private fun PackCard(pack: ExperiencePack, selected: Boolean, onClick: () -> Unit) {
+    val spec = packSpec(pack)
+    val accent = LocalVeloraTheme.current.accentColor
+    val tokens = LocalVeloraTokens.current
+    val shape = RoundedCornerShape(22.dp)
+    Column(
+        Modifier.fillMaxWidth().clip(shape).background(tokens.cardFill)
+            .border(if (selected) 2.dp else 0.5.dp, if (selected) accent else tokens.cardStroke, shape)
+            .clickable(onClick = onClick).padding(14.dp),
+    ) {
+        Box(Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(16.dp)).border(0.5.dp, tokens.cardStroke, RoundedCornerShape(16.dp))) {
+            BackgroundPreview(spec, Modifier.fillMaxWidth().height(112.dp))
+            Box(Modifier.align(Alignment.BottomStart).padding(14.dp).size(22.dp).background(spec.accent, CircleShape))
+            if (pack == ExperiencePack.recommended) {
+                Text("Recommended", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = Color.Black,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).clip(CircleShape).background(Color(0xFFF6B04A)).padding(horizontal = 10.dp, vertical = 4.dp))
+            } else if (selected) {
+                Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).size(22.dp).background(accent, CircleShape).padding(3.dp))
+            }
+        }
+        Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(pack.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+            if (selected && pack == ExperiencePack.recommended) Icon(Icons.Rounded.Check, null, tint = accent, modifier = Modifier.size(20.dp))
+        }
+        Text(pack.concept, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 6.dp))
+        Text(
+            listOf("${pack.theme.title} theme", pack.background.title, "Home ${pack.home.title}", "Library ${pack.library.title}", "Player ${pack.player.title}").joinToString(" · "),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp),
+        )
+    }
+}
+
+// ---- Themes -----------------------------------------------------------------
+
+@Composable
+private fun Themes() {
+    val open = LocalVeloraNavigate.current
+    val chosen by VeloraAppearance.theme.collectAsStateWithLifecycle()
+    val accent by VeloraAppearance.customAccent.collectAsStateWithLifecycle()
+    val schedule by VeloraAppearance.schedule.collectAsStateWithLifecycle()
+    val oled by VeloraAppearance.lowPowerOLED.collectAsStateWithLifecycle()
+    val layoutColors by VeloraAppearance.layoutColors.collectAsStateWithLifecycle()
+    val studio by VeloraAppearance.customThemes.collectAsStateWithLifecycle()
+    val dark = MaterialTheme.colorScheme.background.luminanceIsDark()
+
+    Note(if (schedule.enabled) "The schedule is choosing the theme. Turn it off below to pick one." else null)
+    val themes = ThemeId.entries.filter { it != ThemeId.STUDIO || studio.isNotEmpty() }
+    Grid(themes, columns = 3) { id ->
+        val t = AppearanceTheme.resolve(id, dark, accent, studio = studio.firstOrNull())
+        Swatch(id.title, t.canvasColor, t.elevatedColor, t.accentColor, selected = chosen == id) {
+            if (id == ThemeId.STUDIO) open(VeloraPage.STUDIO) else VeloraAppearance.setTheme(id)
+        }
+    }
+    if (chosen == ThemeId.CUSTOM) {
+        SettingsGroup(header = "Custom accent") {
+            ColorField("Accent", accent.hex) { VeloraAppearance.setCustomAccent(it) }
+        }
+    }
+    SettingsGroup(header = "Schedule", footer = "Switches between a day and a night theme at the times you choose.") {
+        ToggleRow("Day and Night Schedule", schedule.enabled) { VeloraAppearance.setSchedule(schedule.copy(enabled = it)) }
+        if (schedule.enabled) {
+            RowDivider()
+            Picker("Day theme", ThemeId.entries.filter { it != ThemeId.STUDIO }, ThemeId.stored(schedule.dayTheme), { it.title }) {
+                VeloraAppearance.setSchedule(schedule.copy(dayTheme = it.raw))
+            }
+            RowDivider()
+            Picker("Night theme", ThemeId.entries.filter { it != ThemeId.STUDIO }, ThemeId.stored(schedule.nightTheme), { it.title }) {
+                VeloraAppearance.setSchedule(schedule.copy(nightTheme = it.raw))
+            }
+            RowDivider()
+            Picker("Day starts", hours, schedule.dayStarts / 60, ::hourLabel) { VeloraAppearance.setSchedule(schedule.copy(dayStarts = it * 60)) }
+            RowDivider()
+            Picker("Night starts", hours, schedule.nightStarts / 60, ::hourLabel) { VeloraAppearance.setSchedule(schedule.copy(nightStarts = it * 60)) }
+        }
+    }
+    SettingsGroup(footer = "While Battery Saver is on, the app turns pure black.") {
+        ToggleRow("OLED Under Battery Saver", oled, VeloraAppearance::setLowPowerOLED)
+        RowDivider()
+        ToggleRow("Layout Colours", layoutColors, VeloraAppearance::setLayoutColors)
+    }
+    ResetGroup("Reset Themes") { VeloraAppearance.resetThemes() }
+}
+
+private val hours = (0..23).toList()
+private fun hourLabel(h: Int) = "%02d:00".format(h)
+
+// ---- Backgrounds ------------------------------------------------------------
+
+@Composable
+private fun Backgrounds() {
+    val chosen by VeloraAppearance.background.collectAsStateWithLifecycle()
+    val tuning by VeloraAppearance.tuning.collectAsStateWithLifecycle()
+    val theme = LocalVeloraTheme.current
+    val dark = MaterialTheme.colorScheme.background.luminanceIsDark()
+
+    Note("Every background is a still image: nothing animates, so none costs battery while you listen.")
+    Grid(AppBackground.entries, columns = 2) { bg ->
+        val spec = BackgroundSpec(bg, tuning, theme.accentColor, theme.canvasColor, bg.forcesDark || dark)
+        Column(Modifier.clickable { VeloraAppearance.setBackground(bg) }) {
+            Box(
+                Modifier.fillMaxWidth().aspectRatio(1.4f).clip(RoundedCornerShape(16.dp))
+                    .border(if (chosen == bg) 2.dp else 0.5.dp, if (chosen == bg) theme.accentColor else MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp)),
+            ) { BackgroundPreview(spec, Modifier.fillMaxWidth().aspectRatio(1.4f)) }
+            Text(bg.title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 6.dp))
+            Text(bg.summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+        }
+    }
+    if (chosen.takesTuning) {
+        SettingsGroup(header = "Tuning") {
+            SliderLine("Intensity", tuning.intensity, BackgroundTuning.intensityRange) { VeloraAppearance.setTuning(tuning.copy(intensity = it)) }
+            RowDivider()
+            SliderLine("Brightness", tuning.brightness, BackgroundTuning.brightnessRange) { VeloraAppearance.setTuning(tuning.copy(brightness = it)) }
+        }
+    }
+    ResetGroup("Reset Backgrounds") { VeloraAppearance.resetBackgrounds() }
+}
+
+// ---- Layout galleries -------------------------------------------------------
+
+@Composable
+private fun HomeGallery() {
+    val chosen by VeloraAppearance.homeStyle.collectAsStateWithLifecycle()
+    Note("Ten ways to lay out Listen Now.")
+    Grid(HomeStyle.entries, columns = 2) { s ->
+        LayoutCard(s.title, s.summary, chosen == s, { VeloraAppearance.setHomeStyle(s) }) { homeSketch(s, it) }
+    }
+    ResetGroup("Reset Layouts") { VeloraAppearance.resetLayouts() }
+}
+
+@Composable
+private fun PlayerGallery() {
+    val chosen by VeloraAppearance.playerStyle.collectAsStateWithLifecycle()
+    val turns by VeloraAppearance.vinylTurns.collectAsStateWithLifecycle()
+    val backdrop by VeloraAppearance.playerBackdrop.collectAsStateWithLifecycle()
+    Note("Thirteen Now Playing layouts.")
+    Grid(PlayerStyle.entries, columns = 2) { s ->
+        LayoutCard(s.title, s.summary, chosen == s, { VeloraAppearance.setPlayerStyle(s) }) { playerSketch(s, it) }
+    }
+    SettingsGroup(header = "Options") {
+        ToggleRow("Vinyl Turns While Playing", turns, VeloraAppearance::setVinylTurns)
+        RowDivider()
+        SliderLine("Backdrop Strength", backdrop, 0.3f..1f, onChange = VeloraAppearance::setPlayerBackdrop)
+    }
+    ResetGroup("Reset Player Layouts") { VeloraAppearance.resetPlayerLayouts() }
+}
+
+@Composable
+private fun LibraryGallery() {
+    val chosen by VeloraAppearance.library.collectAsStateWithLifecycle()
+    Note("Six ways to show what you've saved.")
+    Grid(LibraryAppearance.entries, columns = 2) { s ->
+        LayoutCard(s.title, s.summary, chosen == s, { VeloraAppearance.setLibrary(s) }) { librarySketch(s, it) }
+    }
+}
+
+@Composable
+private fun LayoutCard(title: String, summary: String, selected: Boolean, onClick: () -> Unit, sketch: DrawScope.(Sketch) -> Unit) {
+    val theme = LocalVeloraTheme.current
+    val tokens = LocalVeloraTokens.current
+    val ink = MaterialTheme.colorScheme.onBackground
+    val s = Sketch(theme.accentColor, ink.copy(alpha = 0.16f), ink.copy(alpha = 0.32f), MaterialTheme.colorScheme.background)
+    Column(Modifier.clickable(onClick = onClick)) {
+        Box(
+            Modifier.fillMaxWidth().aspectRatio(0.62f).clip(RoundedCornerShape(18.dp)).background(tokens.cardFill)
+                .border(if (selected) 2.dp else 0.5.dp, if (selected) theme.accentColor else tokens.cardStroke, RoundedCornerShape(18.dp)),
+        ) {
+            Canvas(Modifier.fillMaxWidth().aspectRatio(0.62f)) { sketch(s) }
+            if (selected) Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(20.dp).background(theme.accentColor, CircleShape).padding(3.dp))
+        }
+        Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 6.dp))
+        Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3)
+    }
+}
+
+// ---- Progress Bar Studio ----------------------------------------------------
+
+@Composable
+private fun ProgressStudio() {
+    val o by VeloraAppearance.progress.collectAsStateWithLifecycle()
+    Note("Wave and Spectrum are fixed decorative shapes, not an analysis of the audio.")
+    Box(Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF15131A)).padding(horizontal = 18.dp, vertical = 22.dp)) {
+        VeloraProgressPreview(o)
+    }
+    SettingsGroup(header = "Style") {
+        ProgressStyle.entries.forEachIndexed { i, st ->
+            if (i > 0) RowDivider()
+            SettingsRow(title = st.title, subtitle = st.summary, onClick = { VeloraAppearance.setProgress(o.copy(style = st)) },
+                trailing = { if (o.style == st) Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.primary) })
+        }
+    }
+    SettingsGroup(header = "Options") {
+        if (o.style.takesThickness) {
+            SliderLine("Thickness", o.thickness.toFloat(), 2f..12f, label = "${o.thickness.roundToInt()} pt") { VeloraAppearance.setProgress(o.copy(thickness = it.toDouble())) }
+            RowDivider()
+        }
+        ToggleRow("Show Thumb", o.showsThumb) { VeloraAppearance.setProgress(o.copy(showsThumb = it)) }
+        RowDivider()
+        Picker("Time labels", ProgressTimeLabels.entries, o.timeLabels, { it.title }) { VeloraAppearance.setProgress(o.copy(timeLabels = it)) }
+        RowDivider()
+        ToggleRow("Own Accent", o.accentHex != null) { VeloraAppearance.setProgress(o.copy(accentHex = if (it) "#D673ED" else null)) }
+        o.accentHex?.let { hex ->
+            RowDivider()
+            ColorField("Accent", hex) { VeloraAppearance.setProgress(o.copy(accentHex = it.hex)) }
+        }
+    }
+    ResetGroup("Reset Progress Bar") { VeloraAppearance.resetProgress() }
+}
+
+// ---- Control Studio ---------------------------------------------------------
+
+@Composable
+private fun ControlStudio() {
+    val style by VeloraAppearance.controlStyle.collectAsStateWithLifecycle()
+    val density by VeloraAppearance.controlDensity.collectAsStateWithLifecycle()
+    val art by VeloraAppearance.artwork.collectAsStateWithLifecycle()
+    val player by VeloraAppearance.playerStyle.collectAsStateWithLifecycle()
+    val mini by VeloraAppearance.miniPlayer.collectAsStateWithLifecycle()
+    val hide by VeloraAppearance.hideControls.collectAsStateWithLifecycle()
+
+    SettingsGroup(header = "Control style") {
+        ControlStyle.entries.forEachIndexed { i, s ->
+            if (i > 0) RowDivider()
+            SettingsRow(title = s.title, subtitle = s.summary, onClick = { VeloraAppearance.setControlStyle(s) },
+                trailing = { if (style == s) Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.primary) })
+        }
+    }
+    SettingsGroup(header = "Layout", footer = art.incompatibility(player)) {
+        Picker("Spacing", ControlDensity.entries, density, { it.title }, VeloraAppearance::setControlDensity)
+        RowDivider()
+        Picker("Artwork", ArtworkPresentation.entries, art, { it.title }, VeloraAppearance::setArtwork)
+        RowDivider()
+        ToggleRow("Hide Controls", hide, VeloraAppearance::setHideControls)
+    }
+    SettingsGroup(header = "Mini player") {
+        MiniPlayerStyle.entries.forEachIndexed { i, s ->
+            if (i > 0) RowDivider()
+            SettingsRow(title = s.title, subtitle = s.summary, onClick = { VeloraAppearance.setMiniPlayer(s) },
+                trailing = { if (mini == s) Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.primary) })
+        }
+    }
+    ResetGroup("Reset Controls") { VeloraAppearance.resetControls() }
+}
+
+// ---- Custom Theme Studio ----------------------------------------------------
+
+@Composable
+private fun ThemeStudio() {
+    val open = LocalVeloraNavigate.current
+    val context = LocalContext.current
+    val themes by VeloraAppearance.customThemes.collectAsStateWithLifecycle()
+    val usingId by VeloraAppearance.customThemeId.collectAsStateWithLifecycle()
+    val chosen by VeloraAppearance.theme.collectAsStateWithLifecycle()
+    val art by VeloraNowPlaying.artworkUrl.collectAsStateWithLifecycle()
+    val palette = rememberArtworkPalette(art, dark = true)
+    var deleting by remember { mutableStateOf<CustomTheme?>(null) }
+    var naming by remember { mutableStateOf<CustomTheme?>(null) }
+    val io = rememberArchiveIo(context)
+
+    fun edit(t: CustomTheme) { EditorState.draft = t; open(VeloraPage.THEME_EDITOR) }
+
+    SectionTitle("Start from a template", "Then make it yours: every colour, the fill, glass, borders and corners.")
+    LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        items(CustomTheme.templates, key = { it.name }) { t ->
+            Column(Modifier.width(104.dp).clickable { edit(t.duplicated(t.name)) }) {
+                ThemeFill(t, Modifier.fillMaxWidth().aspectRatio(0.75f).clip(RoundedCornerShape(16.dp)))
+                Text(t.name, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 6.dp), maxLines = 1)
+            }
+        }
+    }
+    SettingsGroup(header = "Create") {
+        SettingsRow(Icons.Rounded.Gradient, "New Theme", onClick = { edit(CustomTheme.templates.first().duplicated("My Theme")) })
+        RowDivider()
+        SettingsRow(Icons.Rounded.AutoAwesome, "Theme From Artwork", subtitle = if (art == null) "Play a song first." else "From the playing cover's colours.",
+            enabled = art != null && palette != null,
+            onClick = { palette?.let { edit(CustomTheme.fromArtwork(Rgb.of(it.background), Rgb.of(it.wash), Rgb.of(it.accent))) } })
+    }
+    if (themes.isNotEmpty()) {
+        SettingsGroup(header = "My themes") {
+            themes.forEachIndexed { i, t ->
+                if (i > 0) RowDivider()
+                SettingsRow(
+                    title = t.name,
+                    subtitle = t.fill.title,
+                    iconContent = { ThemeFill(t, Modifier.size(30.dp).clip(RoundedCornerShape(8.dp))) },
+                    onClick = { VeloraAppearance.useCustomTheme(t.id) },
+                    trailing = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (chosen == ThemeId.STUDIO && usingId == t.id) Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.primary)
+                            RowActions(onEdit = { edit(t) }, onDuplicate = { VeloraAppearance.saveCustomTheme(t.duplicated(), use = false) }, onDelete = { deleting = t }, onRename = { naming = t })
+                        }
+                    },
+                )
+            }
+        }
+    }
+    SettingsGroup(header = "Share", footer = "The same JSON the iOS app imports and exports.") {
+        SettingsRow(Icons.Rounded.FileUpload, "Export Themes and Packs", onClick = { io.export() })
+        RowDivider()
+        SettingsRow(Icons.Rounded.FileDownload, "Import…", onClick = { io.import() })
+    }
+    deleting?.let { t ->
+        Confirm("Delete “${t.name}”?", "This can't be undone.", "Delete", onConfirm = { VeloraAppearance.deleteCustomTheme(t.id); deleting = null }, onDismiss = { deleting = null })
+    }
+    naming?.let { t ->
+        NameDialog("Rename theme", t.name, onDone = { VeloraAppearance.saveCustomTheme(t.copy(name = it), use = false); naming = null }, onDismiss = { naming = null })
+    }
+}
+
+@Composable
+private fun ThemeEditor(onBack: () -> Unit) {
+    val d = EditorState.draft ?: run { Text("Nothing to edit.", Modifier.padding(20.dp)); return }
+    fun set(t: CustomTheme) { EditorState.draft = t }
+
+    // Live preview: the canvas with a card, text and an accent key, in the draft's colours.
+    Box(Modifier.padding(20.dp).fillMaxWidth().aspectRatio(1.5f).clip(RoundedCornerShape(22.dp))) {
+        ThemeFill(d, Modifier.fillMaxWidth().aspectRatio(1.5f))
+        val text = Rgb.parse(d.primaryText)?.color ?: Color.White
+        val sub = Rgb.parse(d.secondaryText)?.color ?: Color.Gray
+        val accent = Rgb.parse(d.accent)?.color ?: Color.Magenta
+        val card = (Rgb.parse(d.card)?.color ?: Color.DarkGray).copy(alpha = d.glassOpacity.toFloat())
+        Column(Modifier.align(Alignment.BottomStart).padding(16.dp).fillMaxWidth()
+            .clip(RoundedCornerShape(d.cornerRadius.dp)).background(card)
+            .border(0.5.dp, text.copy(alpha = 0.03f + 0.3f * d.borderIntensity.toFloat()), RoundedCornerShape(d.cornerRadius.dp))
+            .padding(14.dp)) {
+            Text(d.name, color = text, fontWeight = FontWeight.SemiBold)
+            Text("Feel every sound.", color = sub, fontSize = 13.sp)
+            Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(34.dp).background(accent, CircleShape))
+                Box(Modifier.padding(start = 10.dp).height(4.dp).fillMaxWidth().clip(CircleShape).background(text.copy(alpha = 0.2f))) {
+                    Box(Modifier.height(4.dp).fillMaxWidth(0.4f).background(accent))
+                }
+            }
+        }
+    }
+    SettingsGroup(header = "Name") {
+        TextLine(d.name) { set(d.copy(name = it.take(40))) }
+    }
+    SettingsGroup(header = "Fill") {
+        Picker("Kind", ThemeFillKind.entries, d.fill, { it.title }) { set(d.copy(fill = it)) }
+        d.stops.forEachIndexed { i, stop ->
+            RowDivider()
+            ColorField("Stop ${i + 1}", stop.hex) { c -> set(d.copy(stops = d.stops.toMutableList().also { it[i] = stop.copy(hex = c.hex) })) }
+            if (d.fill != ThemeFillKind.SOLID) {
+                SliderLine("Position", stop.location.toFloat(), 0f..1f) { v -> set(d.copy(stops = d.stops.toMutableList().also { it[i] = stop.copy(location = v.toDouble()) })) }
+            }
+        }
+        if (d.fill != ThemeFillKind.SOLID) {
+            RowDivider()
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                TextButton(enabled = d.stops.size < 5, onClick = { set(d.copy(stops = d.stops + ThemeStop(d.stops.last().hex, 1.0))) }) { Text("Add Stop") }
+                TextButton(enabled = d.stops.size > 2, onClick = { set(d.copy(stops = d.stops.dropLast(1))) }) { Text("Remove Stop") }
+            }
+        }
+        when (d.fill) {
+            ThemeFillKind.LINEAR -> { RowDivider(); SliderLine("Direction", d.angle.toFloat(), 0f..360f, label = "${d.angle.roundToInt()}°") { set(d.copy(angle = it.toDouble())) } }
+            ThemeFillKind.RADIAL, ThemeFillKind.MESH -> {
+                RowDivider(); SliderLine("Centre across", d.centerX.toFloat(), 0f..1f) { set(d.copy(centerX = it.toDouble())) }
+                RowDivider(); SliderLine("Centre down", d.centerY.toFloat(), 0f..1f) { set(d.copy(centerY = it.toDouble())) }
+            }
+            ThemeFillKind.SOLID -> Unit
+        }
+    }
+    SettingsGroup(header = "Colours") {
+        ColorField("Accent", d.accent) { set(d.copy(accent = it.hex)) }
+        RowDivider(); ColorField("Cards", d.card) { set(d.copy(card = it.hex)) }
+        RowDivider(); ColorField("Surface", d.surface) { set(d.copy(surface = it.hex)) }
+        RowDivider(); ColorField("Text", d.primaryText) { set(d.copy(primaryText = it.hex)) }
+        RowDivider(); ColorField("Secondary text", d.secondaryText) { set(d.copy(secondaryText = it.hex)) }
+        RowDivider(); Picker("Contrast", ThemeTextContrast.entries, d.contrast, { it.title }) { set(d.copy(contrast = it)) }
+    }
+    SettingsGroup(header = "Glass") {
+        SliderLine("Card opacity", d.glassOpacity.toFloat(), 0.2f..1f) { set(d.copy(glassOpacity = it.toDouble())) }
+        RowDivider(); SliderLine("Border", d.borderIntensity.toFloat(), 0f..1f) { set(d.copy(borderIntensity = it.toDouble())) }
+        RowDivider(); SliderLine("Corners", d.cornerRadius.toFloat(), 6f..32f, label = "${d.cornerRadius.roundToInt()} pt") { set(d.copy(cornerRadius = it.toDouble())) }
+    }
+    SettingsGroup {
+        SettingsRow(Icons.Rounded.Save, "Save and Use", onClick = { VeloraAppearance.saveCustomTheme(d.sanitised(), use = true); onBack() })
+        RowDivider()
+        SettingsRow(Icons.Rounded.Save, "Save Without Using", onClick = { VeloraAppearance.saveCustomTheme(d.sanitised(), use = false); onBack() })
+    }
+}
+
+/** A custom theme's canvas fill: solid, linear, radial or a simple mesh of radial pools. */
+@Composable
+fun ThemeFill(t: CustomTheme, modifier: Modifier) {
+    Canvas(modifier) {
+        val colors = t.stops.sortedBy { it.location }
+        val stops = colors.map { it.location.toFloat() to it.rgb.color }.toTypedArray()
+        when (t.fill) {
+            ThemeFillKind.SOLID -> drawRect(colors.first().rgb.color)
+            ThemeFillKind.LINEAR -> {
+                val a = Math.toRadians(t.angle)
+                val dx = (kotlin.math.cos(a) * size.width / 2).toFloat()
+                val dy = (kotlin.math.sin(a) * size.height / 2).toFloat()
+                drawRect(Brush.linearGradient(*stops, start = Offset(center.x - dx, center.y - dy), end = Offset(center.x + dx, center.y + dy)))
+            }
+            ThemeFillKind.RADIAL -> drawRect(Brush.radialGradient(*stops, center = Offset(size.width * t.centerX.toFloat(), size.height * t.centerY.toFloat()), radius = size.maxDimension))
+            ThemeFillKind.MESH -> {
+                drawRect(colors.last().rgb.color)
+                val spots = listOf(Offset(t.centerX.toFloat(), t.centerY.toFloat()), Offset(1f - t.centerX.toFloat(), 0.8f), Offset(0.15f, 0.9f), Offset(0.9f, 0.1f))
+                colors.dropLast(1).forEachIndexed { i, s ->
+                    val c = Offset(size.width * spots[i % spots.size].x, size.height * spots[i % spots.size].y)
+                    drawCircle(Brush.radialGradient(listOf(s.rgb.color, Color.Transparent), c, size.maxDimension * 0.7f), size.maxDimension * 0.7f, c)
+                }
+            }
+        }
+    }
+}
+
+// ---- App icon ---------------------------------------------------------------
+
+@Composable
+private fun IconPicker() {
+    val context = LocalContext.current
+    var current by remember { mutableStateOf(AppIcon.current(context)) }
+    Note("Your launcher may take a moment to show the new icon.")
+    Grid(AppIcon.entries, columns = 3) { icon ->
+        Column(Modifier.clickable { AppIcon.apply(context, icon); current = icon; VeloraAppearance.setAppIcon(icon.name) }, horizontalAlignment = Alignment.CenterHorizontally) {
+            Image(painterResource(icon.previewRes ?: icon.iconRes), null, Modifier.size(78.dp).clip(RoundedCornerShape(20.dp))
+                .border(if (current == icon) 2.dp else 0.dp, if (current == icon) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(20.dp)))
+            Text(context.getString(icon.labelRes), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 6.dp), textAlign = TextAlign.Center)
+        }
+    }
+}
+
+// ---- Developer & credits ----------------------------------------------------
+
+object Developer {
+    const val NAME = "Shaik Sajid Hussain"
+    const val TAGLINE = "Websites, apps, and growth"
+    const val BIO = "Learns new technologies to avoid boredom."
+    const val LOCATION = "India"
+    val skills = listOf("Swift", "SwiftUI", "iOS", "TypeScript", "JavaScript", "HTML & CSS", "Web apps")
+    val projects = listOf(
+        Triple("VELORA", "This app: a premium native music player for iOS and Android.", null),
+        Triple("Inku", "A TypeScript web app.", "https://inku-beta.vercel.app"),
+    )
+    val links = listOf(
+        "Portfolio" to "https://sanjusazid.vercel.app/",
+        "GitHub" to "https://github.com/shaiksajidhussain",
+        "LinkedIn" to "https://www.linkedin.com/in/shaiksajidhussain",
+        "X" to "https://x.com/Sajidhussain266",
+    )
+}
+
+@Composable
+private fun DeveloperProfile() {
+    val context = LocalContext.current
+    val accent = LocalVeloraTheme.current.accentColor
+    Column(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Image(painterResource(R.drawable.velora_developer), "Photo of ${Developer.NAME}", contentScale = ContentScale.Crop,
+            modifier = Modifier.size(112.dp).clip(CircleShape).border(2.dp, accent, CircleShape))
+        Text(Developer.NAME, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 14.dp))
+        Text(Developer.TAGLINE, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    SettingsGroup(header = "About") {
+        SettingsRow(title = Developer.BIO, subtitle = Developer.LOCATION)
+    }
+    SettingsGroup(header = "Skills") {
+        FlowChips(Developer.skills)
+    }
+    SettingsGroup(header = "Selected projects") {
+        Developer.projects.forEachIndexed { i, (name, summary, url) ->
+            if (i > 0) RowDivider()
+            SettingsRow(title = name, subtitle = summary, onClick = url?.let { { openUrl(context, it) } })
+        }
+    }
+    SettingsGroup(header = "Links") {
+        Developer.links.forEachIndexed { i, (title, url) ->
+            if (i > 0) RowDivider()
+            SettingsRow(title = title, value = Uri.parse(url).host?.removePrefix("www."), onClick = { openUrl(context, url) })
+        }
+    }
+    Text("${Brand.NAME} · ${Brand.UPSTREAM_CREDIT}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(24.dp))
+}
+
+@Composable
+private fun Credits() {
+    val context = LocalContext.current
+    Note(null)
+    SettingsGroup(header = "Upstream", footer = "VELORA for Android is a modified version of BitChord, distributed under the GNU General Public License v3.0. Its source, including these changes, is available under the same licence.") {
+        SettingsRow(title = "BitChord", subtitle = "by Kushagra Singh · GPL-3.0", onClick = { openUrl(context, "https://github.com/kushagrasinghx/BitChord") })
+        RowDivider()
+        SettingsRow(title = "GNU GPL v3.0", subtitle = "The licence text", onClick = { openUrl(context, "https://www.gnu.org/licenses/gpl-3.0.html") })
+    }
+    SettingsGroup(header = "Libraries", footer = "Each library is used under its own licence, as listed in the upstream project.") {
+        listOf("Jetpack Compose · Apache-2.0", "Compose Multiplatform · Apache-2.0", "Media3 / ExoPlayer · Apache-2.0", "Coil · Apache-2.0", "Haze · Apache-2.0", "Kotlinx Serialization · Apache-2.0")
+            .forEachIndexed { i, s -> if (i > 0) RowDivider(); SettingsRow(title = s) }
+    }
+}
+
+private fun openUrl(context: Context, url: String) {
+    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+}
+
+// ---- Import / export --------------------------------------------------------
+
+private class ArchiveIo(val export: () -> Unit, val import: () -> Unit)
+
+@Composable
+private fun rememberArchiveIo(context: Context): ArchiveIo {
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        uri ?: return@rememberLauncherForActivityResult
+        val ok = runCatching { context.contentResolver.openOutputStream(uri)?.use { it.write(VeloraAppearance.exportJson().toByteArray()) } }.isSuccess
+        Toast.makeText(context, if (ok) "Exported." else "Couldn't save the file.", Toast.LENGTH_SHORT).show()
+    }
+    val load = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri ?: return@rememberLauncherForActivityResult
+        val text = runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() } }.getOrNull()
+        val message = when (val r = text?.let(VeloraAppearance::importJson)) {
+            null -> "Couldn't read the file."
+            is VeloraAppearance.ImportResult.Imported -> "Imported ${r.themes} themes and ${r.packs} packs."
+            is VeloraAppearance.ImportResult.Failed -> r.message
+        }
+        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+    }
+    return remember(save, load) {
+        ArchiveIo(export = { save.launch("VELORA Appearance.json") }, import = { load.launch(arrayOf("application/json", "text/plain", "*/*")) })
+    }
+}
+
+// ---- Small parts ------------------------------------------------------------
+
+@Composable
+private fun Note(text: String?) {
+    if (text != null) Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 14.dp))
+}
+
+@Composable
+private fun SectionTitle(title: String, subtitle: String?) {
+    Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 12.dp)) {
+        Text(title, style = displayStyle(26.sp), color = MaterialTheme.colorScheme.onBackground)
+        if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+    }
+}
+
+@Composable
+private fun <T> Grid(items: List<T>, columns: Int, cell: @Composable (T) -> Unit) {
+    Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        items.chunked(columns).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                row.forEach { Box(Modifier.weight(1f)) { cell(it) } }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Swatch(title: String, canvas: Color, card: Color, accent: Color, selected: Boolean, onClick: () -> Unit) {
+    Column(Modifier.clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(16.dp)).background(canvas)
+                .border(if (selected) 2.dp else 0.5.dp, if (selected) accent else MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp)),
+        ) {
+            Box(Modifier.align(Alignment.BottomCenter).padding(10.dp).fillMaxWidth().height(26.dp).clip(RoundedCornerShape(8.dp)).background(card))
+            Box(Modifier.align(Alignment.TopStart).padding(10.dp).size(20.dp).background(accent, CircleShape))
+            if (selected) Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(18.dp).background(accent, CircleShape).padding(2.dp))
+        }
+        Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onBackground, maxLines = 1, modifier = Modifier.padding(top = 6.dp))
+    }
+}
+
+@Composable
+private fun <T> Picker(title: String, options: List<T>, selected: T, label: (T) -> String, onPick: (T) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    SettingsRow(title = title, value = label(selected), onClick = { open = true })
+    if (open) {
+        AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text(title) },
+            text = {
+                LazyColumn {
+                    items(options.size) { i ->
+                        val o = options[i]
+                        Row(Modifier.fillMaxWidth().clickable { onPick(o); open = false }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(label(o), Modifier.weight(1f))
+                            if (o == selected) Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { open = false }) { Text("Done") } },
+        )
+    }
+}
+
+@Composable
+private fun ToggleRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    SettingsRow(title = title, onClick = { onChange(!checked) }, trailing = { Switch(checked = checked, onCheckedChange = onChange) })
+}
+
+@Composable
+private fun SliderLine(title: String, value: Float, range: ClosedFloatingPointRange<Float>, label: String? = null, onChange: (Float) -> Unit) {
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Row {
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+            Text(label ?: "${((value - range.start) / (range.endInclusive - range.start) * 100).roundToInt()}%", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Slider(value = value, onValueChange = onChange, valueRange = range)
+    }
+}
+
+@Composable
+private fun ResetGroup(title: String, onReset: () -> Unit) {
+    SettingsGroup {
+        SettingsRow(Icons.Rounded.Refresh, title, onClick = onReset)
+    }
+}
+
+@Composable
+private fun RowActions(onEdit: () -> Unit, onDuplicate: () -> Unit, onDelete: () -> Unit, onRename: (() -> Unit)? = null) {
+    Row {
+        if (onRename != null) ActionIcon(Icons.Rounded.Style, "Rename", onRename)
+        ActionIcon(Icons.Rounded.Edit, "Edit", onEdit)
+        ActionIcon(Icons.Rounded.ContentCopy, "Duplicate", onDuplicate)
+        ActionIcon(Icons.Rounded.Delete, "Delete", onDelete)
+    }
+}
+
+@Composable
+private fun ActionIcon(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Icon(icon, label, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.clip(CircleShape).clickable(onClick = onClick).padding(8.dp).size(20.dp))
+}
+
+@Composable
+private fun TextLine(value: String, onChange: (String) -> Unit) {
+    OutlinedTextField(value, onChange, singleLine = true, modifier = Modifier.fillMaxWidth().padding(12.dp),
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
+}
+
+@Composable
+private fun NameDialog(title: String, initial: String, onDone: (String) -> Unit, onDismiss: () -> Unit) {
+    var text by remember { mutableStateOf(initial) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = { OutlinedTextField(text, { text = it.take(40) }, singleLine = true) },
+        confirmButton = { TextButton(enabled = text.isNotBlank(), onClick = { onDone(text.trim()) }) { Text("Save") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+@Composable
+private fun Confirm(title: String, body: String, action: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = { Text(body) },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(action, color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+@Composable
+private fun FlowChips(items: List<String>) {
+    // A simple wrapping row of chips (three per line keeps it tidy on phones).
+    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach {
+                    Text(it, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)).padding(horizontal = 12.dp, vertical = 6.dp))
+                }
+            }
+        }
+    }
+}
+
+/**
+ * A colour row: the swatch, a HEX field, and an HSV picker that opens beneath it.
+ * Invalid HEX is ignored until it parses.
+ */
+@Composable
+private fun ColorField(title: String, hex: String, onColor: (Rgb) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val rgb = Rgb.parse(hex) ?: Rgb(0.5, 0.5, 0.5)
+    SettingsRow(
+        title = title, value = rgb.hex.uppercase(),
+        iconContent = { Box(Modifier.size(26.dp).clip(CircleShape).background(rgb.color).border(0.5.dp, MaterialTheme.colorScheme.outline, CircleShape)) },
+        onClick = { open = !open },
+    )
+    if (open) {
+        var text by remember(hex) { mutableStateOf(rgb.hex.uppercase()) }
+        val hsv = remember(hex) { FloatArray(3).also { android.graphics.Color.colorToHSV(android.graphics.Color.rgb((rgb.r * 255).roundToInt(), (rgb.g * 255).roundToInt(), (rgb.b * 255).roundToInt()), it) } }
+        fun emit(h: Float, s: Float, v: Float) {
+            val c = android.graphics.Color.HSVToColor(floatArrayOf(h, s, v))
+            onColor(Rgb(android.graphics.Color.red(c) / 255.0, android.graphics.Color.green(c) / 255.0, android.graphics.Color.blue(c) / 255.0))
+        }
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            OutlinedTextField(text, { t -> text = t.take(7); Rgb.parse(text)?.let(onColor) }, singleLine = true, label = { Text("HEX") },
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters), modifier = Modifier.fillMaxWidth())
+            HueBar(hsv[0]) { emit(it, hsv[1], hsv[2]) }
+            SliderLine("Saturation", hsv[1], 0f..1f) { emit(hsv[0], it, hsv[2]) }
+            SliderLine("Brightness", hsv[2], 0f..1f) { emit(hsv[0], hsv[1], it) }
+        }
+    }
+}
+
+@Composable
+private fun HueBar(hue: Float, onHue: (Float) -> Unit) {
+    val rainbow = remember { (0..6).map { Color.hsv(it * 60f % 360f, 1f, 1f) } }
+    Column(Modifier.padding(vertical = 8.dp)) {
+        Text("Hue", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+        Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(14.dp).clip(CircleShape).background(Brush.horizontalGradient(rainbow)))
+        Slider(value = hue, onValueChange = onHue, valueRange = 0f..359f)
+    }
+}
+
+private fun Color.luminanceIsDark() = (0.2126f * red + 0.7152f * green + 0.0722f * blue) < 0.5f
+
+// ---- Layout sketches --------------------------------------------------------
+
+/** Colours a layout sketch draws with. */
+private data class Sketch(val accent: Color, val tile: Color, val strong: Color, val canvas: Color)
+
+private fun DrawScope.box(s: Color, x: Float, y: Float, w: Float, h: Float, r: Float = 0.04f) {
+    val u = size.width
+    drawRoundRect(s, Offset(u * x, u * y), Size(u * w, u * h), CornerRadius(u * r))
+}
+
+private fun DrawScope.dot(s: Color, x: Float, y: Float, rad: Float) {
+    val u = size.width
+    drawCircle(s, u * rad, Offset(u * x, u * y))
+}
+
+private fun DrawScope.lines(s: Color, x: Float, y: Float, n: Int, w: Float = 0.6f, gap: Float = 0.08f) {
+    repeat(n) { box(s, x, y + it * gap, w * (if (it % 2 == 0) 1f else 0.7f), 0.025f, 0.01f) }
+}
+
+private fun DrawScope.homeSketch(st: HomeStyle, k: Sketch) {
+    val (a, t, s) = Triple(k.accent, k.tile, k.strong)
+    when (st) {
+        HomeStyle.SIGNATURE -> {
+            drawCircle(Brush.radialGradient(listOf(a.copy(alpha = 0.45f), Color.Transparent), Offset(size.width / 2, 0f), size.width * 0.8f), size.width * 0.8f, Offset(size.width / 2, 0f))
+            val u = size.width
+            drawRoundRect(a.copy(alpha = 0.8f), Offset(u * 0.22f, u * 0.14f), Size(u * 0.56f, u * 0.7f), CornerRadius(u * 0.28f, u * 0.28f))
+            repeat(3) { box(t, 0.08f + it * 0.3f, 1.0f, 0.26f, 0.26f) }
+            repeat(3) { box(t, 0.08f + it * 0.3f, 1.34f, 0.26f, 0.26f) }
+        }
+        HomeStyle.NATIVE_ELEGANCE -> {
+            box(a.copy(alpha = 0.75f), 0.08f, 0.12f, 0.84f, 0.5f, 0.06f)
+            lines(s, 0.08f, 0.7f, 1, 0.4f)
+            repeat(3) { box(t, 0.08f + it * 0.3f, 0.8f, 0.26f, 0.26f) }
+            lines(s, 0.08f, 1.16f, 1, 0.4f)
+            repeat(3) { box(t, 0.08f + it * 0.3f, 1.26f, 0.26f, 0.26f) }
+        }
+        HomeStyle.CINEMATIC -> {
+            drawRect(Brush.verticalGradient(listOf(a, a.copy(alpha = 0f)), 0f, size.height * 0.5f), size = Size(size.width, size.height * 0.5f))
+            lines(s, 0.08f, 0.62f, 2, 0.5f)
+            repeat(2) { box(t, 0.08f + it * 0.5f, 0.9f, 0.44f, 0.26f) }
+            repeat(2) { box(t, 0.08f + it * 0.5f, 1.26f, 0.44f, 0.26f) }
+        }
+        HomeStyle.MOSAIC_FLOW -> {
+            box(a.copy(alpha = 0.8f), 0.04f, 0.1f, 0.6f, 0.6f, 0.02f); box(t, 0.66f, 0.1f, 0.3f, 0.29f, 0.02f); box(t, 0.66f, 0.41f, 0.3f, 0.29f, 0.02f)
+            box(t, 0.04f, 0.72f, 0.3f, 0.3f, 0.02f); box(s, 0.36f, 0.72f, 0.6f, 0.3f, 0.02f)
+            box(t, 0.04f, 1.04f, 0.45f, 0.5f, 0.02f); box(t, 0.51f, 1.04f, 0.45f, 0.24f, 0.02f); box(a.copy(alpha = 0.5f), 0.51f, 1.3f, 0.45f, 0.24f, 0.02f)
+        }
+        HomeStyle.EDITORIAL_STUDIO -> {
+            lines(s, 0.08f, 0.1f, 1, 0.5f)
+            box(a.copy(alpha = 0.8f), 0.08f, 0.18f, 0.84f, 0.56f, 0.01f)
+            lines(s, 0.08f, 0.8f, 2, 0.7f)
+            repeat(5) { i -> box(s, 0.08f, 1.0f + i * 0.12f, 0.06f, 0.06f, 0.01f); box(t, 0.2f, 1.0f + i * 0.12f, 0.72f, 0.02f, 0.01f) }
+        }
+        HomeStyle.COVER_STORIES -> {
+            box(a.copy(alpha = 0.85f), 0.06f, 0.1f, 0.88f, 1.2f, 0.06f)
+            lines(Color.White.copy(alpha = 0.6f), 0.12f, 1.05f, 2, 0.5f)
+            repeat(4) { dot(if (it == 0) s else t, 0.38f + it * 0.08f, 1.45f, 0.015f) }
+        }
+        HomeStyle.COMPACT_DAILY -> {
+            repeat(3) { r -> repeat(2) { c -> box(if (r == 0 && c == 0) a.copy(alpha = 0.7f) else t, 0.06f + c * 0.45f, 0.1f + r * 0.15f, 0.43f, 0.12f, 0.03f) } }
+            repeat(6) { i -> box(t, 0.06f, 0.6f + i * 0.15f, 0.12f, 0.12f, 0.02f); box(s, 0.22f, 0.63f + i * 0.15f, 0.5f, 0.025f, 0.01f) }
+        }
+        HomeStyle.MODULAR_BENTO -> {
+            box(a.copy(alpha = 0.8f), 0.06f, 0.1f, 0.88f, 0.4f, 0.05f)
+            box(t, 0.06f, 0.54f, 0.42f, 0.42f, 0.05f); box(t, 0.52f, 0.54f, 0.42f, 0.2f, 0.05f); box(s, 0.52f, 0.76f, 0.42f, 0.2f, 0.05f)
+            box(t, 0.06f, 1.0f, 0.88f, 0.22f, 0.05f); box(t, 0.06f, 1.26f, 0.42f, 0.3f, 0.05f); box(a.copy(alpha = 0.4f), 0.52f, 1.26f, 0.42f, 0.3f, 0.05f)
+        }
+        HomeStyle.ARTIST_FIRST -> {
+            dot(a.copy(alpha = 0.8f), 0.5f, 0.38f, 0.26f)
+            lines(s, 0.3f, 0.72f, 1, 0.4f)
+            repeat(4) { dot(t, 0.16f + it * 0.23f, 0.95f, 0.09f) }
+            repeat(2) { box(t, 0.06f + it * 0.45f, 1.15f, 0.43f, 0.36f, 0.04f) }
+        }
+        HomeStyle.COVERFLOW -> {
+            box(t, 0.02f, 0.22f, 0.26f, 0.4f, 0.03f); box(t, 0.72f, 0.22f, 0.26f, 0.4f, 0.03f)
+            box(a.copy(alpha = 0.85f), 0.22f, 0.14f, 0.56f, 0.56f, 0.04f)
+            lines(s, 0.3f, 0.78f, 2, 0.4f)
+            repeat(3) { box(t, 0.06f + it * 0.3f, 1.0f, 0.26f, 0.26f) }
+            repeat(3) { box(t, 0.06f + it * 0.3f, 1.32f, 0.26f, 0.26f) }
+        }
+    }
+}
+
+private fun DrawScope.playerSketch(st: PlayerStyle, k: Sketch) {
+    val (a, t, s) = Triple(k.accent, k.tile, k.strong)
+    val u = size.width
+    fun controls(y: Float, ink: Color = s) {
+        box(ink, 0.1f, y, 0.8f, 0.015f, 0.01f)
+        dot(ink, 0.3f, y + 0.14f, 0.04f); dot(ink, 0.5f, y + 0.14f, 0.07f); dot(ink, 0.7f, y + 0.14f, 0.04f)
+    }
+    when (st) {
+        PlayerStyle.CINEMATIC -> {
+            drawRect(Brush.verticalGradient(listOf(a, a.copy(alpha = 0.2f), Color.Transparent), 0f, size.height * 0.8f))
+            lines(s, 0.1f, 1.1f, 2, 0.5f); controls(1.3f)
+        }
+        PlayerStyle.CLASSIC -> { box(a.copy(alpha = 0.85f), 0.12f, 0.2f, 0.76f, 0.76f, 0.04f); lines(s, 0.1f, 1.08f, 2, 0.5f); controls(1.3f) }
+        PlayerStyle.VINYL -> {
+            dot(Color.Black.copy(alpha = 0.85f), 0.5f, 0.6f, 0.4f)
+            repeat(4) { drawCircle(Color.White.copy(alpha = 0.08f), u * (0.18f + it * 0.06f), Offset(u * 0.5f, u * 0.6f), style = Stroke(1f)) }
+            dot(a, 0.5f, 0.6f, 0.13f)
+            drawLine(s, Offset(u * 0.92f, u * 0.14f), Offset(u * 0.7f, u * 0.62f), strokeWidth = u * 0.02f)
+            lines(s, 0.1f, 1.1f, 2, 0.5f); controls(1.3f)
+        }
+        PlayerStyle.GLASS -> { drawRect(a.copy(alpha = 0.8f)); box(Color.White.copy(alpha = 0.22f), 0.06f, 1.08f, 0.88f, 0.44f, 0.08f); lines(Color.White.copy(alpha = 0.7f), 0.12f, 1.14f, 2, 0.5f); controls(1.28f, Color.White.copy(alpha = 0.8f)) }
+        PlayerStyle.ESSENTIAL_OLED -> { drawRect(Color.Black); box(a.copy(alpha = 0.85f), 0.16f, 0.24f, 0.68f, 0.68f, 0.02f); lines(Color.White.copy(alpha = 0.7f), 0.1f, 1.08f, 2, 0.5f); controls(1.3f, Color.White.copy(alpha = 0.8f)) }
+        PlayerStyle.FULL_BLEED -> { drawRect(Brush.verticalGradient(listOf(a, a.copy(alpha = 0.6f), Color.Black.copy(alpha = 0.7f)))); lines(Color.White.copy(alpha = 0.8f), 0.1f, 1.1f, 2, 0.5f); controls(1.3f, Color.White.copy(alpha = 0.85f)) }
+        PlayerStyle.TYPOGRAPHY_FIRST -> {
+            drawRect(Color.Black); box(a, 0.1f, 0.2f, 0.16f, 0.16f, 0.02f)
+            repeat(3) { box(Color.White.copy(alpha = 0.85f), 0.1f, 0.5f + it * 0.14f, if (it == 2) 0.5f else 0.8f, 0.09f, 0.01f) }
+            controls(1.3f, Color.White.copy(alpha = 0.7f))
+        }
+        PlayerStyle.HIFI_STUDIO -> {
+            box(a.copy(alpha = 0.85f), 0.2f, 0.16f, 0.6f, 0.6f, 0.03f)
+            box(t, 0.1f, 0.86f, 0.8f, 0.2f, 0.03f); box(s, 0.16f, 0.92f, 0.28f, 0.08f, 0.01f); box(s, 0.56f, 0.92f, 0.28f, 0.08f, 0.01f)
+            repeat(5) { box(t, 0.1f + it * 0.165f, 1.36f, 0.14f, 0.12f, 0.02f) }
+        }
+        PlayerStyle.LYRICS_FIRST -> {
+            box(a.copy(alpha = 0.85f), 0.08f, 0.1f, 0.14f, 0.14f, 0.02f); lines(s, 0.26f, 0.12f, 2, 0.4f)
+            repeat(6) { box(if (it == 2) s else t, 0.08f, 0.38f + it * 0.12f, if (it % 2 == 0) 0.84f else 0.6f, 0.06f, 0.01f) }
+            controls(1.3f)
+        }
+        PlayerStyle.QUEUE_FOCUS -> {
+            box(a.copy(alpha = 0.8f), 0.06f, 0.1f, 0.88f, 0.26f, 0.04f)
+            repeat(8) { i -> box(t, 0.06f, 0.46f + i * 0.12f, 0.1f, 0.1f, 0.02f); box(s, 0.2f, 0.49f + i * 0.12f, 0.6f, 0.025f, 0.01f) }
+        }
+        PlayerStyle.ORBIT_GLASS -> {
+            dot(t, 0.12f, 0.6f, 0.1f); dot(t, 0.88f, 0.6f, 0.1f)
+            drawArc(a, -90f, 240f, false, Offset(u * 0.16f, u * 0.26f), Size(u * 0.68f, u * 0.68f), style = Stroke(u * 0.025f))
+            dot(a.copy(alpha = 0.75f), 0.5f, 0.6f, 0.28f)
+            lines(s, 0.1f, 1.1f, 2, 0.5f); controls(1.3f)
+        }
+        PlayerStyle.PORTRAIT_CINEMA -> {
+            box(a.copy(alpha = 0.85f), 0.16f, 0.08f, 0.68f, 0.96f, 0.04f)
+            lines(s, 0.2f, 1.12f, 1, 0.6f); dot(s, 0.5f, 1.36f, 0.09f); lines(t, 0.2f, 1.5f, 1, 0.6f)
+        }
+        PlayerStyle.SOFT_TOUCH -> {
+            box(t, 0.1f, 0.14f, 0.8f, 0.8f, 0.12f); box(a.copy(alpha = 0.7f), 0.16f, 0.2f, 0.68f, 0.68f, 0.1f)
+            lines(s, 0.1f, 1.06f, 2, 0.5f)
+            repeat(3) { box(t, 0.12f + it * 0.27f, 1.34f, 0.22f, 0.16f, 0.06f) }
+        }
+    }
+}
+
+private fun DrawScope.librarySketch(st: LibraryAppearance, k: Sketch) {
+    val (a, t, s) = Triple(k.accent, k.tile, k.strong)
+    when (st) {
+        LibraryAppearance.STANDARD -> {
+            repeat(4) { i -> box(t, 0.06f, 0.1f + i * 0.13f, 0.88f, 0.1f, 0.03f) }
+            repeat(2) { r -> repeat(2) { c -> box(if (r + c == 0) a.copy(alpha = 0.7f) else t, 0.06f + c * 0.45f, 0.68f + r * 0.47f, 0.43f, 0.43f, 0.04f) } }
+        }
+        LibraryAppearance.AURORA_GLASS -> {
+            drawCircle(Brush.radialGradient(listOf(a.copy(alpha = 0.5f), Color.Transparent), Offset(size.width * 0.3f, size.height * 0.2f), size.width), size.width, Offset(size.width * 0.3f, size.height * 0.2f))
+            repeat(3) { r -> repeat(2) { c -> box(Color.White.copy(alpha = 0.18f), 0.06f + c * 0.45f, 0.1f + r * 0.48f, 0.43f, 0.43f, 0.06f) } }
+        }
+        LibraryAppearance.MOSAIC_FLOW -> {
+            box(a.copy(alpha = 0.8f), 0f, 0.1f, 0.66f, 0.66f, 0f); box(t, 0.67f, 0.1f, 0.33f, 0.33f, 0f); box(s, 0.67f, 0.44f, 0.33f, 0.32f, 0f)
+            box(t, 0f, 0.77f, 0.33f, 0.33f, 0f); box(t, 0.34f, 0.77f, 0.66f, 0.66f, 0f); box(a.copy(alpha = 0.45f), 0f, 1.11f, 0.33f, 0.32f, 0f)
+        }
+        LibraryAppearance.LIQUID_GLASS -> {
+            repeat(3) { r -> repeat(2) { c ->
+                box(t, 0.06f + c * 0.45f, 0.1f + r * 0.48f, 0.43f, 0.43f, 0.08f)
+                box(Color.White.copy(alpha = 0.25f), 0.08f + c * 0.45f, 0.12f + r * 0.48f, 0.39f, 0.08f, 0.04f)
+            } }
+        }
+        LibraryAppearance.POSTER_WALL -> {
+            repeat(2) { r -> repeat(2) { c -> box(if (r + c == 1) a.copy(alpha = 0.75f) else t, 0.06f + c * 0.45f, 0.1f + r * 0.72f, 0.43f, 0.66f, 0.02f) } }
+        }
+        LibraryAppearance.INDEX -> {
+            repeat(12) { i ->
+                box(s, 0.06f, 0.1f + i * 0.12f, 0.05f, 0.05f, 0.01f)
+                box(if (i == 0) a.copy(alpha = 0.7f) else t, 0.14f, 0.08f + i * 0.12f, 0.09f, 0.09f, 0.01f)
+                box(s, 0.28f, 0.11f + i * 0.12f, 0.6f, 0.025f, 0.01f)
+            }
+        }
+    }
+}

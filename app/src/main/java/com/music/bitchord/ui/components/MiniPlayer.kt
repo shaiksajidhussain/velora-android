@@ -384,10 +384,25 @@ fun MiniPlayer(
     // height if the row's contents ever change it — which is what keeps a pill
     // a pill instead of a rounded rectangle. Same idiom as [FloatingBottomBar]
     // directly below it, so the two shapes are the same family.
-    val shape = RoundedCornerShape(percent = 50)
+    // VELORA's mini player styles: the pill (upstream), a compact capsule, an edge-to-edge bar
+    // on a solid surface, or a solid bar in the playing cover's colour.
+    val miniStyle by com.music.bitchord.ui.velora.VeloraAppearance.miniPlayer.collectAsStateWithLifecycle()
+    val tint = if (miniStyle == com.music.bitchord.ui.velora.MiniPlayerStyle.ARTWORK_TINTED) {
+        com.music.bitchord.ui.theme.rememberArtworkPalette(song.thumbnailUrl, dark = true).background
+    } else null
+    val shape = when (miniStyle) {
+        com.music.bitchord.ui.velora.MiniPlayerStyle.EDGE_TO_EDGE -> RoundedCornerShape(0.dp)
+        com.music.bitchord.ui.velora.MiniPlayerStyle.ARTWORK_TINTED -> RoundedCornerShape(18.dp)
+        else -> RoundedCornerShape(percent = 50)
+    }
+    val gutter = when (miniStyle) {
+        com.music.bitchord.ui.velora.MiniPlayerStyle.EDGE_TO_EDGE -> 0.dp
+        com.music.bitchord.ui.velora.MiniPlayerStyle.CAPSULE -> BAR_GUTTER + 56.dp
+        else -> BAR_GUTTER
+    }
     Box(
         modifier = modifier
-            .padding(horizontal = BAR_GUTTER)
+            .padding(horizontal = gutter)
             // Ahead of the surface, so a pull lifts the whole of it, frost and all.
             .miniPlayerGestures(
                 pull = pull,
@@ -404,7 +419,9 @@ fun MiniPlayer(
             )
             .clip(shape)
             .then(
-                if (reduceDynamicBlur) {
+                if (tint != null) {
+                    Modifier.background(tint)
+                } else if (reduceDynamicBlur || miniStyle == com.music.bitchord.ui.velora.MiniPlayerStyle.EDGE_TO_EDGE) {
                     Modifier.background(MaterialTheme.colorScheme.surface)
                 } else {
                     Modifier.optimizedHazeEffect(

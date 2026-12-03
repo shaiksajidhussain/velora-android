@@ -468,6 +468,8 @@ fun SettingsScreen(
                 placeholder = stringResource(R.string.settings_search_hint),
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
             )
+            // VELORA: the brand, Appearance, the developer and the credits lead Settings, as on iOS.
+            if (!searching) com.music.bitchord.ui.velora.VeloraSettingsEntry()
 
             SearchableSettingsGroup(search) {
                 val accountTitle = stringResource(R.string.account_integrations)

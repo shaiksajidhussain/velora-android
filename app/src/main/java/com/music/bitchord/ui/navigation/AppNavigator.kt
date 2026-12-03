@@ -55,6 +55,9 @@ sealed interface AppRoute {
 
     /** The Equalizer's list of preset curves. */
     data object EqualizerPresets : AppRoute
+
+    /** A page of VELORA's Appearance Studio, the developer profile or the credits. */
+    data class Velora(val page: com.music.bitchord.ui.velora.VeloraPage) : AppRoute
 }
 
 /**

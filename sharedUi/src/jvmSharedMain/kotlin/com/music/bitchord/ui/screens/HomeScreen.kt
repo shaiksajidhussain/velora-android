@@ -49,6 +49,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -166,11 +170,26 @@ fun HomeScreen(
     // LocalArtworkScrolling for why that is asked rather than provided.
     PausedWhileScrolling(listState) {
 
+    val homeStyle by com.music.bitchord.ui.velora.VeloraAppearance.homeStyle.collectAsStateWithLifecycle()
+    val glow = com.music.bitchord.ui.velora.LocalVeloraTheme.current.accentColor
+    val lightPage = MaterialTheme.colorScheme.background.luminance() > 0.5f
     PullToRefresh(
         refreshing = refreshing,
         onRefresh = onRefresh,
         state = pullState,
-        modifier = modifier,
+        // VELORA Signature's warm glow: a still wash of the theme's accent from the top of the
+        // page, running up under the top bar so the bar and the page read as one surface.
+        modifier = modifier.drawBehind {
+            if (homeStyle == com.music.bitchord.ui.velora.HomeStyle.SIGNATURE) {
+                drawRect(
+                    Brush.radialGradient(
+                        listOf(glow.copy(alpha = if (lightPage) 0.22f else 0.42f), Color.Transparent),
+                        center = Offset(size.width / 2, size.height * 0.01f),
+                        radius = 460.dp.toPx(),
+                    ),
+                )
+            }
+        },
     ) {
         LazyColumn(
             state = listState,
@@ -227,15 +246,27 @@ fun HomeScreen(
                     if (recentlyPlayedLoading) {
                         recentlyPlayedSkeleton()
                     }
-                    itemsIndexedShelves(
-                        shelves = state.data,
-                        onMoodClick = onMoodClick,
-                        onMoodsShowAll = onMoodsShowAll,
-                        onItemClick = onItemClick,
-                        onItemLongPress = onItemLongPress,
-                        currentSong = currentSong,
-                        isPlaying = isPlaying,
-                    )
+                    // VELORA: Native Elegance is the upstream feed as it was; the other nine
+                    // layouts draw the same shelves, with the same actions, in their own form.
+                    if (homeStyle == com.music.bitchord.ui.velora.HomeStyle.NATIVE_ELEGANCE) {
+                        itemsIndexedShelves(
+                            shelves = state.data,
+                            onMoodClick = onMoodClick,
+                            onMoodsShowAll = onMoodsShowAll,
+                            onItemClick = onItemClick,
+                            onItemLongPress = onItemLongPress,
+                            currentSong = currentSong,
+                            isPlaying = isPlaying,
+                        )
+                    } else {
+                        veloraShelves(
+                            style = homeStyle,
+                            shelves = state.data,
+                            onItemClick = onItemClick,
+                            onItemLongPress = onItemLongPress,
+                            onMoodSlot = onMoodClick?.let { mood -> { item(key = "find-your-mood") { FindYourMoodShelf(mood, onMoodsShowAll) } } },
+                        )
+                    }
                     if (loadingMore) feedMoreSkeleton()
                 }
             }
@@ -474,25 +505,25 @@ private fun HomeTitle(
             modifier = Modifier.padding(bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                painter = painterResource(Res.drawable.ic_logo),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier
-                    .height(logoHeight)
-                    .aspectRatio(LOGO_ASPECT),
-            )
+            // VELORA's mark and wordmark, as on iOS.
+            com.music.bitchord.ui.velora.EclipseMark(logoHeight * 0.95f, disc = MaterialTheme.colorScheme.background, glow = 0.8f)
+            Spacer(Modifier.width(8.dp))
+            com.music.bitchord.ui.velora.Wordmark(15f)
             if (replayYear != null) {
                 Spacer(Modifier.width(14.dp))
                 ReplayYearButton(replayYear, height = logoHeight * 0.68f)
             }
         }
-        // "Listen now" is hidden for now; the wordmark above stays.
-        // Text(
-        //     text = title,
-        //     style = style,
-        //     color = MaterialTheme.colorScheme.onBackground,
-        // )
+        Text(
+            text = title,
+            style = style,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        Text(
+            text = com.music.bitchord.ui.velora.Brand.TAGLINE,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

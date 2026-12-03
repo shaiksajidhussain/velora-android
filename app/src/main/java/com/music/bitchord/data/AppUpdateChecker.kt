@@ -78,6 +78,9 @@ object AppUpdateChecker {
 
     suspend fun check() = withContext(Dispatchers.IO) {
         runCatching {
+            // VELORA has no release channel of its own yet, and BitChord's releases are a
+            // different app: offering them here would announce someone else's update.
+            if (!VELORA_UPDATES_ENABLED) return@runCatching
             val request = Request.Builder().url(LATEST_RELEASE_URL).build()
             val body = Http.client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) null else response.body?.string()
@@ -325,3 +328,6 @@ object AppUpdateChecker {
         return c.isPreRelease && !l.isPreRelease
     }
 }
+
+/** Off until VELORA publishes its own releases. */
+private const val VELORA_UPDATES_ENABLED = false
