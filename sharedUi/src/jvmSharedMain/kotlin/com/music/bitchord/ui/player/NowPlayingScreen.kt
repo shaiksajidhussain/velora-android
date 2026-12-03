@@ -1059,10 +1059,6 @@ fun NowPlayingScreen(
     val velora = rememberVeloraPlayerLook()
     val fullBleedArt = veloraFullBleed(velora.style, velora.presentation, upstreamFullBleed)
     val veloraReduceMotion by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
-    // Vinyl Studio's record turns only while the song plays, with Turning on and motion allowed.
-    val vinylTurn = rememberVinylTurn(
-        velora.style == com.music.bitchord.ui.velora.PlayerStyle.VINYL && velora.vinylTurns && isPlaying && !veloraReduceMotion,
-    )
     val sessionCanvas = rememberCanvasArtwork(song)?.takeUnless { videoMode }
         ?.nowPlayingRendition(fullCanvasWindow)
     val coverEntry = remember(song.videoId, song.queueEntryId, queue, queueIndex) {
@@ -1542,6 +1538,12 @@ fun NowPlayingScreen(
     val collapsePastHalf by remember { derivedStateOf { p() >= 0.5f } }
     val collapseAlmostDone by remember { derivedStateOf { p() >= 0.999f } }
     val collapseDone by remember { derivedStateOf { p() >= 1f } }
+    // VELORA: Vinyl Studio's record turns only while the song plays and the player is open,
+    // with Turning on and motion allowed — never behind the mini player.
+    val vinylTurn = rememberVinylTurn(
+        velora.style == com.music.bitchord.ui.velora.PlayerStyle.VINYL && velora.vinylTurns && isPlaying &&
+            !veloraReduceMotion && !collapseDone,
+    )
     val queueShowing by remember { derivedStateOf { queueSlide.floatValue > 0.01f } }
 
     // Whether the sleeve has finished getting out of the way, and how far the

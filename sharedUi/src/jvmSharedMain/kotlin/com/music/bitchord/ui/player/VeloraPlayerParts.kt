@@ -30,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -147,20 +148,26 @@ internal fun veloraCornerPx(style: PlayerStyle, presentation: ArtworkPresentatio
 }
 
 /**
- * Vinyl Studio's turn, in degrees: about 8 rpm, only while [turning]. Paused it holds still and asks
- * for no frames at all. Read inside a graphics layer, so the turn never recomposes the player.
+ * Vinyl Studio's turn, in degrees: about 8 rpm, only while [turning]. Like iOS it steps at 30 fps
+ * (half the frames of a free-running animation) and stops under Battery Saver. Paused it holds still
+ * and asks for no frames at all. Read inside a graphics layer, so the turn never recomposes the player.
  */
 @Composable
 internal fun rememberVinylTurn(turning: Boolean): () -> Float {
-    val angle = remember { Animatable(0f) }
-    LaunchedEffect(turning) {
-        if (!turning) return@LaunchedEffect
+    val angle = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    val powerSave by com.music.bitchord.ui.velora.VeloraAppearance.powerSave.collectAsStateWithLifecycle()
+    val runs = turning && !powerSave
+    LaunchedEffect(runs) {
+        if (!runs) return@LaunchedEffect
+        var last = withFrameMillis { it }
         while (true) {
-            angle.animateTo(angle.value + 360f, tween(7200, easing = LinearEasing))
-            angle.snapTo(angle.value % 360f)
+            kotlinx.coroutines.delay(33)
+            val now = withFrameMillis { it }
+            angle.floatValue = (angle.floatValue + (now - last) * (360f / 7200f)) % 360f
+            last = now
         }
     }
-    return { angle.value }
+    return { angle.floatValue }
 }
 
 // MARK: - Backdrop

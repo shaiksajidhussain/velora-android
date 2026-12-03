@@ -2,7 +2,7 @@ package com.music.bitchord.ui.velora
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -325,7 +325,7 @@ private fun Themes() {
 
     Note(if (schedule.enabled) "The schedule is choosing the theme. Turn it off below to pick one." else null)
     val themes = ThemeId.entries.filter { it != ThemeId.STUDIO || studio.isNotEmpty() }
-    Grid(themes, columns = 3) { id ->
+    Grid(themes, columns = 2) { id ->
         val t = AppearanceTheme.resolve(id, dark, accent, studio = studio.firstOrNull())
         Swatch(id.title, t.canvasColor, t.elevatedColor, t.accentColor, selected = chosen == id) {
             if (id == ThemeId.STUDIO) open(VeloraPage.STUDIO) else VeloraAppearance.setTheme(id)
@@ -698,7 +698,7 @@ private fun IconPicker() {
         Column(Modifier.clickable { AppIcon.apply(context, icon); current = icon; VeloraAppearance.setAppIcon(icon.name) }, horizontalAlignment = Alignment.CenterHorizontally) {
             Image(painterResource(icon.previewRes ?: icon.iconRes), null, Modifier.size(78.dp).clip(RoundedCornerShape(20.dp))
                 .border(if (current == icon) 2.dp else 0.dp, if (current == icon) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(20.dp)))
-            Text(context.getString(icon.labelRes), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 6.dp), textAlign = TextAlign.Center)
+            Text(androidx.compose.ui.res.stringResource(icon.labelRes), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 6.dp), textAlign = TextAlign.Center)
         }
     }
 }
@@ -748,7 +748,7 @@ private fun DeveloperProfile() {
     SettingsGroup(header = "Links") {
         Developer.links.forEachIndexed { i, (title, url) ->
             if (i > 0) RowDivider()
-            SettingsRow(title = title, value = Uri.parse(url).host?.removePrefix("www."), onClick = { openUrl(context, url) })
+            SettingsRow(title = title, value = url.toUri().host?.removePrefix("www."), onClick = { openUrl(context, url) })
         }
     }
     Text("${Brand.NAME} · ${Brand.UPSTREAM_CREDIT}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -771,7 +771,7 @@ private fun Credits() {
 }
 
 private fun openUrl(context: Context, url: String) {
-    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
 // ---- Import / export --------------------------------------------------------
@@ -827,18 +827,38 @@ private fun <T> Grid(items: List<T>, columns: Int, cell: @Composable (T) -> Unit
     }
 }
 
+/** A theme as a little app (iOS: the Themes gallery): bar, a card with an accent pill, three rows and a play key. */
 @Composable
 private fun Swatch(title: String, canvas: Color, card: Color, accent: Color, selected: Boolean, onClick: () -> Unit) {
-    Column(Modifier.clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
+    val ink = if ((0.2126f * canvas.red + 0.7152f * canvas.green + 0.0722f * canvas.blue) < 0.5f) Color.White else Color(0xFF1C1C1E)
+    val shape = RoundedCornerShape(20.dp)
+    Column(Modifier.clickable(onClick = onClick)) {
         Box(
-            Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(16.dp)).background(canvas)
-                .border(if (selected) 2.dp else 0.5.dp, if (selected) accent else MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp)),
+            Modifier.fillMaxWidth().aspectRatio(0.72f).clip(shape).background(canvas)
+                .border(if (selected) 2.dp else 0.5.dp, if (selected) accent else ink.copy(alpha = 0.12f), shape),
         ) {
-            Box(Modifier.align(Alignment.BottomCenter).padding(10.dp).fillMaxWidth().height(26.dp).clip(RoundedCornerShape(8.dp)).background(card))
-            Box(Modifier.align(Alignment.TopStart).padding(10.dp).size(20.dp).background(accent, CircleShape))
-            if (selected) Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(18.dp).background(accent, CircleShape).padding(2.dp))
+            Canvas(Modifier.fillMaxWidth().aspectRatio(0.72f)) {
+                val u = size.width
+                fun r(c: Color, x: Float, y: Float, w: Float, h: Float, rad: Float) =
+                    drawRoundRect(c, Offset(u * x, u * y), Size(u * w, u * h), CornerRadius(u * rad))
+                r(ink.copy(alpha = 0.85f), 0.07f, 0.07f, 0.36f, 0.045f, 0.02f)
+                r(card, 0.07f, 0.17f, 0.86f, 0.42f, 0.06f)
+                r(accent, 0.13f, 0.45f, 0.33f, 0.07f, 0.035f)
+                listOf(0.45f, 0.65f, 0.85f).forEachIndexed { i, a ->
+                    val y = 0.66f + i * 0.17f
+                    r(accent.copy(alpha = a), 0.07f, y, 0.13f, 0.13f, 0.02f)
+                    r(ink.copy(alpha = 0.7f), 0.25f, y + 0.025f, 0.38f, 0.035f, 0.017f)
+                    r(ink.copy(alpha = 0.35f), 0.25f, y + 0.08f, 0.25f, 0.03f, 0.015f)
+                }
+                drawCircle(accent, u * 0.07f, Offset(u * 0.5f, u * 1.24f))
+                val tri = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(u * 0.485f, u * 1.215f); lineTo(u * 0.485f, u * 1.265f); lineTo(u * 0.53f, u * 1.24f); close()
+                }
+                drawPath(tri, canvas)
+            }
+            if (selected) Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).size(22.dp).background(accent, CircleShape).padding(3.dp))
         }
-        Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onBackground, maxLines = 1, modifier = Modifier.padding(top = 6.dp))
+        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground, maxLines = 1, modifier = Modifier.padding(top = 8.dp))
     }
 }
 

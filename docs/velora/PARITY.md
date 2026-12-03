@@ -7,7 +7,7 @@ Status as of `v1.0.0-alpha.1`. The iOS app (`Velora/App/BitChord`) is the design
 | Area | Status | Notes |
 |---|---|---|
 | App ID, name, tagline, 7 launcher icons, splash | ✅ | `com.velora.music`; adaptive icons with a themed (monochrome) layer |
-| Upstream branding removed from ordinary screens | 🟡 | Strings and the shared logo are done. Some code comments and internal class names (`BitChordApp`, `BitChordPlayback`) stay, deliberately, to keep upstream merges simple |
+| Upstream branding removed from ordinary screens | ✅ | Strings, the shared logo, Replay/lyrics share cards and the export folders (Music/VELORA, …). Log tags, code comments and internal names (`BitChordApp`, `com.music.bitchord` package) stay, to keep upstream merges simple; credit links to BitChord stay on purpose |
 | Open Source Credits / GPL notice | ✅ | Settings › Open Source Credits; README |
 | Developer profile | ✅ | Photo, bio, skills, projects, 4 links, India; follows the theme |
 | Appearance engine (one store, iOS keys) | ✅ | `VeloraAppearance`; 20 unit tests |
