@@ -1,0 +1,29 @@
+# VELORA Android: parity with iOS
+
+Status as of `v1.0.0-alpha.1`. The iOS app (`Velora/App/BitChord`) is the design authority. Screenshots of it are in `reference-ios/`.
+
+✅ done and checked on the emulator · 🟡 done, but only partly checked or partly matching · ⬜ not done
+
+| Area | Status | Notes |
+|---|---|---|
+| App ID, name, tagline, 7 launcher icons, splash | ✅ | `com.velora.music`; adaptive icons with a themed (monochrome) layer |
+| Upstream branding removed from ordinary screens | 🟡 | Strings and the shared logo are done. Some code comments and internal class names (`BitChordApp`, `BitChordPlayback`) stay, deliberately, to keep upstream merges simple |
+| Open Source Credits / GPL notice | ✅ | Settings › Open Source Credits; README |
+| Developer profile | ✅ | Photo, bio, skills, projects, 4 links, India; follows the theme |
+| Appearance engine (one store, iOS keys) | ✅ | `VeloraAppearance`; 20 unit tests |
+| 20 themes + studio slot | ✅ | All upstream screens follow them through the Material ColorScheme |
+| Day/night schedule, OLED under Battery Saver | ✅ | Unit tested; the schedule wakes once per change, never on a tick |
+| 10 backgrounds with intensity/brightness | ✅ | Still images, rendered once at low resolution |
+| Custom Theme Studio | 🟡 | All editing features work. The picker is HEX plus HSV sliders, not iOS's colour wheel |
+| Import/export JSON compatible with iOS | ✅ | Unit test decodes a file in the iOS shape; exports write every key iOS requires, with UUID ids |
+| 14 Experience Packs + custom packs | ✅ | Pack cards match the iOS list layout |
+| Home: 10 layouts | 🟡 | All 10 built. Signature and Native Elegance were checked signed out; the rest weren't compared screen by screen |
+| Player: 13 layouts | 🟡 | All built. **Music videos keep upstream's video picture**, so the layouts show on audio tracks only |
+| Progress Bar Studio (9) | 🟡 | Built, with a live preview in the Studio; on the player it applies once options differ from the default |
+| Control styles (6), spacing, artwork shape | 🟡 | Built; not visually compared with iOS |
+| Mini player (4 styles) | 🟡 | Built; Liquid Glass checked |
+| Hide Controls | ✅ | Only the cover until a tap; not kept across launches (as on iOS) |
+| Library: 6 layouts | 🟡 | Built. Needs a signed-in library to show saved items; **not checked**, since no account was used |
+| Search / Explore / artist / album / playlist pages | 🟡 | Take on the theme and backgrounds; no layout redesign beyond upstream |
+| Palette shortcut in the Home top bar (iOS) | ⬜ | Appearance is reached from Settings |
+| Release signing with a production key | ⬜ | Needs your keystore; the alpha APK is signed with the local debug **test** key |
