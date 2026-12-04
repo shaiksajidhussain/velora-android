@@ -1,6 +1,6 @@
 # VELORA Android: continuation checklist
 
-What's left after `v1.0.0-alpha.1`, most useful first. Statuses per feature are in [PARITY.md](PARITY.md).
+What's left after `v1.0.0-alpha.2`, most useful first. Statuses per feature are in [PARITY.md](PARITY.md).
 
 ## To verify (needs a signed-in account or a real device)
 
@@ -12,8 +12,6 @@ What's left after `v1.0.0-alpha.1`, most useful first. Statuses per feature are 
 
 ## To build
 
-- [ ] A palette shortcut next to the avatar on Home, as on iOS.
-- [ ] A colour wheel in the Custom Theme Studio (it has HEX + HSV sliders now).
 - [ ] VELORA layouts for music videos: now the video picture wins, as upstream.
 - [ ] Rename internal identifiers (`BitChordApp`, `BitChordPlayback`, `com.music.bitchord` package) only if upstream merges are no longer wanted.
 - [ ] A production release key: create one, keep it out of git (`keystore.properties`, git-ignored), then `./gradlew :app:assembleProdRelease`.
@@ -21,4 +19,4 @@ What's left after `v1.0.0-alpha.1`, most useful first. Statuses per feature are 
 ## Before publishing
 
 - [ ] Review the README, credits and LICENSE (GPL-3.0 requires the source to be offered with the APK).
-- [ ] Push branch `velora/android` and tag `v1.0.0-alpha.1`. **Not pushed yet; this waits on your approval.**
+- [ ] Push branch `velora/android` and tags `v1.0.0-alpha.1`, `v1.0.0-alpha.2`. **Not pushed yet; this waits on your approval.**

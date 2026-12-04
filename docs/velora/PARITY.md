@@ -13,7 +13,7 @@ Status as of `v1.0.0-alpha.2`. The iOS app (`Velora/App/BitChord`) is the design
 | Appearance engine (one store, iOS keys) | ✅ | `VeloraAppearance`; 20 unit tests |
 | 20 themes + studio slot | ✅ | Names, order and every canvas/card/accent hex checked against iOS `AppearanceTheme.swift` (identical). All upstream screens follow them through the Material ColorScheme |
 | Day/night schedule, OLED under Battery Saver | ✅ | Unit tested; the schedule wakes once per change, never on a tick |
-| 10 backgrounds with intensity/brightness | ✅ | Still images, rendered once at low resolution |
+| 10 backgrounds with intensity/brightness | ✅ | Still images, rendered once. Liquid Metal checked against a render of the iOS code (same 14 pt blur); fixed a fill bug that left part of it unpainted |
 | Custom Theme Studio | ✅ | All editing features. Colour wheel (hue round the rim, saturation outwards) with a Brightness slider and HEX, in place of iOS's system ColorPicker. The 8 templates match iOS `CustomThemes.swift` value for value |
 | Import/export JSON compatible with iOS | ✅ | Unit test decodes a file in the iOS shape; exports write every key iOS requires, with UUID ids |
 | 14 Experience Packs + custom packs | ✅ | Order and every pack's theme, background, Home, Player, Library and glass checked against iOS `ExperiencePacks.swift` (identical) |
