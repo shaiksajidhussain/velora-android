@@ -2833,6 +2833,7 @@ private fun BitChordApp(
             // The enriched copy, not player.song — otherwise the menu
             // hides the album and artist rows even once their browse
             // ids have been resolved.
+            onOpenAppearance = { showPlayerAppearance = true },
             onOpenMenu = {
                 menuFromQueue = false
                 menuFromPlayer = true
@@ -6785,6 +6786,18 @@ private fun VeloraPowerSaveWatcher() {
             context, receiver, android.content.IntentFilter(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
             androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
         )
-        onDispose { context.unregisterReceiver(receiver) }
+        // Heat (often from charging): hold decorative motion still from SEVERE up (API 29+).
+        val thermal = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            android.os.PowerManager.OnThermalStatusChangedListener { status ->
+                com.music.bitchord.ui.velora.VeloraAppearance.thermalHot.value =
+                    status >= android.os.PowerManager.THERMAL_STATUS_SEVERE
+            }.also { power.addThermalStatusListener(it) }
+        } else null
+        onDispose {
+            context.unregisterReceiver(receiver)
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q && thermal != null) {
+                power.removeThermalStatusListener(thermal)
+            }
+        }
     }
 }

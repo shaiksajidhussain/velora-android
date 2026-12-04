@@ -156,7 +156,8 @@ internal fun veloraCornerPx(style: PlayerStyle, presentation: ArtworkPresentatio
 internal fun rememberVinylTurn(turning: Boolean): () -> Float {
     val angle = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     val powerSave by com.music.bitchord.ui.velora.VeloraAppearance.powerSave.collectAsStateWithLifecycle()
-    val runs = turning && !powerSave
+    val thermalHot by com.music.bitchord.ui.velora.VeloraAppearance.thermalHot.collectAsStateWithLifecycle()
+    val runs = turning && !powerSave && !thermalHot
     LaunchedEffect(runs) {
         if (!runs) return@LaunchedEffect
         var last = withFrameMillis { it }

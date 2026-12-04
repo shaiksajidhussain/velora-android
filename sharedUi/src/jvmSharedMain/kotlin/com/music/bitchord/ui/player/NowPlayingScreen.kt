@@ -68,6 +68,7 @@ import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -930,6 +931,8 @@ fun NowPlayingScreen(
     onQueueRemoveEntries: suspend (List<QueueEntryIdentity>) -> Unit = {},
     onQueueAddAllToPlaylist: (List<Song>) -> Unit = {},
     onOpenMenu: () -> Unit,
+    /** Player Appearance (layout, progress bar, buttons): the palette disc at the strip's end. */
+    onOpenAppearance: (() -> Unit)? = null,
     onOpenAlbum: (String) -> Unit,
     /**
      * Opens an artist's page. [browseId] is null for anyone but the lead credit:
@@ -3218,11 +3221,42 @@ fun NowPlayingScreen(
                                     text = playbackOriginText(song, playedBy),
                                     onClick = openPlaybackOrigin,
                                     textAlign = TextAlign.Center,
-                                    contentPadding = PaddingValues(start = PLAYER_GUTTER, end = PLAYER_GUTTER, bottom = 1.dp),
+                                    // Clear of the palette disc at the end, balanced at the start.
+                                    contentPadding = PaddingValues(
+                                        start = if (onOpenAppearance != null) 52.dp else PLAYER_GUTTER,
+                                        end = if (onOpenAppearance != null) 52.dp else PLAYER_GUTTER,
+                                        bottom = 1.dp,
+                                    ),
                                     modifier = Modifier
                                         .align(Alignment.BottomCenter)
                                         .graphicsLayer { alpha = (1f - p()) * spotifyChromeAlpha },
                                 )
+                            }
+                        }
+                        // Player Appearance without leaving the player (iOS: the same disc in
+                        // PlayerTopStrip). Fades with the caption as lyrics or the queue come up.
+                        if (onOpenAppearance != null) {
+                            WhileShown({ !collapseAlmostDone }) {
+                                Box(
+                                    Modifier
+                                        .align(Alignment.CenterEnd)
+                                        .padding(end = PLAYER_GUTTER - 7.dp)
+                                        .graphicsLayer { alpha = (1f - p()) * spotifyChromeAlpha }
+                                        .size(44.dp)
+                                        .clip(androidx.compose.foundation.shape.CircleShape)
+                                        .clickable(onClickLabel = "Player Appearance") { onOpenAppearance() },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Box(
+                                        Modifier.size(30.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color.White.copy(alpha = 0.18f)),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.Palette, contentDescription = "Player Appearance",
+                                            tint = Color.White, modifier = Modifier.size(17.dp),
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -4257,8 +4291,9 @@ fun NowPlayingScreen(
                                 // with the tap, instead of a frame into the movement.
                                 // VELORA: no crawl under Battery Saver.
                                 val powerSave by com.music.bitchord.ui.velora.VeloraAppearance.powerSave.collectAsStateWithLifecycle()
+                                val thermalHot by com.music.bitchord.ui.velora.VeloraAppearance.thermalHot.collectAsStateWithLifecycle()
                                 val scrolls = {
-                                    !(lyricsOpen || queueOpen || queueDragging) && !collapsePastSettling && !powerSave
+                                    !(lyricsOpen || queueOpen || queueDragging) && !collapsePastSettling && !powerSave && !thermalHot
                                 }
                                 SlidingSongInfo(
                                     song = song,

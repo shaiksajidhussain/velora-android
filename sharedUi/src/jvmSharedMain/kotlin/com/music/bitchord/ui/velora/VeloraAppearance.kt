@@ -125,6 +125,12 @@ object VeloraAppearance {
 
     /** Battery Saver, kept current by the phone app. Pure OLED Black follows it when asked. */
     val powerSave = MutableStateFlow(false)
+    /**
+     * The phone is hot (PowerManager thermal status SEVERE or worse; charging often gets it there).
+     * Decorative motion (the turning record, the canvas) holds still, as under Battery Saver, so the
+     * throttled CPU and GPU go to scrolling and the player. The theme does not change for it.
+     */
+    val thermalHot = MutableStateFlow(false)
     /** Moves when the schedule's period changes, so the theme re-resolves. Minutes after midnight. */
     val clockMinute = MutableStateFlow(12 * 60)
 
