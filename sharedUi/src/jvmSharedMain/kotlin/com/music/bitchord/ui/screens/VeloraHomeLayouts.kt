@@ -72,7 +72,7 @@ import kotlin.math.abs
 
 // VELORA's Home layouts (iOS: HomeLayouts.swift + HomeLayoutsStudio.swift). Each draws the same
 // feed HomeScreen loads (the same shelves, in the same order, with the same open and hold actions);
-// each has its own structure. Native Elegance is the upstream feed as it was. Nothing here moves on a
+// each has its own structure. The six object layouts are in VeloraHomeObjects.kt. Native Elegance is the upstream feed as it was. Nothing here moves on a
 // clock: Coverflow's turn follows the scroll position only.
 
 private val Gutter = 20.dp
@@ -193,6 +193,7 @@ internal fun HomeStyle.topPickForm(count: Int): TopPickForm? {
         HomeStyle.MODULAR_BENTO -> TopPickForm({ 156.dp }, 1f, RoundedCornerShape(18.dp), spacing = 8.dp, header = header)
         HomeStyle.ARTIST_FIRST -> TopPickForm({ 120.dp }, 1f, CircleShape, spacing = 16.dp, captionBelow = true, centred = true, header = header)
         HomeStyle.COVERFLOW -> TopPickForm({ 112.dp }, 1f, RoundedCornerShape(10.dp), spacing = 10.dp, captionBelow = true, header = header)
+        else -> objectTopPickForm(count)
     }
 }
 
@@ -234,6 +235,7 @@ internal fun LazyListScope.veloraShelves(
 
 @Composable
 private fun StyledRow(style: HomeStyle, shelf: HomeShelf, index: Int, width: Dp, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
+    if (style.isObject) return ObjectRow(style, shelf, index, width, open, hold)
     val inner = width - Gutter * 2
     Column(Modifier.padding(bottom = if (style == HomeStyle.COMPACT_DAILY) 14.dp else 26.dp)) {
         StyledHeader(style, shelf)
@@ -280,6 +282,7 @@ private fun StyledRow(style: HomeStyle, shelf: HomeShelf, index: Int, width: Dp,
                     Caption(item)
                 }
             }
+            else -> Unit // the object layouts returned above
         }
     }
 }
@@ -449,6 +452,7 @@ private fun BentoBlock(items: List<ShelfItem>, mirrored: Boolean, width: Dp, ope
 
 @Composable
 private fun StyledHero(style: HomeStyle, shelf: HomeShelf, width: Dp, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
+    if (style.isObject) return ObjectHero(style, shelf, width, open, hold)
     val theme = LocalVeloraTheme.current
     val tokens = LocalVeloraTokens.current
     val items = shelf.items
@@ -585,6 +589,7 @@ private fun StyledHero(style: HomeStyle, shelf: HomeShelf, width: Dp, open: (She
                 }
             }
             HomeStyle.COVERFLOW -> CoverflowStage(shelf, width, open, hold)
+            else -> Unit // the object layouts returned above
         }
     }
 }

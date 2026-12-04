@@ -52,7 +52,13 @@ enum class HomeStyle(val raw: String, val title: String, val summary: String) {
     COMPACT_DAILY("compactDaily", "Compact Daily", "The most on one screen: shortcuts and list rows, no hero."),
     MODULAR_BENTO("modularBento", "Modular Bento", "Tiles of different sizes, arranged like a bento box."),
     ARTIST_FIRST("artistFirst", "Artist First", "People before playlists: round portraits and artist-led cards."),
-    COVERFLOW("coverflow", "Coverflow", "A swipeable cover stage with depth while you swipe, then compact shelves.");
+    COVERFLOW("coverflow", "Coverflow", "A swipeable cover stage with depth while you swipe, then compact shelves."),
+    GALLERY_WALL("galleryWall", "Gallery Wall", "Covers hung like framed art: matted frames of mixed sizes, each with a placard."),
+    RECORD_CRATE("recordCrate", "Record Crate", "Record sleeves with the disc half out, flipped through sideways like a crate."),
+    CARD_DECK("cardDeck", "Card Deck", "Each shelf a deck of cards: the top card large, the rest stacked behind as you swipe."),
+    POLAROID_WALL("polaroidWall", "Polaroid Wall", "Instant photos pinned at a slight tilt, captioned by hand in the white strip."),
+    RADIO_DIAL("radioDial", "Radio Dial", "A tuning scale with the cover under the needle large, then numbered presets."),
+    TIMELINE("timeline", "Timeline", "Your listening along a line: each shelf a stop on a thin rail, read top to bottom.");
 
     companion object {
         val default = SIGNATURE

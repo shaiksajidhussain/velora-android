@@ -102,6 +102,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -1138,6 +1139,60 @@ private fun DrawScope.homeSketch(st: HomeStyle, k: Sketch) {
             lines(s, 0.3f, 0.78f, 2, 0.4f)
             repeat(3) { box(t, 0.06f + it * 0.3f, 1.0f, 0.26f, 0.26f) }
             repeat(3) { box(t, 0.06f + it * 0.3f, 1.32f, 0.26f, 0.26f) }
+        }
+        HomeStyle.GALLERY_WALL -> {
+            // Matted frames: a pale mat round each cover, mixed sizes.
+            val mat = Color(0xFFF2F2F2)
+            fun framed(x: Float, y: Float, w: Float, h: Float, fill: Color) { box(Color(0xFF1F1F1F), x, y, w, h, 0f); box(mat, x + 0.01f, y + 0.01f, w - 0.02f, h - 0.02f, 0f); box(fill, x + 0.05f, y + 0.05f, w - 0.1f, h - 0.1f, 0f) }
+            lines(s, 0.08f, 0.1f, 1, 0.5f)
+            framed(0.06f, 0.2f, 0.52f, 0.66f, a.copy(alpha = 0.85f))
+            framed(0.62f, 0.2f, 0.32f, 0.31f, t); framed(0.62f, 0.55f, 0.32f, 0.31f, t)
+            framed(0.06f, 1.0f, 0.26f, 0.34f, t); framed(0.36f, 1.0f, 0.28f, 0.28f, t); framed(0.68f, 1.0f, 0.28f, 0.22f, t)
+        }
+        HomeStyle.RECORD_CRATE -> {
+            // Sleeves with the disc half out.
+            lines(s, 0.08f, 0.1f, 1, 0.5f)
+            dot(Color(0xFF111111), 0.62f, 0.52f, 0.3f); dot(a, 0.62f, 0.52f, 0.1f)
+            box(a.copy(alpha = 0.8f), 0.06f, 0.2f, 0.62f, 0.62f, 0.01f)
+            repeat(2) { i -> dot(Color(0xFF111111), 0.32f + i * 0.46f, 1.16f, 0.14f); box(t, 0.06f + i * 0.46f, 1.0f, 0.3f, 0.3f, 0.01f) }
+        }
+        HomeStyle.CARD_DECK -> {
+            // A deck: the top card large, two edges beneath.
+            lines(s, 0.08f, 0.1f, 1, 0.5f)
+            box(s.copy(alpha = 0.18f), 0.14f, 0.36f, 0.72f, 0.9f, 0.06f)
+            box(s.copy(alpha = 0.3f), 0.1f, 0.28f, 0.8f, 0.9f, 0.06f)
+            box(a.copy(alpha = 0.85f), 0.06f, 0.2f, 0.88f, 0.9f, 0.06f)
+            lines(Color.White.copy(alpha = 0.6f), 0.12f, 0.9f, 2, 0.5f)
+        }
+        HomeStyle.POLAROID_WALL -> {
+            // Instant photos at a tilt: a white print, the picture, the caption strip.
+            fun print(cx: Float, cy: Float, w: Float, deg: Float, fill: Color) = rotate(deg, Offset(size.width * cx, size.width * cy)) {
+                box(Color(0xFFF7F7F7), cx - w / 2, cy - w * 0.6f, w, w * 1.2f, 0.005f)
+                box(fill, cx - w / 2 + w * 0.06f, cy - w * 0.54f, w * 0.88f, w * 0.88f, 0f)
+            }
+            lines(s, 0.08f, 0.1f, 1, 0.5f)
+            print(0.3f, 0.6f, 0.42f, -8f, t); print(0.72f, 0.64f, 0.42f, 7f, t); print(0.5f, 0.6f, 0.52f, -2f, a.copy(alpha = 0.85f))
+            print(0.2f, 1.25f, 0.28f, 3f, t); print(0.5f, 1.25f, 0.28f, -2f, t); print(0.8f, 1.25f, 0.28f, 2f, t)
+        }
+        HomeStyle.RADIO_DIAL -> {
+            // A large cover under the needle, smaller to each side, the scale beneath, then presets.
+            lines(s, 0.08f, 0.1f, 1, 0.4f)
+            box(t, 0.02f, 0.34f, 0.22f, 0.22f, 0.04f); box(t, 0.76f, 0.34f, 0.22f, 0.22f, 0.04f)
+            box(a.copy(alpha = 0.85f), 0.24f, 0.2f, 0.52f, 0.52f, 0.05f)
+            repeat(17) { i -> box(s, 0.08f + i * 0.05f, if (i % 5 == 0) 0.78f else 0.8f, 0.006f, if (i % 5 == 0) 0.06f else 0.04f, 0f) }
+            box(a, 0.495f, 0.76f, 0.012f, 0.1f, 0f)
+            repeat(3) { i -> box(t, 0.06f + i * 0.31f, 1.0f, 0.27f, 0.27f, 0.04f); dot(a, 0.1f + i * 0.31f, 1.04f, 0.02f) }
+        }
+        HomeStyle.TIMELINE -> {
+            // A rail down the edge, a stop at each shelf.
+            box(a.copy(alpha = 0.4f), 0.075f, 0.12f, 0.01f, 1.4f, 0f)
+            drawCircle(a, size.width * 0.03f, Offset(size.width * 0.08f, size.width * 0.12f), style = Stroke(size.width * 0.012f))
+            lines(s, 0.16f, 0.1f, 1, 0.4f)
+            box(a.copy(alpha = 0.85f), 0.16f, 0.2f, 0.78f, 0.48f, 0.04f)
+            dot(a, 0.08f, 0.82f, 0.03f); lines(s, 0.16f, 0.8f, 1, 0.4f)
+            repeat(3) { box(t, 0.16f + it * 0.27f, 0.9f, 0.24f, 0.24f, 0.03f) }
+            dot(a, 0.08f, 1.26f, 0.03f); lines(s, 0.16f, 1.24f, 1, 0.4f)
+            repeat(3) { box(t, 0.16f + it * 0.27f, 1.34f, 0.24f, 0.24f, 0.03f) }
         }
     }
 }

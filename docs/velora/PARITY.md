@@ -17,7 +17,7 @@ Status as of `v1.0.0-alpha.2`. The iOS app (`Velora/App/BitChord`) is the design
 | Custom Theme Studio | ✅ | All editing features. Colour wheel (hue round the rim, saturation outwards) with a Brightness slider and HEX, in place of iOS's system ColorPicker. The 8 templates match iOS `CustomThemes.swift` value for value |
 | Import/export JSON compatible with iOS | ✅ | Unit test decodes a file in the iOS shape; exports write every key iOS requires, with UUID ids |
 | 14 Experience Packs + custom packs | ✅ | Order and every pack's theme, background, Home, Player, Library and glass checked against iOS `ExperiencePacks.swift` (identical) |
-| Home: 10 layouts | 🟡 | All 10 switched live from the palette and checked on the emulator, signed out. Top Picks (an upstream row iOS doesn't have) now takes each layout's cards; Native Elegance keeps upstream's row. Signed-in Recents not checked |
+| Home: 16 layouts | 🟡 | The 10 originals plus 6 object layouts (Gallery Wall, Record Crate, Card Deck, Polaroid Wall, Radio Dial, Timeline), built on iOS first and ported. All 16 checked on the emulator, signed out; Top Picks takes each layout's cards. Signed-in Recents not checked |
 | Player: 13 layouts | 🟡 | All built; names and order match iOS. Cinematic, Vinyl and Hi-Fi Studio checked. **Music videos keep upstream's video picture**, so the layouts show on audio tracks only |
 | Appearance sheet (Home palette) | ✅ | As on iOS: Experience Packs strip, then Theme, Background, Home, Now Playing, Library and Visual Studio previews; each opens its gallery |
 | Player Appearance (player ⋯ menu) | ✅ | As on iOS, plus progress, controls, artwork, spacing and background strips. Changes apply live; checked that playback continued and the queue stayed |
