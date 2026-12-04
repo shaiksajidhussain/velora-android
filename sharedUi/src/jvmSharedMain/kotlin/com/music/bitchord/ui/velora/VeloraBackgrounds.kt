@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.velora
 
+import com.music.bitchord.ui.graphics.argbPixels
+import com.music.bitchord.ui.graphics.imageBitmapOf
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -50,9 +52,22 @@ data class BackgroundSpec(
  */
 private fun renderScale(background: AppBackground) = when (background) {
     AppBackground.SILK -> 0.4f
-    AppBackground.LIQUID_METAL -> 0.07f
-    else -> 0.06f
+    else -> 0f // Liquid Metal and Liquid: 2 pt a pixel, then a real Gaussian blur (see [blurPoints]).
 }
+
+/**
+ * iOS's `.blur(radius:)` for the layers blurred here, in points, as a Gaussian sigma. Checked against
+ * iOS's MetalStill rendered by SwiftUI at phone size: a real 14 pt blur gives the same soft bands. The
+ * old quarter-size bitmap stretched up left hard wave edges and stair-steps instead.
+ */
+private fun blurPoints(background: AppBackground) = when (background) {
+    AppBackground.LIQUID_METAL -> 14f
+    AppBackground.LIQUID -> 28f
+    else -> 0f
+}
+
+/** Points per bitmap pixel for the blurred layers: the blur hides the coarseness, and it keeps the pass cheap. */
+private const val BLUR_POINTS_PER_PIXEL = 2f
 
 private val renderCache = object : LinkedHashMap<Pair<BackgroundSpec, IntSize>, ImageBitmap>(4, 0.75f, true) {
     override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Pair<BackgroundSpec, IntSize>, ImageBitmap>?) = size > 4
@@ -64,7 +79,8 @@ internal fun renderedLayer(spec: BackgroundSpec, size: IntSize, density: Float):
     if (size.width <= 0 || size.height <= 0) return null
     val key = spec.copy(tuning = BackgroundTuning(), artwork = null, artworkBase = null, canvas = Color.Transparent) to size
     renderCache[key]?.let { return it }
-    val scale = renderScale(spec.background)
+    val blur = blurPoints(spec.background)
+    val scale = if (blur > 0f) 1f / (density * BLUR_POINTS_PER_PIXEL) else renderScale(spec.background)
     val w = (size.width * scale).roundToInt().coerceAtLeast(8)
     val h = (size.height * scale).roundToInt().coerceAtLeast(8)
     val bitmap = ImageBitmap(w, h)
@@ -82,8 +98,66 @@ internal fun renderedLayer(spec: BackgroundSpec, size: IntSize, density: Float):
             }
         }
     }
-    renderCache[key] = bitmap
-    return bitmap
+    val result = if (blur > 0f) gaussianBlurred(bitmap, sigma = blur / BLUR_POINTS_PER_PIXEL) else bitmap
+    renderCache[key] = result
+    return result
+}
+
+/**
+ * [bitmap] Gaussian-blurred once (three box passes each way), on premultiplied colour, with
+ * transparent beyond the edges, as iOS's `.blur(radius:)` treats them: the edges soften into the
+ * canvas rather than smearing. Runs once per size and colours; the result is cached.
+ */
+private fun gaussianBlurred(bitmap: ImageBitmap, sigma: Float): ImageBitmap {
+    val w = bitmap.width
+    val h = bitmap.height
+    val src = bitmap.argbPixels()
+    // Premultiplied channels, as floats.
+    val a = FloatArray(w * h); val r = FloatArray(w * h); val g = FloatArray(w * h); val b = FloatArray(w * h)
+    for (i in src.indices) {
+        val c = src[i]
+        val al = (c ushr 24) / 255f
+        a[i] = al; r[i] = ((c shr 16) and 0xFF) / 255f * al; g[i] = ((c shr 8) and 0xFF) / 255f * al; b[i] = (c and 0xFF) / 255f * al
+    }
+    // Box radii for three passes approximating a Gaussian of [sigma] (Kovesi).
+    val ideal = kotlin.math.sqrt(12f * sigma * sigma / 3f + 1f)
+    var lower = ideal.toInt(); if (lower % 2 == 0) lower--
+    val m = ((12f * sigma * sigma - 3 * lower * lower - 12 * lower - 9) / (-4f * lower - 4)).roundToInt()
+    val radii = IntArray(3) { if (it < m) (lower - 1) / 2 else (lower + 1) / 2 }
+    val tmp = FloatArray(w * h)
+    for (ch in arrayOf(a, r, g, b)) {
+        for (rad in radii) {
+            boxPass(ch, tmp, w, h, rad, horizontal = true)
+            boxPass(tmp, ch, w, h, rad, horizontal = false)
+        }
+    }
+    val out = IntArray(w * h)
+    for (i in out.indices) {
+        val al = a[i].coerceIn(0f, 1f)
+        if (al <= 0f) continue
+        fun un(v: Float) = (v / al * 255f).roundToInt().coerceIn(0, 255)
+        out[i] = ((al * 255f).roundToInt() shl 24) or (un(r[i]) shl 16) or (un(g[i]) shl 8) or un(b[i])
+    }
+    return imageBitmapOf(out, w, h)
+}
+
+/** One box blur of radius [rad] along rows or columns; outside the bitmap counts as zero. */
+private fun boxPass(src: FloatArray, dst: FloatArray, w: Int, h: Int, rad: Int, horizontal: Boolean) {
+    val n = if (horizontal) w else h
+    val lines = if (horizontal) h else w
+    val span = 2f * rad + 1f
+    for (line in 0 until lines) {
+        fun at(k: Int) = if (horizontal) line * w + k else k * w + line
+        var sum = 0f
+        for (k in 0..minOf(rad, n - 1)) sum += src[at(k)]
+        for (k in 0 until n) {
+            dst[at(k)] = sum / span
+            val add = k + rad + 1
+            val drop = k - rad
+            if (add < n) sum += src[at(add)]
+            if (drop >= 0) sum -= src[at(drop)]
+        }
+    }
 }
 
 private inline fun DrawScope.scaleDraw(f: Float, block: DrawScope.() -> Unit) {
@@ -176,7 +250,9 @@ private fun DrawScope.drawSilk(size: Size, colors: List<Color>, dark: Boolean) {
 
 private fun DrawScope.drawMetal(size: Size, tint: Color, dark: Boolean) {
     val steel = if (dark) listOf(0.06f, 0.55f, 0.12f, 0.85f, 0.08f) else listOf(0.72f, 0.98f, 0.6f, 1f, 0.7f)
-    drawRect(Brush.linearGradient(steel.map { Color(it, it, it) }, Offset(0f, size.height * 0.25f), Offset(size.width, size.height * 0.8f)))
+    // Sized in points explicitly: a bare drawRect fills the bitmap's pixel size, which under the
+    // points-to-pixels scale covered only the top-left part of the layer.
+    drawRect(Brush.linearGradient(steel.map { Color(it, it, it) }, Offset(0f, size.height * 0.25f), Offset(size.width, size.height * 0.8f)), size = size)
     for (band in 0 until 7) {
         val path = Path()
         val base = size.height * (band + 0.5f) / 7
@@ -191,7 +267,7 @@ private fun DrawScope.drawMetal(size: Size, tint: Color, dark: Boolean) {
         val shade = Color.Black.copy(alpha = if (dark) 0.5f else 0.12f)
         drawPath(path, if (band % 2 == 0) light else shade, style = Stroke(width = 26f, cap = StrokeCap.Round))
     }
-    drawRect(Brush.radialGradient(listOf(tint.copy(alpha = 0.28f), Color.Transparent), Offset(size.width * 0.7f, size.height * 0.3f), size.width))
+    drawRect(Brush.radialGradient(listOf(tint.copy(alpha = 0.28f), Color.Transparent), Offset(size.width * 0.7f, size.height * 0.3f), size.width), size = size)
 }
 
 private fun DrawScope.drawLiquid(size: Size, tint: Color, dark: Boolean) {
