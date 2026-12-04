@@ -92,7 +92,7 @@
     <string name="artists">아티스트</string>
     <string name="albums">앨범</string>
     <string name="no_album_metadata">출처 앨범을 명시한 음악이 없습니다.</string>
-    <string name="search_empty">YouTube Music의 수많은 곡들을 검색하세요.</string>
+    <string name="search_empty">VELORA Music의 수많은 곡들을 검색하세요.</string>
     <string name="recent_searches">최근 검색</string>
     <string name="clear">지우기</string>
     <string name="search_hint">아티스트, 음악, 가사 등</string>
