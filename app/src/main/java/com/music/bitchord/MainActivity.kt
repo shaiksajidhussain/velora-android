@@ -92,6 +92,9 @@ import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -4105,7 +4108,14 @@ private fun BitChordApp(
                                     searchFocusRequested = false
                                 }
                             }
+                            // VELORA: a way back out of a search, as on iOS — Cancel beside the
+                            // field while typing or with a query: clears it, drops the keyboard
+                            // and returns to the start page (recent searches).
+                            var fieldFocused by remember { mutableStateOf(false) }
+                            val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+                            Row(verticalAlignment = Alignment.CenterVertically) {
                             SearchField(
+                                modifier = Modifier.weight(1f).onFocusChanged { fieldFocused = it.hasFocus },
                                 query = query,
                                 onQueryChange = viewModel::onQueryChange,
                                 onSubmit = viewModel::submitSearch,
@@ -4120,6 +4130,17 @@ private fun BitChordApp(
                                     },
                                 ),
                             )
+                            androidx.compose.animation.AnimatedVisibility(fieldFocused || query.isNotEmpty()) {
+                                TextButton(
+                                    onClick = {
+                                        viewModel.onQueryChange("")
+                                        focusManager.clearFocus()
+                                        keyboard?.hide()
+                                    },
+                                    modifier = Modifier.semantics { contentDescription = "Cancel search" },
+                                ) { Text("Cancel", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyLarge) }
+                            }
+                            }
                         }
                     } else null,
                     actions = {
