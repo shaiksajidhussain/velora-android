@@ -228,6 +228,30 @@ object VeloraAppearance {
         setCustomPackId(null)
     }
 
+    /**
+     * The Random card beside the packs (iOS: RandomLook): each press puts a new look together from the
+     * built-in parts, every part different from the one showing. System, Adaptive and Custom Accent are
+     * left out: they follow the phone, the artwork or the person's own colours.
+     */
+    fun applyRandom(random: kotlin.random.Random = kotlin.random.Random.Default) {
+        fun <T> pick(all: List<T>, current: T): T = all.filter { it != current }.randomOrNull(random) ?: current
+        val theme = pick(RANDOM_THEMES, _theme.value)
+        val background = pick(AppBackground.entries, _background.value)
+        val home = pick(HomeStyle.entries, _homeStyle.value)
+        val player = pick(PlayerStyle.entries, _playerStyle.value)
+        val library = pick(LibraryAppearance.entries, _library.value)
+        _theme.value = theme; storage.put(Key.theme, theme.raw)
+        _background.value = background; storage.put(Key.background, background.raw)
+        _homeStyle.value = home; storage.put(Key.homeStyle, home.raw)
+        _playerStyle.value = player; storage.put(Key.playerStyle, player.raw)
+        _library.value = library; storage.put(Key.library, library.raw)
+        setLayoutColors(false)
+        setExperience(null)
+        setCustomPackId(null)
+    }
+
+    val RANDOM_THEMES: List<ThemeId> = ThemeId.entries.filter { it !in setOf(ThemeId.SYSTEM, ThemeId.ADAPTIVE, ThemeId.CUSTOM, ThemeId.STUDIO) }
+
     // MARK: Custom themes
 
     /** The theme the studio slot uses: the chosen one, else the first saved. */

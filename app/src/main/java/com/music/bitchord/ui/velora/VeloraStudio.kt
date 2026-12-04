@@ -50,6 +50,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
@@ -262,6 +263,7 @@ private fun Packs() {
     val io = rememberArchiveIo(context)
 
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        RandomPackCard()
         ExperiencePack.entries.forEach { pack ->
             PackCard(pack, selected = current == pack) { VeloraAppearance.apply(pack) }
         }
@@ -302,6 +304,50 @@ private fun Packs() {
 private fun packSpec(p: ExperiencePack): BackgroundSpec {
     val t = AppearanceTheme.resolve(p.theme, systemIsDark = true)
     return BackgroundSpec(p.background, BackgroundTuning(), t.accentColor, t.canvasColor, p.background.forcesDark || t.isDark)
+}
+
+/** The Random card's face: a three-colour sweep with the shuffle glyph (iOS RandomPackCard). */
+private val RandomSweep = androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF7C5CFF), Color(0xFFFF5C8A), Color(0xFFFFB547)))
+
+/** Random, at the head of the packs: a new theme, background and layouts on every tap. */
+@Composable
+private fun RandomPackCard() {
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val tokens = LocalVeloraTokens.current
+    val shape = RoundedCornerShape(22.dp)
+    Column(
+        Modifier.fillMaxWidth().clip(shape).background(tokens.cardFill).border(0.5.dp, tokens.cardStroke, shape)
+            .clickable(onClickLabel = "Apply a random look") {
+                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                VeloraAppearance.applyRandom()
+            }.padding(14.dp),
+    ) {
+        Box(Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(16.dp)).background(RandomSweep)) {
+            Icon(Icons.Rounded.Shuffle, null, tint = Color.White, modifier = Modifier.align(Alignment.BottomStart).padding(14.dp).size(26.dp))
+            Text("Surprise me", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = Color.White,
+                modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.35f)).padding(horizontal = 10.dp, vertical = 4.dp))
+        }
+        Text("Random", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 12.dp))
+        Text("A new mix on every tap: a random theme, background, Home, player and Library. Keep tapping until one feels right.",
+            style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 6.dp))
+    }
+}
+
+/** Random in the appearance sheet's pack row. */
+@Composable
+private fun MiniRandomCard() {
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    Column(
+        Modifier.width(132.dp).clickable(onClickLabel = "Apply a random look") {
+            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+            VeloraAppearance.applyRandom()
+        }.semantics(mergeDescendants = true) { contentDescription = "Random" },
+    ) {
+        Box(Modifier.size(132.dp, 110.dp).clip(RoundedCornerShape(18.dp)).background(RandomSweep)) {
+            Icon(Icons.Rounded.Shuffle, null, tint = Color.White, modifier = Modifier.align(Alignment.BottomStart).padding(12.dp).size(26.dp))
+        }
+        Text("Random", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground, maxLines = 1, modifier = Modifier.padding(top = 6.dp))
+    }
 }
 
 @Composable
@@ -1535,6 +1581,7 @@ fun AppearanceSheet(onDismiss: () -> Unit, onOpen: (VeloraPage) -> Unit) {
                     initialFirstVisibleItemIndex = (ExperiencePack.entries.indexOf(pack) - 1).coerceAtLeast(0),
                 )
                 LazyRow(state = packState, contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    item { MiniRandomCard() }
                     items(ExperiencePack.entries) { p -> MiniPackCard(p, selected = p == pack) { VeloraAppearance.apply(p) } }
                 }
             }

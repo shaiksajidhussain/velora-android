@@ -304,4 +304,19 @@ class VeloraAppearanceTest {
         assertNull(Rgb.parse("#12"))
         assertTrue(Rgb.parse("#FFFFFF")!!.luminance > 0.9)
     }
+
+    @Test
+    fun randomChangesEveryPartEachTime() {
+        VeloraAppearance.apply(ExperiencePack.ESSENTIAL)
+        repeat(40) {
+            val before = listOf(VeloraAppearance.theme.value, VeloraAppearance.background.value, VeloraAppearance.homeStyle.value,
+                VeloraAppearance.playerStyle.value, VeloraAppearance.library.value)
+            VeloraAppearance.applyRandom()
+            val after = listOf(VeloraAppearance.theme.value, VeloraAppearance.background.value, VeloraAppearance.homeStyle.value,
+                VeloraAppearance.playerStyle.value, VeloraAppearance.library.value)
+            before.zip(after).forEach { (b, a) -> assertNotEquals(b, a) }
+            assertTrue(VeloraAppearance.theme.value in VeloraAppearance.RANDOM_THEMES)
+            assertNull(VeloraAppearance.experience.value)
+        }
+    }
 }
