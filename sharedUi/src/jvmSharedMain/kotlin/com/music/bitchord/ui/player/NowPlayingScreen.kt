@@ -4255,8 +4255,10 @@ fun NowPlayingScreen(
                                 // round the whole sleeve — and asked of the panels
                                 // first, so a collapse a tap asked for stops the crawl
                                 // with the tap, instead of a frame into the movement.
+                                // VELORA: no crawl under Battery Saver.
+                                val powerSave by com.music.bitchord.ui.velora.VeloraAppearance.powerSave.collectAsStateWithLifecycle()
                                 val scrolls = {
-                                    !(lyricsOpen || queueOpen || queueDragging) && !collapsePastSettling
+                                    !(lyricsOpen || queueOpen || queueDragging) && !collapsePastSettling && !powerSave
                                 }
                                 SlidingSongInfo(
                                     song = song,

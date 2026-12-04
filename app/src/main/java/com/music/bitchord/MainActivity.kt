@@ -3636,8 +3636,11 @@ private fun BitChordApp(
                                 onTopPickClick = openTopPick.takeUnless { hideTopPicks },
                                 onMoodClick = playMood.takeUnless { hideHomeMoods },
                                 onMoodsShowAll = { navigator.push(AppRoute.Moods) },
-                                // Nothing on Home is seen while the greeting covers it.
-                                artworkMotion = artworkMotion,
+                                // VELORA: Home holds still, as on iOS. The sign-in banner's drift,
+                                // the drawn stations' loops and Top Picks' motion covers drew Home at
+                                // 60 fps for as long as it was on screen, even idle; they keep their
+                                // still frame instead.
+                                artworkMotion = false,
                                 replayYear = replayYearBadge,
                                 onTopPickLongPress = { pick ->
                                     pick.browseId?.let { browseId ->

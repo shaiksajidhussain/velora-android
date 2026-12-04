@@ -1834,7 +1834,10 @@ private const val MARQUEE_DP_PER_SEC = 26f
 private val MARQUEE_GAP = 48.dp
 
 /** How long a line sits back at its start before the next pass — the "5 seconds" rest. */
-private const val MARQUEE_REST_MS = 5_000L
+private const val MARQUEE_REST_MS = 8_000L
+
+/** VELORA (iOS PlayerMarqueeText.firstHold): the line rests readable before its first pass. */
+private const val MARQUEE_FIRST_HOLD_MS = 3_000L
 
 /** Artist's head start is ceded to the title when both are scrolling, so they don't start as one block. */
 internal const val MARQUEE_ARTIST_STAGGER_MS = 3_000L
@@ -1907,7 +1910,7 @@ internal fun MarqueeText(
                 if (travelPx <= 0) return@LaunchedEffect
                 val pxPerMs = with(density) { MARQUEE_DP_PER_SEC.dp.toPx() } / 1000f
                 val scrollMs = (travelPx / pxPerMs).roundToInt().coerceAtLeast(400)
-                delay(startDelayMillis)
+                delay(startDelayMillis + MARQUEE_FIRST_HOLD_MS)
                 while (true) {
                     offsetX.animateTo(-travelPx.toFloat(), tween(scrollMs, easing = LinearEasing))
                     // Invisible: the trailing copy has arrived at the leading
@@ -2045,7 +2048,7 @@ internal fun ArtistCreditsMarquee(
                 if (travelPx <= 0) return@LaunchedEffect
                 val pxPerMs = with(density) { MARQUEE_DP_PER_SEC.dp.toPx() } / 1000f
                 val scrollMs = (travelPx / pxPerMs).roundToInt().coerceAtLeast(400)
-                delay(startDelayMillis)
+                delay(startDelayMillis + MARQUEE_FIRST_HOLD_MS)
                 while (true) {
                     offsetX.animateTo(-travelPx.toFloat(), tween(scrollMs, easing = LinearEasing))
                     // Invisible, for the reason the single-line version's is: the

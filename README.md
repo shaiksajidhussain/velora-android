@@ -21,11 +21,11 @@ All of it runs on one appearance engine (`sharedUi/.../ui/velora/VeloraAppearanc
 | Area | What's there |
 |---|---|
 | Themes | 20 themes and a Custom Theme Studio slot. Day/night schedule. Pure black while Battery Saver is on |
-| Custom Theme Studio | HEX and HSV picker; solid, linear, radial and mesh fills; colour stops, direction and centre; text, accent, card and surface colours; glass, border and corners; live preview; 8 templates; theme from the playing cover; save, use, rename, duplicate, delete, import and export |
+| Custom Theme Studio | Colour wheel, brightness and HEX; solid, linear, radial and mesh fills; colour stops, direction and centre; text, accent, card and surface colours; glass, border and corners; live preview; 8 templates; theme from the playing cover; save, use, rename, duplicate, delete, import and export |
 | Backgrounds | 10 still backgrounds (Silk, Liquid Metal, Liquid, four Soft gradients, Artwork Adaptive, OLED, Theme), each with intensity and brightness |
 | Experience Packs | 14 built-in looks, plus your own packs: save the current look, rename, duplicate, delete, import and export (iOS-compatible JSON) |
-| Home | 10 layouts: Signature, Native Elegance, Cinematic, Mosaic Flow, Editorial Studio, Cover Stories, Compact Daily, Modular Bento, Artist First, Coverflow |
-| Player | 13 layouts, including Floating Glass Dock, Vinyl Studio, Orbit Glass, Hi-Fi Studio, Lyrics First and Queue Focus. Hide Controls |
+| Home | Palette button beside the profile opens Appearance. 10 layouts: Signature, Native Elegance, Cinematic, Mosaic Flow, Editorial Studio, Cover Stories, Compact Daily, Modular Bento, Artist First, Coverflow |
+| Player | 13 layouts, including Floating Glass Dock, Vinyl Studio, Orbit Glass, Hi-Fi Studio, Lyrics First and Queue Focus. Hide Controls. **Player Appearance** in the player's ⋯ menu changes layout, progress bar, controls, artwork, spacing and background live |
 | Progress Bar Studio | 9 styles, with thickness, thumb, time labels and accent |
 | Controls | 6 control styles, spacing, artwork shape, 4 mini-player styles |
 | Library | 6 layouts: Standard, Aurora Glass, Mosaic Flow, Liquid Glass, Poster Wall, Index |

@@ -1,6 +1,6 @@
 # VELORA Android: parity with iOS
 
-Status as of `v1.0.0-alpha.1`. The iOS app (`Velora/App/BitChord`) is the design authority. Screenshots of it are in `reference-ios/`.
+Status as of `v1.0.0-alpha.2`. The iOS app (`Velora/App/BitChord`) is the design authority. Screenshots of it are in `reference-ios/`.
 
 ✅ done and checked on the emulator · 🟡 done, but only partly checked or partly matching · ⬜ not done
 
@@ -11,21 +11,22 @@ Status as of `v1.0.0-alpha.1`. The iOS app (`Velora/App/BitChord`) is the design
 | Open Source Credits / GPL notice | ✅ | Settings › Open Source Credits; README |
 | Developer profile | ✅ | Photo, bio, skills, projects, 4 links, India; follows the theme |
 | Appearance engine (one store, iOS keys) | ✅ | `VeloraAppearance`; 20 unit tests |
-| 20 themes + studio slot | ✅ | All upstream screens follow them through the Material ColorScheme. The gallery's iOS-style mock-up cards (added last) were not screenshot-checked |
+| 20 themes + studio slot | ✅ | Names, order and every canvas/card/accent hex checked against iOS `AppearanceTheme.swift` (identical). All upstream screens follow them through the Material ColorScheme |
 | Day/night schedule, OLED under Battery Saver | ✅ | Unit tested; the schedule wakes once per change, never on a tick |
 | 10 backgrounds with intensity/brightness | ✅ | Still images, rendered once at low resolution |
-| Custom Theme Studio | 🟡 | All editing features work. The picker is HEX plus HSV sliders, not iOS's colour wheel |
+| Custom Theme Studio | ✅ | All editing features. Colour wheel (hue round the rim, saturation outwards) with a Brightness slider and HEX, in place of iOS's system ColorPicker. The 8 templates match iOS `CustomThemes.swift` value for value |
 | Import/export JSON compatible with iOS | ✅ | Unit test decodes a file in the iOS shape; exports write every key iOS requires, with UUID ids |
-| 14 Experience Packs + custom packs | ✅ | Pack cards match the iOS list layout |
-| Home: 10 layouts | 🟡 | All 10 built. Signature and Native Elegance were checked signed out; the rest weren't compared screen by screen |
-| Player: 13 layouts | 🟡 | All built. **Music videos keep upstream's video picture**, so the layouts show on audio tracks only |
+| 14 Experience Packs + custom packs | ✅ | Order and every pack's theme, background, Home, Player, Library and glass checked against iOS `ExperiencePacks.swift` (identical) |
+| Home: 10 layouts | 🟡 | All 10 switched live from the palette and checked on the emulator, signed out. Top Picks (an upstream row iOS doesn't have) now takes each layout's cards; Native Elegance keeps upstream's row. Signed-in Recents not checked |
+| Player: 13 layouts | 🟡 | All built; names and order match iOS. Cinematic, Vinyl and Hi-Fi Studio checked. **Music videos keep upstream's video picture**, so the layouts show on audio tracks only |
+| Player Appearance (player ⋯ menu) | ✅ | As on iOS, plus progress, controls, artwork, spacing and background strips. Changes apply live; checked that playback continued and the queue stayed |
 | Progress Bar Studio (9) | 🟡 | Built, with a live preview in the Studio; on the player it applies once options differ from the default |
 | Control styles (6), spacing, artwork shape | 🟡 | Built; not visually compared with iOS |
 | Mini player (4 styles) | 🟡 | Built; Liquid Glass checked |
 | Hide Controls | ✅ | Only the cover until a tap; not kept across launches (as on iOS) |
 | Library: 6 layouts | 🟡 | Built. Needs a signed-in library to show saved items; **not checked**, since no account was used |
 | Search / Explore / artist / album / playlist pages | 🟡 | Take on the theme and backgrounds; no layout redesign beyond upstream |
-| Palette shortcut in the Home top bar (iOS) | ⬜ | Appearance is reached from Settings |
+| Palette shortcut in the Home top bar | ✅ | Beside the profile in the same glass capsule; opens Appearance |
 | Release signing with a production key | ⬜ | Needs your keystore; the alpha APK is signed with the local debug **test** key |
 
 ## Gates (final build, `472787ef`+)

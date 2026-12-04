@@ -1304,7 +1304,10 @@ fun PlayerAppearanceSheet(onDismiss: () -> Unit) {
                 ChoiceStrip(ControlDensity.entries, density, { it.title }, VeloraAppearance::setControlDensity)
             }
             SheetSection("Background") {
-                LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                val bgState = androidx.compose.foundation.lazy.rememberLazyListState(
+                    initialFirstVisibleItemIndex = (AppBackground.entries.indexOf(background) - 1).coerceAtLeast(0),
+                )
+                LazyRow(state = bgState, contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(AppBackground.entries) { bg ->
                         val selected = bg == background
                         Column(Modifier.width(84.dp).clickable { VeloraAppearance.setBackground(bg) }.semantics { contentDescription = bg.title; this.selected = selected }) {
