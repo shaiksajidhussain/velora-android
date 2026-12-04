@@ -736,6 +736,8 @@ private fun BitChordApp(
     var showLyricsOffset by remember { mutableStateOf(false) }
     // VELORA: Player Appearance, from the player's ⋯ menu.
     var showPlayerAppearance by remember { mutableStateOf(false) }
+    // VELORA: the Appearance sheet, from Home's palette button.
+    var showAppearance by remember { mutableStateOf(false) }
     /**
      * Whether the track menu that is up was opened from the player.
      *
@@ -4362,9 +4364,15 @@ private fun BitChordApp(
                             // Not on a release page, whose pill already carries
                             // three of its own controls — Apple Music leaves the
                             // profile off its album pages too.
-                            // VELORA: the palette beside the profile on Home, as on iOS. Opens Appearance.
+                            // VELORA: the palette beside the profile on Home, as on iOS. Opens the Appearance sheet.
+                            if (showAppearance) {
+                                com.music.bitchord.ui.velora.AppearanceSheet(
+                                    onDismiss = { showAppearance = false },
+                                    onOpen = { navigator.push(AppRoute.Velora(it)) },
+                                )
+                            }
                             if (route == null && detail == null && selectedTab == TAB_HOME) {
-                                IconButton(onClick = { navigator.push(AppRoute.Velora(com.music.bitchord.ui.velora.VeloraPage.HUB)) }) {
+                                IconButton(onClick = { showAppearance = true }) {
                                     Icon(
                                         Icons.Rounded.Palette,
                                         contentDescription = "Appearance",

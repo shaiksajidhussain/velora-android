@@ -19,6 +19,7 @@ Status as of `v1.0.0-alpha.2`. The iOS app (`Velora/App/BitChord`) is the design
 | 14 Experience Packs + custom packs | ✅ | Order and every pack's theme, background, Home, Player, Library and glass checked against iOS `ExperiencePacks.swift` (identical) |
 | Home: 10 layouts | 🟡 | All 10 switched live from the palette and checked on the emulator, signed out. Top Picks (an upstream row iOS doesn't have) now takes each layout's cards; Native Elegance keeps upstream's row. Signed-in Recents not checked |
 | Player: 13 layouts | 🟡 | All built; names and order match iOS. Cinematic, Vinyl and Hi-Fi Studio checked. **Music videos keep upstream's video picture**, so the layouts show on audio tracks only |
+| Appearance sheet (Home palette) | ✅ | As on iOS: Experience Packs strip, then Theme, Background, Home, Now Playing, Library and Visual Studio previews; each opens its gallery |
 | Player Appearance (player ⋯ menu) | ✅ | As on iOS, plus progress, controls, artwork, spacing and background strips. Changes apply live; checked that playback continued and the queue stayed |
 | Progress Bar Studio (9) | 🟡 | Built, with a live preview in the Studio; on the player it applies once options differ from the default |
 | Control styles (6), spacing, artwork shape | 🟡 | Built; not visually compared with iOS |

@@ -23,12 +23,29 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.outlined.Eco
+import androidx.compose.material.icons.outlined.Newspaper
+import androidx.compose.material.icons.outlined.Movie
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.WaterDrop
+import androidx.compose.material.icons.outlined.Cloud
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Air
+import androidx.compose.material.icons.outlined.Waves
+import androidx.compose.material.icons.outlined.AcUnit
+import androidx.compose.material.icons.outlined.Hexagon
+import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.rounded.Circle
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Brush
@@ -1366,5 +1383,146 @@ private fun <T> ChoiceStrip(options: List<T>, selected: T, label: (T) -> String,
                     .padding(horizontal = 14.dp, vertical = 9.dp),
             )
         }
+    }
+}
+
+/**
+ * The palette button's sheet on Home (iOS: AppearanceSheet): Experience Packs on top, then one
+ * live preview per gallery — Theme, Background, Home, Now Playing, Library and Visual Studio. A
+ * pack applies in place; a tile closes the sheet and opens its gallery.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun AppearanceSheet(onDismiss: () -> Unit, onOpen: (VeloraPage) -> Unit) {
+    val pack by VeloraAppearance.experience.collectAsStateWithLifecycle()
+    val themeId by VeloraAppearance.theme.collectAsStateWithLifecycle()
+    val background by VeloraAppearance.background.collectAsStateWithLifecycle()
+    val tuning by VeloraAppearance.tuning.collectAsStateWithLifecycle()
+    val home by VeloraAppearance.homeStyle.collectAsStateWithLifecycle()
+    val player by VeloraAppearance.playerStyle.collectAsStateWithLifecycle()
+    val library by VeloraAppearance.library.collectAsStateWithLifecycle()
+    val theme = LocalVeloraTheme.current
+    val ink = MaterialTheme.colorScheme.onBackground
+    val dark = MaterialTheme.colorScheme.background.luminanceIsDark()
+    val sketch = Sketch(theme.accentColor, ink.copy(alpha = 0.16f), ink.copy(alpha = 0.32f), MaterialTheme.colorScheme.background)
+    val go: (VeloraPage) -> Unit = { onDismiss(); onOpen(it) }
+
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
+        tonalElevation = 0.dp,
+        dragHandle = null,
+        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        modifier = Modifier.statusBarsPadding().padding(top = 12.dp).semantics { contentDescription = "Appearance" },
+    ) {
+        Box(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 14.dp, bottom = 6.dp)) {
+            Text("Appearance", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = ink, modifier = Modifier.align(Alignment.Center))
+            androidx.compose.material3.TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.CenterEnd)) {
+                Text("Done", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), color = theme.accentColor)
+            }
+        }
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 6.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            SheetSection("Experience Packs") {
+                val packState = androidx.compose.foundation.lazy.rememberLazyListState(
+                    initialFirstVisibleItemIndex = (ExperiencePack.entries.indexOf(pack) - 1).coerceAtLeast(0),
+                )
+                LazyRow(state = packState, contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(ExperiencePack.entries) { p -> MiniPackCard(p, selected = p == pack) { VeloraAppearance.apply(p) } }
+                }
+            }
+            Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SheetTile("Theme", themeId.title, Modifier.weight(1f), { go(VeloraPage.THEMES) }) {
+                        Canvas(Modifier.fillMaxSize()) { themeSketch(theme.canvasColor, theme.elevatedColor, theme.accentColor, ink) }
+                    }
+                    SheetTile("Background", background.title, Modifier.weight(1f), { go(VeloraPage.BACKGROUNDS) }) {
+                        BackgroundPreview(BackgroundSpec(background, tuning, theme.accentColor, theme.canvasColor, background.forcesDark || dark), Modifier.fillMaxSize())
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SheetTile("Home", home.title, Modifier.weight(1f), { go(VeloraPage.HOME) }) {
+                        Canvas(Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true).aspectRatio(0.62f).background(sketch.canvas)) { homeSketch(home, sketch) }
+                    }
+                    SheetTile("Now Playing", player.title, Modifier.weight(1f), { go(VeloraPage.PLAYER) }) {
+                        Canvas(Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true).aspectRatio(0.62f).background(sketch.canvas)) { playerSketch(player, sketch) }
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SheetTile("Library", library.title, Modifier.weight(1f), { go(VeloraPage.LIBRARY) }) {
+                        Canvas(Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true).aspectRatio(0.62f).background(sketch.canvas)) { librarySketch(library, sketch) }
+                    }
+                    SheetTile("Visual Studio", "Tune everything", Modifier.weight(1f), { go(VeloraPage.HUB) }) {
+                        Box(
+                            Modifier.fillMaxSize().background(Brush.linearGradient(listOf(theme.accentColor.copy(alpha = 0.55f), theme.canvasColor))),
+                            contentAlignment = Alignment.Center,
+                        ) { Icon(Icons.Rounded.AutoAwesome, null, tint = Color.White, modifier = Modifier.size(34.dp)) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MiniPackCard(pack: ExperiencePack, selected: Boolean, onClick: () -> Unit) {
+    val spec = packSpec(pack)
+    val tokens = LocalVeloraTokens.current
+    val shape = RoundedCornerShape(18.dp)
+    Column(Modifier.width(132.dp).clickable(onClick = onClick).semantics(mergeDescendants = true) { contentDescription = pack.title; this.selected = selected }) {
+        Box(Modifier.size(132.dp, 110.dp).clip(shape).border(if (selected) 3.dp else 0.5.dp, if (selected) spec.accent else tokens.cardStroke, shape)) {
+            BackgroundPreview(spec, Modifier.size(132.dp, 110.dp))
+            Icon(pack.symbol(), null, tint = spec.accent, modifier = Modifier.align(Alignment.BottomStart).padding(12.dp).size(26.dp))
+            if (pack == ExperiencePack.recommended) {
+                Text("Recommended", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = if (spec.dark) Color.Black else Color.White,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).clip(CircleShape).background(spec.accent).padding(horizontal = 8.dp, vertical = 4.dp))
+            }
+        }
+        Text(pack.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground, maxLines = 1, modifier = Modifier.padding(top = 6.dp))
+    }
+}
+
+/** iOS ExperiencePack.symbol, in Material's nearest glyphs. */
+private fun ExperiencePack.symbol(): ImageVector = when (this) {
+    ExperiencePack.ESSENTIAL -> Icons.Outlined.Eco
+    ExperiencePack.OLED -> Icons.Rounded.Circle
+    ExperiencePack.EDITORIAL -> Icons.Outlined.Newspaper
+    ExperiencePack.CINEMA -> Icons.Outlined.Movie
+    ExperiencePack.STUDIO -> Icons.Outlined.Tune
+    ExperiencePack.LIQUID -> Icons.Outlined.WaterDrop
+    ExperiencePack.SOFT -> Icons.Outlined.Cloud
+    ExperiencePack.AURORA -> Icons.Outlined.AutoAwesome
+    ExperiencePack.BLUSH -> Icons.Outlined.FavoriteBorder
+    ExperiencePack.LAVENDER -> Icons.Outlined.Air
+    ExperiencePack.COAST -> Icons.Outlined.Waves
+    ExperiencePack.NORDIC -> Icons.Outlined.AcUnit
+    ExperiencePack.CHROME -> Icons.Outlined.Hexagon
+    ExperiencePack.STAGE -> Icons.Outlined.Mic
+}
+
+@Composable
+private fun SheetTile(title: String, value: String, modifier: Modifier, onClick: () -> Unit, preview: @Composable () -> Unit) {
+    val tokens = LocalVeloraTokens.current
+    val shape = RoundedCornerShape(18.dp)
+    Column(modifier.clickable(onClick = onClick).semantics(mergeDescendants = true) {}) {
+        Box(Modifier.fillMaxWidth().height(150.dp).clip(shape).background(tokens.cardFill).border(0.5.dp, tokens.cardStroke, shape)) { preview() }
+        Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 6.dp))
+        Text(value, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+    }
+}
+
+/** iOS ThemePreview: a header card with an accent pill over three accent rows with text lines. */
+private fun DrawScope.themeSketch(canvas: Color, card: Color, accent: Color, ink: Color) {
+    drawRect(canvas)
+    val w = size.width; val h = size.height
+    drawRoundRect(card, Offset(w * 0.08f, 0f), Size(w * 0.84f, h * 0.3f), CornerRadius(w * 0.06f))
+    drawRoundRect(accent, Offset(w * 0.16f, h * 0.12f), Size(w * 0.3f, h * 0.08f), CornerRadius(h * 0.04f))
+    repeat(3) { i ->
+        val y = h * (0.4f + i * 0.2f)
+        drawRoundRect(accent.copy(alpha = 0.55f + 0.15f * i), Offset(w * 0.08f, y), Size(h * 0.15f, h * 0.15f), CornerRadius(w * 0.03f))
+        drawRoundRect(ink.copy(alpha = 0.35f), Offset(w * 0.08f + h * 0.2f, y + h * 0.025f), Size(w * 0.4f, h * 0.03f), CornerRadius(h * 0.015f))
+        drawRoundRect(ink.copy(alpha = 0.18f), Offset(w * 0.08f + h * 0.2f, y + h * 0.085f), Size(w * 0.25f, h * 0.03f), CornerRadius(h * 0.015f))
     }
 }
