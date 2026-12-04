@@ -227,6 +227,7 @@ fun HomeScreen(
                             listenerName = listenerName,
                             onClick = onTopPickClick,
                             onLongPress = onTopPickLongPress,
+                            form = homeStyle.topPickForm(topPicks.size),
                         )
                     }
                     topPicks == null && topPicksLoading -> topPicksSkeleton()

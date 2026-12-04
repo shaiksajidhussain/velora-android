@@ -132,7 +132,7 @@ private fun arch(width: Dp, foot: Dp = 14.dp): Shape =
 // MARK: - Headings
 
 @Composable
-private fun StyledHeader(style: HomeStyle, shelf: HomeShelf) {
+private fun StyledHeader(style: HomeStyle, shelf: HomeShelf, count: Int = shelf.items.size) {
     val theme = LocalVeloraTheme.current
     val title = localizeShelfTitle(shelf.title)
     val subtitle = shelf.subtitle.takeIf { it.isNotBlank() }?.let { localizeShelfSubtitle(it) }
@@ -148,7 +148,7 @@ private fun StyledHeader(style: HomeStyle, shelf: HomeShelf) {
             }
             HomeStyle.COVER_STORIES -> Row(verticalAlignment = Alignment.Bottom) {
                 Text(title, fontSize = 22.sp, fontWeight = FontWeight.Black, color = onBg, modifier = Modifier.weight(1f), maxLines = 2)
-                Text("${shelf.items.size}", fontSize = 15.sp, color = secondary)
+                if (count > 0) Text("$count", fontSize = 15.sp, color = secondary)
             }
             HomeStyle.COMPACT_DAILY -> Text(title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = onBg)
             HomeStyle.MODULAR_BENTO -> {
@@ -156,8 +156,10 @@ private fun StyledHeader(style: HomeStyle, shelf: HomeShelf) {
                 subtitle?.let { Text(it, fontSize = 12.sp, color = secondary) }
             }
             HomeStyle.ARTIST_FIRST -> Row(verticalAlignment = Alignment.CenterVertically) {
-                Cover(shelf.items.firstOrNull()?.thumbnailUrl, ROW_ART_PX, Modifier.size(34.dp).clip(CircleShape))
-                Spacer(Modifier.width(10.dp))
+                shelf.items.firstOrNull()?.let { first ->
+                    Cover(first.thumbnailUrl, ROW_ART_PX, Modifier.size(34.dp).clip(CircleShape))
+                    Spacer(Modifier.width(10.dp))
+                }
                 Column {
                     Text(title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = onBg)
                     subtitle?.let { Text(it, fontSize = 12.sp, color = secondary, maxLines = 1) }
@@ -168,6 +170,29 @@ private fun StyledHeader(style: HomeStyle, shelf: HomeShelf) {
                 subtitle?.let { Text(it, style = MaterialTheme.typography.titleMedium, color = secondary, maxLines = 1) }
             }
         }
+    }
+}
+
+// MARK: - Top Picks
+
+/**
+ * Top Picks for You in a VELORA layout. iOS has no such row: it takes the card language of the layout's
+ * own shelves (size, shape, caption and heading), so it no longer stays the same tall carousel in every
+ * layout. Native Elegance keeps upstream's row.
+ */
+internal fun HomeStyle.topPickForm(count: Int): TopPickForm? {
+    val header: @Composable (String) -> Unit = { title -> StyledHeader(this, HomeShelf(title, emptyList()), count) }
+    return when (this) {
+        HomeStyle.NATIVE_ELEGANCE -> null
+        HomeStyle.SIGNATURE -> TopPickForm({ 168.dp }, 0.75f, arch(168.dp), header = header)
+        HomeStyle.CINEMATIC -> TopPickForm({ 248.dp }, 248f / 148f, RoundedCornerShape(14.dp), header = header)
+        HomeStyle.MOSAIC_FLOW -> TopPickForm({ 168.dp }, 168f / 210f, RoundedCornerShape(6.dp), spacing = 4.dp, gutter = 4.dp, header = header)
+        HomeStyle.EDITORIAL_STUDIO -> TopPickForm({ 132.dp }, 132f / 172f, RoundedCornerShape(2.dp), captionBelow = true, header = header)
+        HomeStyle.COVER_STORIES -> TopPickForm({ w -> w - Gutter * 2 - 20.dp }, 1f / 1.15f, RoundedCornerShape(24.dp), spacing = 12.dp, header = header)
+        HomeStyle.COMPACT_DAILY -> TopPickForm({ 112.dp }, 1f, RoundedCornerShape(8.dp), spacing = 10.dp, captionBelow = true, bottom = 14.dp, header = header)
+        HomeStyle.MODULAR_BENTO -> TopPickForm({ 156.dp }, 1f, RoundedCornerShape(18.dp), spacing = 8.dp, header = header)
+        HomeStyle.ARTIST_FIRST -> TopPickForm({ 120.dp }, 1f, CircleShape, spacing = 16.dp, captionBelow = true, centred = true, header = header)
+        HomeStyle.COVERFLOW -> TopPickForm({ 112.dp }, 1f, RoundedCornerShape(10.dp), spacing = 10.dp, captionBelow = true, header = header)
     }
 }
 

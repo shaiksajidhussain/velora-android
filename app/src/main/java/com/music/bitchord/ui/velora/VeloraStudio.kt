@@ -52,6 +52,12 @@ import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Wallpaper
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -1183,6 +1189,153 @@ private fun DrawScope.librarySketch(st: LibraryAppearance, k: Sketch) {
                 box(if (i == 0) a.copy(alpha = 0.7f) else t, 0.14f, 0.08f + i * 0.12f, 0.09f, 0.09f, 0.01f)
                 box(s, 0.28f, 0.11f + i * 0.12f, 0.6f, 0.025f, 0.01f)
             }
+        }
+    }
+}
+
+// ---- Player Appearance (the player's ⋯ menu) --------------------------------
+
+/**
+ * Player Appearance, opened from the song menu while the player is up (iOS: PlayerAppearanceSheet).
+ * Every control writes the one appearance engine, so the player behind redraws at once; nothing
+ * here touches playback or the queue.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun PlayerAppearanceSheet(onDismiss: () -> Unit) {
+    val player by VeloraAppearance.playerStyle.collectAsStateWithLifecycle()
+    val turns by VeloraAppearance.vinylTurns.collectAsStateWithLifecycle()
+    val backdrop by VeloraAppearance.playerBackdrop.collectAsStateWithLifecycle()
+    val progress by VeloraAppearance.progress.collectAsStateWithLifecycle()
+    val control by VeloraAppearance.controlStyle.collectAsStateWithLifecycle()
+    val density by VeloraAppearance.controlDensity.collectAsStateWithLifecycle()
+    val art by VeloraAppearance.artwork.collectAsStateWithLifecycle()
+    val background by VeloraAppearance.background.collectAsStateWithLifecycle()
+    val tuning by VeloraAppearance.tuning.collectAsStateWithLifecycle()
+    val theme = LocalVeloraTheme.current
+    val tokens = LocalVeloraTokens.current
+    val ink = MaterialTheme.colorScheme.onBackground
+    val dark = MaterialTheme.colorScheme.background.luminanceIsDark()
+    val sketch = Sketch(theme.accentColor, ink.copy(alpha = 0.16f), ink.copy(alpha = 0.32f), MaterialTheme.colorScheme.background)
+
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
+        tonalElevation = 0.dp,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            Text(
+                "Player Appearance", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = ink, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+            )
+            SheetSection("Layout") {
+                val rowState = androidx.compose.foundation.lazy.rememberLazyListState(
+                    initialFirstVisibleItemIndex = (PlayerStyle.entries.indexOf(player) - 1).coerceAtLeast(0),
+                )
+                LazyRow(state = rowState, contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(PlayerStyle.entries) { s ->
+                        val selected = s == player
+                        Column(
+                            Modifier.width(96.dp).clickable { VeloraAppearance.setPlayerStyle(s) }
+                                .semantics { contentDescription = s.title; this.selected = selected },
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Box(
+                                Modifier.size(96.dp, 156.dp).clip(RoundedCornerShape(16.dp)).background(tokens.cardFill)
+                                    .border(if (selected) 2.5.dp else 0.5.dp, if (selected) theme.accentColor else tokens.cardStroke, RoundedCornerShape(16.dp)),
+                            ) { Canvas(Modifier.size(96.dp, 156.dp)) { playerSketch(s, sketch) } }
+                            Text(
+                                s.title, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal),
+                                color = if (selected) ink else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp),
+                            )
+                        }
+                    }
+                }
+            }
+            Column(Modifier.padding(horizontal = 4.dp)) {
+                SliderLine("Background intensity", backdrop, 0.3f..1f, onChange = VeloraAppearance::setPlayerBackdrop)
+                if (player == PlayerStyle.VINYL) ToggleRow("Turn the record while playing", turns, VeloraAppearance::setVinylTurns)
+            }
+            SheetSection("Progress bar") {
+                Box(
+                    Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(tokens.cardFill)
+                        .padding(horizontal = 18.dp, vertical = 16.dp),
+                ) { VeloraProgressPreview(progress) }
+                ChoiceStrip(ProgressStyle.entries, progress.style, { it.title }) { VeloraAppearance.setProgress(progress.copy(style = it)) }
+            }
+            SheetSection("Controls") {
+                ChoiceStrip(ControlStyle.entries, control, { it.title }, VeloraAppearance::setControlStyle)
+            }
+            SheetSection("Artwork") {
+                ChoiceStrip(ArtworkPresentation.entries, art, { it.title }, VeloraAppearance::setArtwork)
+                art.incompatibility(player)?.let { Note(it) }
+            }
+            SheetSection("Spacing") {
+                ChoiceStrip(ControlDensity.entries, density, { it.title }, VeloraAppearance::setControlDensity)
+            }
+            SheetSection("Background") {
+                LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(AppBackground.entries) { bg ->
+                        val selected = bg == background
+                        Column(Modifier.width(84.dp).clickable { VeloraAppearance.setBackground(bg) }.semantics { contentDescription = bg.title; this.selected = selected }) {
+                            Box(
+                                Modifier.size(84.dp, 60.dp).clip(RoundedCornerShape(12.dp))
+                                    .border(if (selected) 2.dp else 0.5.dp, if (selected) theme.accentColor else tokens.cardStroke, RoundedCornerShape(12.dp)),
+                            ) { BackgroundPreview(BackgroundSpec(bg, tuning, theme.accentColor, theme.canvasColor, bg.forcesDark || dark), Modifier.size(84.dp, 60.dp)) }
+                            Text(bg.title, style = MaterialTheme.typography.labelSmall, maxLines = 1, color = if (selected) ink else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+                        }
+                    }
+                }
+            }
+            Row(
+                Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(tokens.cardFill)
+                    .clickable { VeloraAppearance.setHideControls(true); onDismiss() }.padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Rounded.VisibilityOff, null, tint = theme.accentColor)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Hide controls", style = MaterialTheme.typography.bodyLarge, color = ink)
+                    Text("Shows only the artwork. Tap the screen to bring the controls back.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Note(
+                if (player == PlayerStyle.VINYL && turns) "The record turns while the song plays. Nothing else on the player moves by itself, and nothing analyses the audio."
+                else "${player.title} is still: its backdrop is drawn from the artwork's colours.",
+            )
+        }
+    }
+}
+
+@Composable
+private fun SheetSection(title: String, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(horizontal = 20.dp))
+        content()
+    }
+}
+
+/** A sideways run of pill choices; the chosen one filled with the accent. */
+@Composable
+private fun <T> ChoiceStrip(options: List<T>, selected: T, label: (T) -> String, onPick: (T) -> Unit) {
+    val accent = LocalVeloraTheme.current.accentColor
+    val tokens = LocalVeloraTokens.current
+    LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(options) { o ->
+            val on = o == selected
+            Text(
+                label(o),
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium),
+                color = if (on) Color.White else MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.clip(CircleShape).background(if (on) accent else tokens.cardFill)
+                    .border(0.5.dp, if (on) accent else tokens.cardStroke, CircleShape)
+                    .clickable { onPick(o) }.semantics { this.selected = on }
+                    .padding(horizontal = 14.dp, vertical = 9.dp),
+            )
         }
     }
 }

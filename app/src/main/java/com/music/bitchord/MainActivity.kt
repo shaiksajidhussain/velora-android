@@ -77,6 +77,7 @@ import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material.icons.rounded.Upgrade
+import androidx.compose.material.icons.rounded.Palette
 import com.music.bitchord.data.listentogether.ServerConnectionState
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
@@ -733,6 +734,8 @@ private fun BitChordApp(
     var discordDialog by remember { mutableStateOf<DiscordDialog?>(null) }
     var songActions by remember { mutableStateOf<Song?>(null) }
     var showLyricsOffset by remember { mutableStateOf(false) }
+    // VELORA: Player Appearance, from the player's ⋯ menu.
+    var showPlayerAppearance by remember { mutableStateOf(false) }
     /**
      * Whether the track menu that is up was opened from the player.
      *
@@ -4356,6 +4359,16 @@ private fun BitChordApp(
                             // Not on a release page, whose pill already carries
                             // three of its own controls — Apple Music leaves the
                             // profile off its album pages too.
+                            // VELORA: the palette beside the profile on Home, as on iOS. Opens Appearance.
+                            if (route == null && detail == null && selectedTab == TAB_HOME) {
+                                IconButton(onClick = { navigator.push(AppRoute.Velora(com.music.bitchord.ui.velora.VeloraPage.HUB)) }) {
+                                    Icon(
+                                        Icons.Rounded.Palette,
+                                        contentDescription = "Appearance",
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                }
+                            }
                             if (!isReleaseDetail) TopBarAccountButton(
                                 account = account,
                                 onClick = {
@@ -4917,6 +4930,14 @@ private fun BitChordApp(
                 } else {
                     null
                 },
+                onPlayerAppearance = if (fromPlayer && !fromQueue) {
+                    {
+                        songActions = null
+                        showPlayerAppearance = true
+                    }
+                } else {
+                    null
+                },
                 // The popup lives in the player, so the menu only has to close
                 // and ask for it; it lays the next transition out on its own.
                 onAutomixOverview = if (fromPlayer && !fromQueue && automixOn) {
@@ -5078,6 +5099,9 @@ private fun BitChordApp(
                         CompositionLocalProvider(LocalPlayerDock provides activeDock) {
                             nowPlaying(playerSong)
                         }
+                    }
+                    if (showPlayerAppearance) {
+                        com.music.bitchord.ui.velora.PlayerAppearanceSheet(onDismiss = { showPlayerAppearance = false })
                     }
                     IosMenuPopover(
                         item = songActions?.takeIf { songMenuOrigin == null && menuFromPlayer },

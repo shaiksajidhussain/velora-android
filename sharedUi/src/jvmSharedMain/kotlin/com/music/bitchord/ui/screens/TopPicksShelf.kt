@@ -97,6 +97,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -154,6 +155,8 @@ internal fun TopPicksShelf(
     /** The card, and the title it was showing — the station's name for the queue. */
     onClick: (TopPick, String) -> Unit,
     onLongPress: ((TopPick) -> Unit)?,
+    /** The VELORA layout's form for the row, or null for the upstream row. */
+    form: TopPickForm? = null,
 ) {
     val rowState = rememberLazyListState()
     // Which cards turned out to have a clip, by index, and which one plays.
@@ -165,14 +168,15 @@ internal fun TopPicksShelf(
         snapshotFlow { rowState.isScrollInProgress to clipOwner(rowState.layoutInfo, hasClip) }
             .collect { (scrolling, next) -> if (!scrolling) owner = next }
     }
-    Column(Modifier.padding(bottom = 26.dp)) {
-        SectionHeader(stringResource(Res.string.top_picks_for_you))
+    Column(Modifier.padding(bottom = form?.bottom ?: 26.dp)) {
+        val heading = stringResource(Res.string.top_picks_for_you)
+        if (form != null) form.header(heading) else SectionHeader(heading)
         BoxWithConstraints {
-            val cardWidth = topPickWidth(maxWidth)
+            val cardWidth = form?.cardWidth?.invoke(maxWidth) ?: topPickWidth(maxWidth)
             PausedWhileScrolling(rowState) {
                 ShelfRow(
-                    contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    contentPadding = PaddingValues(horizontal = form?.gutter ?: PAGE_GUTTER),
+                    horizontalArrangement = Arrangement.spacedBy(form?.spacing ?: 14.dp),
                     state = rowState,
                 ) {
                     itemsIndexed(picks, key = { index, pick -> "$index:${pick.kind}:${pick.title}" }) { index, pick ->
@@ -188,6 +192,7 @@ internal fun TopPicksShelf(
                                 onClick = onClick,
                                 onLongPress = onLongPress?.takeIf { pick.kind == TopPickKind.LATEST_RELEASE },
                                 modifier = Modifier.width(cardWidth),
+                                form = form,
                             )
                         }
                     }
@@ -271,6 +276,36 @@ private fun cardText(pick: TopPick, listenerName: String?): CardText {
     }
 }
 
+/**
+ * How a VELORA Home layout draws this row: its cards' size, shape and caption, and its heading.
+ * Null keeps the upstream row (Native Elegance).
+ */
+internal class TopPickForm(
+    val cardWidth: (Dp) -> Dp,
+    /** Width over height. */
+    val ratio: Float,
+    val shape: Shape,
+    val spacing: Dp = 14.dp,
+    val gutter: Dp = PAGE_GUTTER,
+    /** Small cards carry the caption under the artwork rather than on it. */
+    val captionBelow: Boolean = false,
+    val centred: Boolean = false,
+    val bottom: Dp = 26.dp,
+    val header: @Composable (String) -> Unit,
+)
+
+private fun TopPick.eyebrowColor(): Color = when (kind) {
+    TopPickKind.PERSONAL_STATION -> Color(0xFFFFD2DA)
+    TopPickKind.DISCOVERY_STATION -> Color(0xFFCDBDFF)
+    TopPickKind.MOOD -> (mood ?: TopPickMood.FEEL_GOOD).style().eyebrow
+    TopPickKind.ARTIST_AND_SIMILAR -> collagePalette(artistName.orEmpty()).eyebrow
+    else -> PhotoEyebrow
+}
+
+private val TopPick.branded: Boolean
+    get() = kind == TopPickKind.PERSONAL_STATION || kind == TopPickKind.DISCOVERY_STATION ||
+        kind == TopPickKind.MOOD || kind == TopPickKind.ARTIST_AND_SIMILAR
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TopPickCard(
@@ -279,95 +314,108 @@ private fun TopPickCard(
     onClick: (TopPick, String) -> Unit,
     onLongPress: ((TopPick) -> Unit)?,
     modifier: Modifier,
+    form: TopPickForm? = null,
 ) {
     val text = cardText(pick, listenerName)
     val longPress = onLongPress?.let { { it(pick) } }
-    Box(
-        modifier = modifier
-            .aspectRatio(TOP_PICK_RATIO)
-            .clip(TopPickShape)
-            .thumbnailBorder(TopPickShape)
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .longPressMenuClickable(onClick = { onClick(pick, text.title) }, onLongClick = longPress)
-            .contextClick(longPress),
-    ) {
-        val eyebrowColor: Color
-        val branded: Boolean
-        when (pick.kind) {
-            TopPickKind.PERSONAL_STATION -> {
-                PersonalStationArt(Modifier.fillMaxSize())
-                eyebrowColor = Color(0xFFFFD2DA)
-                branded = true
-            }
-            TopPickKind.DISCOVERY_STATION -> {
-                DiscoveryStationArt(Modifier.fillMaxSize())
-                eyebrowColor = Color(0xFFCDBDFF)
-                branded = true
-            }
-            TopPickKind.MOOD -> {
-                val style = (pick.mood ?: TopPickMood.FEEL_GOOD).style()
-                MoodArt(pick.mood ?: TopPickMood.FEEL_GOOD, style, Modifier.fillMaxSize())
-                eyebrowColor = style.eyebrow
-                branded = true
-            }
-            TopPickKind.ARTIST_AND_SIMILAR -> {
-                val palette = collagePalette(pick.artistName.orEmpty())
-                ArtistCollageArt(pick.images, palette, Modifier.fillMaxSize())
-                eyebrowColor = palette.eyebrow
-                branded = true
-            }
-            TopPickKind.LATEST_RELEASE, TopPickKind.NEW_RELEASE_MIX -> {
-                ReleaseArt(
-                    pick.images.firstOrNull(),
-                    Modifier.fillMaxSize(),
-                    // A New Release Mix is a playlist; only a real release has a sleeve that moves.
-                    motion = pick.takeIf { it.kind == TopPickKind.LATEST_RELEASE }?.let { release ->
-                        CardMotionSource(release.browseId ?: release.title) {
-                            AppUi.host.releaseMotion(release.title, release.artistName.orEmpty())
-                        }
-                    },
-                )
-                eyebrowColor = PhotoEyebrow
-                branded = false
-            }
-            TopPickKind.FEATURED_ARTIST -> {
-                AsyncImage(
-                    model = pick.images.firstOrNull().croppedAt(HEADER_ART_PX * 3 / 4, HEADER_ART_PX).whenArtworkReady(),
+    val shape = form?.shape ?: TopPickShape
+    val below = form?.captionBelow == true
+    val art = @Composable { artModifier: Modifier ->
+        Box(
+            modifier = artModifier
+                .aspectRatio(form?.ratio ?: TOP_PICK_RATIO)
+                .clip(shape)
+                .thumbnailBorder(shape)
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+        ) {
+            TopPickArt(pick)
+            if (pick.branded && !below) {
+                Icon(
+                    painter = painterResource(Res.drawable.ic_logo),
                     contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
+                    tint = Color.White,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 12.dp, end = 12.dp)
+                        .height(15.dp)
+                        .aspectRatio(730f / 484f),
                 )
-                CardMotion(pick.artistMotion(), Modifier.fillMaxSize())
-                // The caption sits on the picture's own darkened foot, as on
-                // Apple's photo cards, rather than on a band of flat black.
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                0.45f to Color.Transparent,
-                                0.72f to Color.Black.copy(alpha = 0.45f),
-                                1f to Color.Black.copy(alpha = 0.82f),
-                            ),
-                        ),
-                )
-                eyebrowColor = PhotoEyebrow
-                branded = false
             }
+            if (!below) CardCaption(text, pick.eyebrowColor(), Modifier.align(Alignment.BottomStart))
         }
-        if (branded) {
-            Icon(
-                painter = painterResource(Res.drawable.ic_logo),
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 12.dp, end = 12.dp)
-                    .height(15.dp)
-                    .aspectRatio(730f / 484f),
+    }
+    val tap = Modifier
+        .longPressMenuClickable(onClick = { onClick(pick, text.title) }, onLongClick = longPress)
+        .contextClick(longPress)
+    if (!below) {
+        art(modifier.then(tap))
+    } else {
+        val centred = form?.centred == true
+        Column(modifier.then(tap), horizontalAlignment = if (centred) Alignment.CenterHorizontally else Alignment.Start) {
+            art(Modifier.fillMaxWidth())
+            Text(
+                text = text.eyebrow,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+            Text(
+                text = text.title,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
-        CardCaption(text, eyebrowColor, Modifier.align(Alignment.BottomStart))
+    }
+}
+
+/** The card's picture, by kind: drawn stations and moods, an artist collage, a release or a photo. */
+@Composable
+private fun TopPickArt(pick: TopPick) {
+    when (pick.kind) {
+        TopPickKind.PERSONAL_STATION -> PersonalStationArt(Modifier.fillMaxSize())
+        TopPickKind.DISCOVERY_STATION -> DiscoveryStationArt(Modifier.fillMaxSize())
+        TopPickKind.MOOD -> {
+            val mood = pick.mood ?: TopPickMood.FEEL_GOOD
+            MoodArt(mood, mood.style(), Modifier.fillMaxSize())
+        }
+        TopPickKind.ARTIST_AND_SIMILAR ->
+            ArtistCollageArt(pick.images, collagePalette(pick.artistName.orEmpty()), Modifier.fillMaxSize())
+        TopPickKind.LATEST_RELEASE, TopPickKind.NEW_RELEASE_MIX -> ReleaseArt(
+            pick.images.firstOrNull(),
+            Modifier.fillMaxSize(),
+            // A New Release Mix is a playlist; only a real release has a sleeve that moves.
+            motion = pick.takeIf { it.kind == TopPickKind.LATEST_RELEASE }?.let { release ->
+                CardMotionSource(release.browseId ?: release.title) {
+                    AppUi.host.releaseMotion(release.title, release.artistName.orEmpty())
+                }
+            },
+        )
+        TopPickKind.FEATURED_ARTIST -> {
+            AsyncImage(
+                model = pick.images.firstOrNull().croppedAt(HEADER_ART_PX * 3 / 4, HEADER_ART_PX).whenArtworkReady(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+            CardMotion(pick.artistMotion(), Modifier.fillMaxSize())
+            // The caption sits on the picture's own darkened foot, as on
+            // Apple's photo cards, rather than on a band of flat black.
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0.45f to Color.Transparent,
+                            0.72f to Color.Black.copy(alpha = 0.45f),
+                            1f to Color.Black.copy(alpha = 0.82f),
+                        ),
+                    ),
+            )
+        }
     }
 }
 
