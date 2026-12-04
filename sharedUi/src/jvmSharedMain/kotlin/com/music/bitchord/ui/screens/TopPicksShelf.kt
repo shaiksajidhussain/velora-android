@@ -341,7 +341,17 @@ private fun TopPickCard(
                         .aspectRatio(730f / 484f),
                 )
             }
-            if (!below) CardCaption(text, pick.eyebrowColor(), Modifier.align(Alignment.BottomStart))
+            if (!below) {
+                // A layout's shorter cards leave no blurred foot under the caption: give it a scrim.
+                if (form != null && (pick.kind == TopPickKind.LATEST_RELEASE || pick.kind == TopPickKind.NEW_RELEASE_MIX)) {
+                    Box(
+                        Modifier.fillMaxSize().background(
+                            Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.72f)),
+                        ),
+                    )
+                }
+                CardCaption(text, pick.eyebrowColor(), Modifier.align(Alignment.BottomStart))
+            }
         }
     }
     val tap = Modifier

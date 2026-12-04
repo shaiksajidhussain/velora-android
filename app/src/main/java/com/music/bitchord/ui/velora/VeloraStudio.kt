@@ -55,6 +55,9 @@ import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -997,20 +1000,43 @@ private fun ColorField(title: String, hex: String, onColor: (Rgb) -> Unit) {
         Column(Modifier.padding(horizontal = 16.dp)) {
             OutlinedTextField(text, { t -> text = t.take(7); Rgb.parse(text)?.let(onColor) }, singleLine = true, label = { Text("HEX") },
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters), modifier = Modifier.fillMaxWidth())
-            HueBar(hsv[0]) { emit(it, hsv[1], hsv[2]) }
-            SliderLine("Saturation", hsv[1], 0f..1f) { emit(hsv[0], it, hsv[2]) }
+            ColorWheel(hsv[0], hsv[1], hsv[2]) { h, sat -> emit(h, sat, hsv[2].coerceAtLeast(0.05f)) }
             SliderLine("Brightness", hsv[2], 0f..1f) { emit(hsv[0], hsv[1], it) }
         }
     }
 }
 
+/**
+ * The colour wheel (iOS: the system ColorPicker's wheel): hue round the rim, saturation out from the
+ * centre, drawn at the chosen brightness. Tap or drag to pick; Brightness is the slider under it.
+ */
 @Composable
-private fun HueBar(hue: Float, onHue: (Float) -> Unit) {
-    val rainbow = remember { (0..6).map { Color.hsv(it * 60f % 360f, 1f, 1f) } }
-    Column(Modifier.padding(vertical = 8.dp)) {
-        Text("Hue", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-        Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(14.dp).clip(CircleShape).background(Brush.horizontalGradient(rainbow)))
-        Slider(value = hue, onValueChange = onHue, valueRange = 0f..359f)
+private fun ColorWheel(hue: Float, saturation: Float, value: Float, onPick: (hue: Float, saturation: Float) -> Unit) {
+    val rainbow = remember { (0..6).map { Color.hsv((360f - it * 60f) % 360f, 1f, 1f) } }
+    val pick by androidx.compose.runtime.rememberUpdatedState(onPick)
+    fun Offset.pickIn(size: androidx.compose.ui.unit.IntSize) {
+        val r = size.width / 2f
+        val dx = x - r
+        val dy = y - r
+        val angle = Math.toDegrees(kotlin.math.atan2(-dy.toDouble(), dx.toDouble())).toFloat().let { if (it < 0) it + 360f else it }
+        pick(angle % 360f, (kotlin.math.hypot(dx, dy) / r).coerceIn(0f, 1f))
+    }
+    Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
+        Canvas(
+            Modifier.size(220.dp)
+                .semantics { contentDescription = "Colour wheel" }
+                .pointerInput(Unit) { detectTapGestures { it.pickIn(size) } }
+                .pointerInput(Unit) { detectDragGestures { change, _ -> change.consume(); change.position.pickIn(size) } },
+        ) {
+            val r = size.minDimension / 2f
+            drawCircle(Brush.sweepGradient(rainbow, center), r)
+            drawCircle(Brush.radialGradient(listOf(Color.White, Color.White.copy(alpha = 0f)), center, r), r)
+            if (value < 1f) drawCircle(Color.Black.copy(alpha = 1f - value), r)
+            val rad = Math.toRadians(hue.toDouble())
+            val knob = Offset(center.x + (kotlin.math.cos(rad) * saturation * r).toFloat(), center.y - (kotlin.math.sin(rad) * saturation * r).toFloat())
+            drawCircle(Color.hsv(hue, saturation, value), 11.dp.toPx(), knob)
+            drawCircle(Color.White, 11.dp.toPx(), knob, style = Stroke(3.dp.toPx()))
+        }
     }
 }
 
