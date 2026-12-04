@@ -20,6 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -92,6 +93,12 @@ fun EclipseMark(
             )
         }
         drawCircle(disc, radius = 38f * unit)
+        // iOS's violet shadow under the ring (radius 6), as two soft wider strokes.
+        for ((w, a) in listOf(9f to 0.18f, 5.5f to 0.35f)) drawArc(
+            Brand.violet.copy(alpha = a), startAngle = -90f, sweepAngle = 360f * ring, useCenter = false,
+            topLeft = Offset(c.x - 39f * unit, c.y - 39f * unit), size = Size(78f * unit, 78f * unit),
+            style = Stroke(width = w * unit, cap = StrokeCap.Round),
+        )
         drawArc(
             Color.White.copy(alpha = 0.92f), startAngle = -90f, sweepAngle = 360f * ring, useCenter = false,
             topLeft = Offset(c.x - 39f * unit, c.y - 39f * unit), size = Size(78f * unit, 78f * unit),
@@ -144,6 +151,17 @@ fun VeloraLaunchSplash(reduceMotion: Boolean) {
     val leave = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         splashPlayed = true
+        // The app composes underneath in the same first frames and holds the main thread for up
+        // to a second. Hold the starting frame (the launch colour, as iOS's launch screen) until
+        // three frames in a row arrive on time, so the animation plays whole instead of in jumps.
+        var last = withFrameNanos { it }
+        val giveUp = last + 3_000_000_000L
+        var onTime = 0
+        while (onTime < 3 && last < giveUp) {
+            val now = withFrameNanos { it }
+            onTime = if (now - last < 34_000_000L) onTime + 1 else 0
+            last = now
+        }
         if (reduceMotion) {
             glow.snapTo(1f); ring.snapTo(1f); sweep.snapTo(1f); word.snapTo(1f); tag.snapTo(1f)
             delay(500)

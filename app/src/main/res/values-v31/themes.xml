@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Android 12+: the system splash shows VELORA's eclipse mark on the launch colour;
-         the app's own animated splash (VeloraLaunchSplash) carries on from the same frame. -->
+    <!-- Android 12+: the system splash is the plain launch colour, as iOS's launch screen;
+         the app's own animated splash (VeloraLaunchSplash) draws the mark on it. -->
     <style name="Theme.BitChord" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="android:windowBackground">@color/velora_launch</item>
         <item name="android:windowSplashScreenBackground">@color/velora_launch</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_velora_mark</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/velora_splash_blank</item>
     </style>
 </resources>
