@@ -1194,6 +1194,56 @@ private fun DrawScope.homeSketch(st: HomeStyle, k: Sketch) {
             dot(a, 0.08f, 1.26f, 0.03f); lines(s, 0.16f, 1.24f, 1, 0.4f)
             repeat(3) { box(t, 0.16f + it * 0.27f, 1.34f, 0.24f, 0.24f, 0.03f) }
         }
+        HomeStyle.MIXTAPE -> {
+            // Cassettes: a grey shell, the label with its white strip, two reels in a dark window.
+            fun tape(x: Float, y: Float, w: Float, fill: Color) {
+                val h = w * 0.64f
+                box(Color(0xFF333333), x, y, w, h, 0.03f)
+                box(fill, x + w * 0.06f, y + h * 0.07f, w * 0.88f, h * 0.56f, 0.01f)
+                box(Color(0xFFF2F2F2), x + w * 0.06f, y + h * 0.07f, w * 0.88f, h * 0.14f, 0f)
+                box(Color.Black.copy(alpha = 0.7f), x + w * 0.27f, y + h * 0.68f, w * 0.46f, h * 0.2f, h * 0.1f)
+                dot(Color.White, x + w * 0.4f, y + h * 0.78f, w * 0.045f); dot(Color.White, x + w * 0.6f, y + h * 0.78f, w * 0.045f)
+            }
+            lines(s, 0.08f, 0.1f, 1, 0.4f)
+            tape(0.06f, 0.2f, 0.88f, a.copy(alpha = 0.85f))
+            tape(0.06f, 0.86f, 0.42f, t); tape(0.52f, 0.86f, 0.42f, t)
+            tape(0.06f, 1.2f, 0.42f, t); tape(0.52f, 1.2f, 0.42f, t)
+        }
+        HomeStyle.FILM_STRIP -> {
+            // Frames on black film, sprocket holes along both edges.
+            fun strip(y: Float, h: Float, frames: Int, first: Color) {
+                box(Color(0xFF111111), 0f, y, 1f, h + 0.12f, 0f)
+                repeat(16) { i -> box(Color(0xFFDDDDDD), 0.02f + i * 0.0625f, y + 0.02f, 0.025f, 0.025f, 0.004f); box(Color(0xFFDDDDDD), 0.02f + i * 0.0625f, y + h + 0.075f, 0.025f, 0.025f, 0.004f) }
+                val fw = 1f / frames
+                repeat(frames) { i -> box(if (i == 0) first else t, i * fw + 0.015f, y + 0.06f, fw - 0.03f, h, 0.005f) }
+            }
+            lines(s, 0.08f, 0.1f, 1, 0.4f)
+            strip(0.18f, 0.52f, 1, a.copy(alpha = 0.85f))
+            lines(s, 0.08f, 0.9f, 1, 0.5f)
+            strip(1.02f, 0.28f, 3, t)
+        }
+        HomeStyle.BOOKSHELF -> {
+            // One cover facing out, spines beside it, on wooden boards.
+            val wood = Color(0xFF66452B)
+            lines(s, 0.08f, 0.1f, 1, 0.4f)
+            box(a.copy(alpha = 0.85f), 0.06f, 0.22f, 0.4f, 0.52f, 0.01f)
+            repeat(5) { i -> box(t.copy(alpha = 0.9f), 0.5f + i * 0.09f, 0.3f + (i % 3) * 0.04f, 0.075f, 0.44f - (i % 3) * 0.04f, 0.005f) }
+            box(wood, 0f, 0.74f, 1f, 0.03f, 0f)
+            repeat(10) { i -> box(t.copy(alpha = 0.9f), 0.04f + i * 0.095f, 1.02f + (i % 3) * 0.04f, 0.08f, 0.36f - (i % 3) * 0.04f, 0.005f) }
+            box(wood, 0f, 1.38f, 1f, 0.03f, 0f)
+        }
+        HomeStyle.TICKET_STUBS -> {
+            // Tickets: cover, two lines, the dashed tear and the stub.
+            lines(s, 0.08f, 0.1f, 1, 0.4f)
+            repeat(4) { i ->
+                val y = 0.2f + i * 0.33f
+                box(a.copy(alpha = 0.18f), 0.06f, y, 0.88f, 0.28f, 0.04f)
+                box(if (i == 0) a.copy(alpha = 0.85f) else t, 0.1f, y + 0.04f, 0.2f, 0.2f, 0.02f)
+                box(a, 0.34f, y + 0.06f, 0.18f, 0.02f, 0.01f); box(s, 0.34f, y + 0.11f, 0.3f, 0.03f, 0.01f)
+                repeat(5) { d -> box(s, 0.71f, y + 0.03f + d * 0.05f, 0.006f, 0.025f, 0f) }
+                box(a, 0.77f, y + 0.12f, 0.12f, 0.04f, 0.01f)
+            }
+        }
     }
 }
 

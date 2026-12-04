@@ -28,7 +28,7 @@ class VeloraAppearanceTest {
 
     @Test
     fun catalogueSizesMatchIos() {
-        assertEquals(16, HomeStyle.entries.size)
+        assertEquals(20, HomeStyle.entries.size)
         assertEquals(13, PlayerStyle.entries.size)
         assertEquals(6, LibraryAppearance.entries.size)
         assertEquals(9, ProgressStyle.entries.size)

@@ -58,7 +58,11 @@ enum class HomeStyle(val raw: String, val title: String, val summary: String) {
     CARD_DECK("cardDeck", "Card Deck", "Each shelf a deck of cards: the top card large, the rest stacked behind as you swipe."),
     POLAROID_WALL("polaroidWall", "Polaroid Wall", "Instant photos pinned at a slight tilt, captioned by hand in the white strip."),
     RADIO_DIAL("radioDial", "Radio Dial", "A tuning scale with the cover under the needle large, then numbered presets."),
-    TIMELINE("timeline", "Timeline", "Your listening along a line: each shelf a stop on a thin rail, read top to bottom.");
+    TIMELINE("timeline", "Timeline", "Your listening along a line: each shelf a stop on a thin rail, read top to bottom."),
+    MIXTAPE("mixtape", "Mixtape", "Every release a cassette: the cover on the label, reels in the window, Side A and B."),
+    FILM_STRIP("filmStrip", "Film Strip", "Covers as frames on a strip of film, sprocket holes and frame numbers along the edge."),
+    BOOKSHELF("bookshelf", "Bookshelf", "Spines standing on a shelf, one cover facing out; pull any title from the row."),
+    TICKET_STUBS("ticketStubs", "Ticket Stubs", "Each release on a ticket: the cover, Admit One and a numbered stub to tear.");
 
     companion object {
         val default = SIGNATURE

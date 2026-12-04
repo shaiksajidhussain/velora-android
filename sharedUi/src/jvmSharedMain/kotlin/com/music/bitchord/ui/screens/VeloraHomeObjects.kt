@@ -40,6 +40,14 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.foundation.shape.GenericShape
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
@@ -78,6 +86,10 @@ import kotlin.math.abs
 // - Polaroid Wall: instant photos at a slight tilt, captioned by hand.
 // - Radio Dial: a tuning scale with the cover under the needle large, then numbered presets.
 // - Timeline: every shelf a stop on a thin rail running down the page.
+// - Mixtape: every release a cassette, the cover on its label and two reels in the window.
+// - Film Strip: covers as frames on a strip of film, sprocket holes and frame numbers on the edge.
+// - Bookshelf: spines standing on a shelf, every fourth title facing out.
+// - Ticket Stubs: each release on a ticket with Admit One and a numbered stub.
 
 private val Gutter = 20.dp
 private val RailInset = 26.dp
@@ -86,7 +98,8 @@ private val RailX = 6.dp
 internal val HomeStyle.isObject: Boolean
     get() = when (this) {
         HomeStyle.GALLERY_WALL, HomeStyle.RECORD_CRATE, HomeStyle.CARD_DECK,
-        HomeStyle.POLAROID_WALL, HomeStyle.RADIO_DIAL, HomeStyle.TIMELINE -> true
+        HomeStyle.POLAROID_WALL, HomeStyle.RADIO_DIAL, HomeStyle.TIMELINE,
+        HomeStyle.MIXTAPE, HomeStyle.FILM_STRIP, HomeStyle.BOOKSHELF, HomeStyle.TICKET_STUBS -> true
         else -> false
     }
 
@@ -99,6 +112,10 @@ internal fun HomeStyle.objectTopPickForm(count: Int): TopPickForm {
         HomeStyle.CARD_DECK -> TopPickForm({ w -> (w - Gutter * 2) * 0.84f }, 1f / 0.6f, RoundedCornerShape(22.dp), header = header)
         HomeStyle.POLAROID_WALL -> TopPickForm({ 132.dp }, 1f, RoundedCornerShape(2.dp), spacing = 16.dp, captionBelow = true, header = header)
         HomeStyle.RADIO_DIAL -> TopPickForm({ 108.dp }, 1f, RoundedCornerShape(14.dp), spacing = 12.dp, captionBelow = true, header = header)
+        HomeStyle.MIXTAPE -> TopPickForm({ 176.dp }, 1f / 0.64f, RoundedCornerShape(9.dp), spacing = 16.dp, header = header)
+        HomeStyle.FILM_STRIP -> TopPickForm({ 140.dp }, 140f / 132f, RoundedCornerShape(2.dp), spacing = 8.dp, captionBelow = true, header = header)
+        HomeStyle.BOOKSHELF -> TopPickForm({ 128.dp }, 128f / 172f, RoundedCornerShape(3.dp), spacing = 10.dp, captionBelow = true, header = header)
+        HomeStyle.TICKET_STUBS -> TopPickForm({ 112.dp }, 1f, RoundedCornerShape(8.dp), spacing = 12.dp, captionBelow = true, header = header)
         else -> TopPickForm({ 124.dp }, 1f, RoundedCornerShape(12.dp), spacing = 12.dp, gutter = Gutter + RailInset, captionBelow = true, header = header)
     }
 }
@@ -294,6 +311,140 @@ private fun Modifier.rail(top: Dp = 0.dp): Modifier {
     }
 }
 
+/** Mixtape: a cassette, the cover as its label with the title on a white strip, reels in the window. */
+@Composable
+private fun Cassette(item: ShelfItem, w: Dp, modifier: Modifier = Modifier, px: Int = CARD_ART_PX) {
+    val h = w * 0.64f
+    val shell = RoundedCornerShape(w * 0.05f)
+    Box(
+        modifier.size(w, h).shadow(8.dp, shell).clip(shell)
+            .background(Brush.verticalGradient(listOf(Color(0xFF3D3D3D), Color(0xFF212121))))
+            .border(1.dp, Color.White.copy(alpha = 0.12f), shell),
+    ) {
+        Box(Modifier.offset(x = w * 0.06f, y = h * 0.07f).size(w * 0.88f, h * 0.56f).clip(RoundedCornerShape(4.dp))) {
+            Cover(item.thumbnailUrl, px, Modifier.fillMaxSize())
+            Box(Modifier.fillMaxWidth().height(h * 0.15f).background(Color(0xFFF5F5F5)).padding(horizontal = 8.dp), contentAlignment = Alignment.CenterStart) {
+                Text(item.title, fontSize = maxOf(10f, w.value * 0.06f).sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF1F1F1F), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        Row(
+            Modifier.offset(x = w * 0.27f, y = h * 0.68f).size(w * 0.46f, h * 0.2f).clip(CircleShape).background(Color.Black.copy(alpha = 0.65f)),
+            horizontalArrangement = Arrangement.spacedBy(w * 0.12f, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            repeat(2) {
+                Box(Modifier.size(w * 0.1f).clip(CircleShape).background(Color(0xFFEBEBEB)), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(w * 0.04f).clip(CircleShape).background(Color.Black))
+                }
+            }
+        }
+    }
+}
+
+private val FilmAmber = Color(0xFFF5AD40)
+private val FilmBand = 22.dp
+
+/** Film Strip: one frame of film, the cover inset, sprocket holes above and below, a frame number on the edge. */
+@Composable
+private fun FilmFrame(item: ShelfItem, w: Dp, h: Dp, number: Int, px: Int = CARD_ART_PX) {
+    @Composable
+    fun sprockets(numbered: Boolean) {
+        Box(Modifier.size(w, FilmBand)) {
+            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                repeat(maxOf(1, (w.value / 16).toInt())) {
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(7.dp, 9.dp).clip(RoundedCornerShape(1.5.dp)).background(Color(0xFFD9D9D9)))
+                    }
+                }
+            }
+            if (numbered) Text(
+                "$number ▸", fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 8.sp, color = FilmAmber,
+                modifier = Modifier.align(Alignment.CenterStart).padding(start = 6.dp).background(Color(0xFF0F0F0F)).padding(horizontal = 3.dp),
+            )
+        }
+    }
+    Column(Modifier.width(w).background(Color(0xFF0F0F0F)), horizontalAlignment = Alignment.CenterHorizontally) {
+        sprockets(true)
+        Cover(item.thumbnailUrl, px, Modifier.size(w - 10.dp, h).clip(RoundedCornerShape(2.dp)))
+        sprockets(false)
+    }
+}
+
+/** Text laid out turned a quarter to run up a spine. */
+private fun Modifier.upright(): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(Constraints(maxWidth = constraints.maxHeight, maxHeight = constraints.maxWidth))
+    layout(placeable.height, placeable.width) {
+        placeable.placeWithLayer(-(placeable.width - placeable.height) / 2, (placeable.width - placeable.height) / 2) { rotationZ = -90f }
+    }
+}
+
+/** Bookshelf: a spine, the cover cropped to it under a dark wash, the title running up it. */
+@Composable
+private fun Spine(item: ShelfItem, height: Dp, position: Int, modifier: Modifier = Modifier) {
+    val w = 46.dp + 6.dp * (position % 3)
+    val h = height - 10.dp * (position % 4)
+    Box(modifier.size(w, h).shadow(2.dp, RoundedCornerShape(3.dp)).clip(RoundedCornerShape(3.dp)), contentAlignment = Alignment.Center) {
+        Cover(item.thumbnailUrl, com.music.bitchord.data.model.ROW_ART_PX, Modifier.fillMaxSize())
+        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Color.Black.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.25f), Color.Black.copy(alpha = 0.6f)))))
+        Box(Modifier.align(Alignment.TopCenter).padding(top = 10.dp).fillMaxWidth().height(2.dp).background(Color.White.copy(alpha = 0.35f)))
+        Text(
+            item.title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.upright().widthIn(max = h - 24.dp),
+        )
+    }
+}
+
+/** Bookshelf: the board the books stand on. */
+@Composable
+private fun ShelfBoard(modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().height(10.dp).shadow(6.dp).background(Brush.verticalGradient(listOf(Color(0xFF734F33), Color(0xFF4D3321)))))
+}
+
+/** Ticket Stubs: the ticket's outline, notched at the perforation top and bottom. */
+private fun ticketShape(tear: Float) = GenericShape { size, _ ->
+    val x = size.width * tear
+    val r = 9f * (size.height / 112f)
+    val body = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(size.height * 0.125f))) }
+    val notches = Path().apply {
+        addOval(Rect(x - r, -r, x + r, r))
+        addOval(Rect(x - r, size.height - r, x + r, size.height + r))
+    }
+    addPath(Path.combine(PathOperation.Difference, body, notches))
+}
+
+/** Ticket Stubs: one ticket, the cover and the release on the left, the numbered stub on the right. */
+@Composable
+private fun Ticket(item: ShelfItem, w: Dp, number: Int, modifier: Modifier = Modifier) {
+    val accent = LocalVeloraTheme.current.accentColor
+    val ink = MaterialTheme.colorScheme.onBackground
+    val h = 112.dp
+    val tear = 0.74f
+    val shape = remember { ticketShape(tear) }
+    Row(
+        modifier.size(w, h).clip(shape).background(MaterialTheme.colorScheme.background.copy(alpha = 0.6f)).background(accent.copy(alpha = 0.14f))
+            .border(1.dp, accent.copy(alpha = 0.35f), shape),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(Modifier.width(w * tear).padding(start = 14.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Cover(item.thumbnailUrl, com.music.bitchord.data.model.ROW_ART_PX, Modifier.size(h - 28.dp).clip(RoundedCornerShape(8.dp)))
+            Spacer(Modifier.width(12.dp))
+            Column {
+                Eyebrow("Admit one", accent, 9.sp)
+                Text(item.title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 18.sp)
+                val sub = localizeCardSubtitle(item.subtitle)
+                if (sub.isNotBlank()) Text(sub, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        Canvas(Modifier.width(1.dp).height(h)) {
+            drawLine(ink.copy(alpha = 0.35f), Offset(0f, 12.dp.toPx()), Offset(0f, size.height - 12.dp.toPx()), 1.2.dp.toPx(),
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())))
+        }
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("No.", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("%03d".format(number), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Black, fontSize = 20.sp, color = accent)
+        }
+    }
+}
+
 // MARK: - Headings
 
 @Composable
@@ -329,6 +480,23 @@ internal fun ObjectHeader(style: HomeStyle, shelf: HomeShelf, index: Int, count:
             HomeStyle.POLAROID_WALL -> Column {
                 Text(title, fontFamily = Handwritten, fontWeight = FontWeight.Bold, fontSize = 24.sp, color = onBg, maxLines = 1)
                 subtitle?.let { Text(it, fontSize = 12.sp, color = secondary, maxLines = 1) }
+            }
+            HomeStyle.MIXTAPE, HomeStyle.BOOKSHELF, HomeStyle.TICKET_STUBS -> Column {
+                Eyebrow(
+                    when (style) {
+                        HomeStyle.MIXTAPE -> if (index % 2 == 0) "Side A" else "Side B"
+                        HomeStyle.BOOKSHELF -> "Shelf ${index + 1}"
+                        else -> "Set ${index + 1}"
+                    },
+                    accent,
+                )
+                if (style == HomeStyle.BOOKSHELF) Text(title, style = displayStyle(21.sp, FontWeight.SemiBold), color = onBg, maxLines = 2)
+                else Text(title, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = onBg, maxLines = 2)
+            }
+            HomeStyle.FILM_STRIP -> Row(verticalAlignment = Alignment.Bottom) {
+                Text("REEL %02d".format(index + 1), fontFamily = mono, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = FilmAmber, modifier = Modifier.padding(bottom = 3.dp))
+                Spacer(Modifier.width(10.dp))
+                Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = onBg, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             else -> Box { // Timeline: a stop on the rail.
                 Column(Modifier.padding(start = RailInset)) {
@@ -385,6 +553,30 @@ private fun ObjectRun(style: HomeStyle, items: List<ShelfItem>, width: Dp, open:
                 Caption(item, 108.dp)
             }
         }
+        HomeStyle.MIXTAPE -> Run(items, 16.dp) { _, item ->
+            Column(Modifier.width(176.dp).card(item, open, hold)) {
+                Cassette(item, 176.dp)
+                Text(localizeCardSubtitle(item.subtitle), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+            }
+        }
+        HomeStyle.FILM_STRIP -> Run(items, 0.dp) { position, item ->
+            Column(Modifier.card(item, open, hold)) {
+                FilmFrame(item, 148.dp, 132.dp, position + 1)
+                Box(Modifier.padding(start = 6.dp)) { Caption(item, 140.dp) }
+            }
+        }
+        HomeStyle.BOOKSHELF -> Column {
+            Run(items, 3.dp, alignment = Alignment.Bottom) { position, item ->
+                if (position % 4 == 0) {
+                    Cover(item.thumbnailUrl, CARD_ART_PX, Modifier.padding(horizontal = 6.dp).size(128.dp, 172.dp).shadow(4.dp, RoundedCornerShape(3.dp)).clip(RoundedCornerShape(3.dp)).card(item, open, hold))
+                } else {
+                    Spine(item, 172.dp, position, Modifier.card(item, open, hold))
+                }
+            }
+            ShelfBoard()
+        }
+        HomeStyle.TICKET_STUBS -> Run(items, 14.dp) { position, item -> Ticket(item, 286.dp, position + 1, Modifier.card(item, open, hold)) }
         else -> Run(items, 12.dp, start = Gutter + RailInset) { _, item -> // Timeline
             Column(Modifier.card(item, open, hold)) {
                 Cover(item.thumbnailUrl, CARD_ART_PX, Modifier.size(124.dp).clip(RoundedCornerShape(12.dp)))
@@ -395,13 +587,13 @@ private fun ObjectRun(style: HomeStyle, items: List<ShelfItem>, width: Dp, open:
 }
 
 @Composable
-private fun Run(items: List<ShelfItem>, spacing: Dp, start: Dp = Gutter, card: @Composable (Int, ShelfItem) -> Unit) {
+private fun Run(items: List<ShelfItem>, spacing: Dp, start: Dp = Gutter, alignment: Alignment.Vertical = Alignment.Top, card: @Composable (Int, ShelfItem) -> Unit) {
     val state = rememberLazyListState()
     LazyRow(
         state = state,
         contentPadding = PaddingValues(start = start, end = Gutter),
         horizontalArrangement = Arrangement.spacedBy(spacing),
-        verticalAlignment = Alignment.Top,
+        verticalAlignment = alignment,
         flingBehavior = rememberSnapFlingBehavior(state),
     ) {
         itemsIndexed(items, key = { i, it -> (it.videoId ?: it.browseId ?: it.title) + i }) { position, item -> card(position, item) }
@@ -484,6 +676,73 @@ internal fun ObjectHero(style: HomeStyle, shelf: HomeShelf, width: Dp, open: (Sh
                 rest(if (items.size >= 3) 3 else 1)
             }
             HomeStyle.RADIO_DIAL -> RadioStage(shelf, width, open, hold)
+            HomeStyle.MIXTAPE -> {
+                // In the deck: one large cassette, then the rest of the tapes.
+                Column(Modifier.padding(horizontal = Gutter)) {
+                    Eyebrow("In the deck · Side A", accent)
+                    Text(title, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = onBg, maxLines = 2)
+                }
+                Spacer(Modifier.height(14.dp))
+                Column(Modifier.padding(horizontal = Gutter).card(first, open, hold)) {
+                    Cassette(first, inner, px = HEADER_ART_PX)
+                    val sub = localizeCardSubtitle(first.subtitle)
+                    if (sub.isNotBlank()) Text(sub, fontSize = 15.sp, color = secondary, maxLines = 1, modifier = Modifier.padding(top = 8.dp))
+                }
+                Spacer(Modifier.height(14.dp))
+                rest(1)
+            }
+            HomeStyle.FILM_STRIP -> {
+                // A feature frame across the page on its own strip, then the rest of the reel.
+                Row(Modifier.padding(horizontal = Gutter).padding(bottom = 14.dp), verticalAlignment = Alignment.Bottom) {
+                    Text("FEATURE", fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = FilmAmber, modifier = Modifier.padding(bottom = 4.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = onBg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Column(Modifier.card(first, open, hold)) {
+                    FilmFrame(first, width, width * 0.56f, 1, HEADER_ART_PX)
+                    Column(Modifier.padding(horizontal = Gutter, vertical = 10.dp)) {
+                        Text(first.title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = onBg, maxLines = 2)
+                        val sub = localizeCardSubtitle(first.subtitle)
+                        if (sub.isNotBlank()) Text(sub, fontSize = 15.sp, color = secondary, maxLines = 1)
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+                rest(1)
+            }
+            HomeStyle.BOOKSHELF -> {
+                // One cover facing out, large, with the next titles as spines beside it on the board.
+                Column(Modifier.padding(horizontal = Gutter)) {
+                    Eyebrow("Staff pick", accent)
+                    Text(title, style = displayStyle(28.sp, FontWeight.SemiBold), color = onBg, maxLines = 2)
+                }
+                Spacer(Modifier.height(14.dp))
+                val tall = inner * 0.62f
+                Row(Modifier.padding(horizontal = Gutter).fillMaxWidth().height(tall).clip(RoundedCornerShape(0.dp)), verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Cover(first.thumbnailUrl, HEADER_ART_PX, Modifier.padding(end = 8.dp).size(tall * 0.78f, tall).shadow(6.dp, RoundedCornerShape(3.dp)).clip(RoundedCornerShape(3.dp)).card(first, open, hold))
+                    items.drop(1).take(5).forEachIndexed { i, item -> Spine(item, tall * 0.9f, i + 1, Modifier.card(item, open, hold)) }
+                }
+                ShelfBoard()
+                Column(Modifier.padding(horizontal = Gutter, vertical = 14.dp)) {
+                    Text(first.title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = onBg, maxLines = 2)
+                    val sub = localizeCardSubtitle(first.subtitle)
+                    if (sub.isNotBlank()) Text(sub, fontSize = 15.sp, color = secondary, maxLines = 1)
+                }
+                rest(6)
+            }
+            HomeStyle.TICKET_STUBS -> {
+                // Tonight: the first three as full-width tickets, then the rest of the set.
+                Column(Modifier.padding(horizontal = Gutter)) {
+                    Eyebrow("Tonight", accent)
+                    Text(title, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = onBg, maxLines = 2)
+                }
+                Spacer(Modifier.height(12.dp))
+                Column(Modifier.padding(horizontal = Gutter), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items.take(3).forEachIndexed { i, item -> Ticket(item, inner, i + 1, Modifier.card(item, open, hold)) }
+                }
+                Spacer(Modifier.height(16.dp))
+                rest(3)
+            }
             else -> {
                 // Now: the rail starts here with a hollow stop, a wide card, then the rest of the shelf.
                 Box(Modifier.padding(horizontal = Gutter)) {
