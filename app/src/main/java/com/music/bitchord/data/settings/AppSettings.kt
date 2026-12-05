@@ -478,6 +478,13 @@ object AppSettings {
      */
     val onboardingComplete = MutableStateFlow(false)
 
+    /**
+     * Whether the first-run spotlight tour has run. Anyone already past the welcome pages when
+     * the tour arrived counts as having seen it: it is for new installs, not an interruption on
+     * update.
+     */
+    val tourComplete = MutableStateFlow(true)
+
     /** Requests a sustained high-refresh UI. Off keeps Android's automatic policy. */
     val highPerformanceMode = MutableStateFlow(false)
 
@@ -1110,6 +1117,8 @@ object AppSettings {
         showListenTogetherButton.value = prefs.getBoolean(KEY_LISTEN_TOGETHER_BUTTON, false)
         reduceAnimation.value = prefs.getBoolean(KEY_REDUCE_ANIMATION, false)
         onboardingComplete.value = prefs.getBoolean(KEY_ONBOARDING_COMPLETE, false)
+        tourComplete.value = prefs.getBoolean(KEY_TOUR_COMPLETE, onboardingComplete.value)
+        if (!prefs.contains(KEY_TOUR_COMPLETE)) prefs.edit().putBoolean(KEY_TOUR_COMPLETE, tourComplete.value).apply()
         highPerformanceMode.value = prefs.getBoolean(KEY_HIGH_PERFORMANCE_MODE, false)
         performanceRefreshRate.value = normalizePerformanceRefreshRate(
             prefs.getInt(KEY_PERFORMANCE_REFRESH_RATE, DEFAULT_PERFORMANCE_REFRESH_RATE),
@@ -1557,6 +1566,11 @@ object AppSettings {
         val editor = prefs.edit().putBoolean(KEY_REDUCE_ANIMATION, value)
         if (value) editor.putBoolean(KEY_HIGH_PERFORMANCE_MODE, false)
         editor.apply()
+    }
+
+    fun setTourComplete(value: Boolean) {
+        tourComplete.value = value
+        prefs.edit().putBoolean(KEY_TOUR_COMPLETE, value).apply()
     }
 
     fun setOnboardingComplete() {
@@ -2451,6 +2465,7 @@ object AppSettings {
     private const val KEY_CACHE_LIMIT = "audio_cache_limit_bytes"
     private const val KEY_REDUCE_ANIMATION = "reduce_animation"
     private const val KEY_ONBOARDING_COMPLETE = "onboarding_complete"
+    private const val KEY_TOUR_COMPLETE = "first_run_tour_complete"
     private const val KEY_HIGH_PERFORMANCE_MODE = "high_performance_mode"
     private const val KEY_PERFORMANCE_REFRESH_RATE = "performance_refresh_rate"
     private const val KEY_STOP_ON_TASK_REMOVED = "stop_on_task_removed"

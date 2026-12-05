@@ -315,6 +315,9 @@ import com.music.bitchord.ui.components.TranslationLanguageDialog
 import com.music.bitchord.ui.components.LyricsSourcesDialog
 import com.music.bitchord.ui.components.ServerEditorHost
 import com.music.bitchord.ui.components.UpdateAvailableDialog
+import com.music.bitchord.ui.tour.FirstRunTour
+import com.music.bitchord.ui.tour.TourTargets
+import com.music.bitchord.ui.tour.tourTarget
 import com.music.bitchord.ui.components.WebDavConflictAlert
 import com.music.bitchord.ui.components.FieldConfig
 import com.music.bitchord.ui.icons.BitChordIcons
@@ -4396,7 +4399,7 @@ private fun BitChordApp(
                                 )
                             }
                             if (route == null && detail == null && selectedTab == TAB_HOME) {
-                                IconButton(onClick = { showAppearance = true }) {
+                                IconButton(onClick = { showAppearance = true }, modifier = Modifier.tourTarget(TourTargets.APPEARANCE)) {
                                     Icon(
                                         Icons.Rounded.Palette,
                                         contentDescription = "Appearance",
@@ -4413,6 +4416,7 @@ private fun BitChordApp(
                                     } else navigator.push(AppRoute.Settings)
                                 },
                                 onSwipeProfile = { forward -> viewModel.stepProfile(forward) },
+                                modifier = Modifier.tourTarget(TourTargets.ACCOUNT),
                             )
                         }
                     },
@@ -4546,7 +4550,7 @@ private fun BitChordApp(
                             onBlockedControl = showHostOnlyNotice,
                             dock = activeDock,
                             pull = playerSheetMotion.takeIf { !reducePlayerMotion },
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().tourTarget(TourTargets.MINI_PLAYER),
                             autoMixArtwork = miniArtwork,
                         )
                         Spacer(Modifier.height(8.dp))
@@ -4557,6 +4561,7 @@ private fun BitChordApp(
                         hazeState = hazeState,
                         onTabSelected = onTabSelected,
                         onActiveTabTap = onActiveTabTap,
+                        modifier = Modifier.tourTarget(TourTargets.TABS),
                     )
                 }
             }
@@ -5866,6 +5871,9 @@ private fun BitChordApp(
         }
 
         // ---- Update available (once per launch; held until the welcome is done) ----
+        // ---- First-run tour (once, after the welcome; see FirstRunTour) ----
+        FirstRunTour(ready = onboardingComplete && !onboardingShown.currentState)
+
         if (showUpdateDialog && onboardingComplete) {
             updateNotice?.let { update ->
                 UpdateNoticeSheet(update, hazeState, scope, onClose = { showUpdateDialog = false })
