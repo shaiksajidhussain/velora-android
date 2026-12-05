@@ -83,6 +83,9 @@ import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import com.music.bitchord.ui.tour.AppearanceTargets
+import com.music.bitchord.ui.tour.AppearanceTour
+import com.music.bitchord.ui.tour.tourTarget
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -1928,6 +1931,9 @@ fun AppearanceSheet(onDismiss: () -> Unit, onOpen: (VeloraPage) -> Unit) {
         sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
         modifier = Modifier.statusBarsPadding().padding(top = 12.dp).semantics { contentDescription = "Appearance" },
     ) {
+      val scroll = rememberScrollState()
+      Box {
+      Column {
         Box(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 14.dp, bottom = 6.dp)) {
             Text("Appearance", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = ink, modifier = Modifier.align(Alignment.Center))
             androidx.compose.material3.TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.CenterEnd)) {
@@ -1935,54 +1941,54 @@ fun AppearanceSheet(onDismiss: () -> Unit, onOpen: (VeloraPage) -> Unit) {
             }
         }
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 6.dp, bottom = 28.dp),
+            Modifier.fillMaxWidth().tourTarget(AppearanceTargets.VIEWPORT).verticalScroll(scroll).padding(top = 6.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             SheetSection("Experience Packs") {
                 val packState = androidx.compose.foundation.lazy.rememberLazyListState(
                     initialFirstVisibleItemIndex = (ExperiencePack.entries.indexOf(pack) - 1).coerceAtLeast(0),
                 )
-                LazyRow(state = packState, contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                LazyRow(state = packState, modifier = Modifier.tourTarget(AppearanceTargets.PACKS), contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     item { MiniRandomCard() }
                     items(ExperiencePack.entries) { p -> MiniPackCard(p, selected = p == pack) { VeloraAppearance.apply(p) } }
                 }
             }
             Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SheetTile("Theme", themeId.title, Modifier.weight(1f), { go(VeloraPage.THEMES) }) {
+                    SheetTile("Theme", themeId.title, Modifier.weight(1f).tourTarget(AppearanceTargets.THEME), { go(VeloraPage.THEMES) }) {
                         Canvas(Modifier.fillMaxSize()) { themeSketch(theme.canvasColor, theme.elevatedColor, theme.accentColor, ink) }
                     }
-                    SheetTile("Background", background.title, Modifier.weight(1f), { go(VeloraPage.BACKGROUNDS) }) {
+                    SheetTile("Background", background.title, Modifier.weight(1f).tourTarget(AppearanceTargets.BACKGROUND), { go(VeloraPage.BACKGROUNDS) }) {
                         BackgroundPreview(BackgroundSpec(background, tuning, theme.accentColor, theme.canvasColor, background.forcesDark || dark), Modifier.fillMaxSize())
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SheetTile("Home", home.title, Modifier.weight(1f), { go(VeloraPage.HOME) }) {
+                    SheetTile("Home", home.title, Modifier.weight(1f).tourTarget(AppearanceTargets.HOME), { go(VeloraPage.HOME) }) {
                         Canvas(Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true).aspectRatio(0.62f).background(sketch.canvas)) { homeSketch(home, sketch) }
                     }
-                    SheetTile("Now Playing", player.title, Modifier.weight(1f), { go(VeloraPage.PLAYER) }) {
+                    SheetTile("Now Playing", player.title, Modifier.weight(1f).tourTarget(AppearanceTargets.PLAYER), { go(VeloraPage.PLAYER) }) {
                         Canvas(Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true).aspectRatio(0.62f).background(sketch.canvas)) { playerSketch(player, sketch) }
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SheetTile("Library", library.title, Modifier.weight(1f), { go(VeloraPage.LIBRARY) }) {
+                    SheetTile("Library", library.title, Modifier.weight(1f).tourTarget(AppearanceTargets.LIBRARY), { go(VeloraPage.LIBRARY) }) {
                         Canvas(Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true).aspectRatio(0.62f).background(sketch.canvas)) { librarySketch(library, sketch) }
                     }
-                    SheetTile("Fonts", fontsSummary(fonts), Modifier.weight(1f), { go(VeloraPage.FONTS) }) {
+                    SheetTile("Fonts", fontsSummary(fonts), Modifier.weight(1f).tourTarget(AppearanceTargets.FONTS), { go(VeloraPage.FONTS) }) {
                         FontTilePreview(fonts, theme.accentColor, theme.canvasColor)
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SheetTile("Lyrics Style", lyrics.layout.title, Modifier.weight(1f), { go(VeloraPage.LYRICS) }) {
+                    SheetTile("Lyrics Style", lyrics.layout.title, Modifier.weight(1f).tourTarget(AppearanceTargets.LYRICS), { go(VeloraPage.LYRICS) }) {
                         LyricsStylePreview(lyrics, theme.accentColor, compact = true)
                     }
                     val lock by VeloraAppearance.lockScreen.collectAsStateWithLifecycle()
-                    SheetTile("Lock Screen", lock.style.title, Modifier.weight(1f), { go(VeloraPage.LOCK_SCREEN) }) {
+                    SheetTile("Lock Screen", lock.style.title, Modifier.weight(1f).tourTarget(AppearanceTargets.LOCK), { go(VeloraPage.LOCK_SCREEN) }) {
                         LockScreenPreview(lock.style, compact = true)
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SheetTile("Visual Studio", "Tune everything", Modifier.weight(1f), { go(VeloraPage.HUB) }) {
+                    SheetTile("Visual Studio", "Tune everything", Modifier.weight(1f).tourTarget(AppearanceTargets.STUDIO), { go(VeloraPage.HUB) }) {
                         Box(
                             Modifier.fillMaxSize().background(Brush.linearGradient(listOf(theme.accentColor.copy(alpha = 0.55f), theme.canvasColor))),
                             contentAlignment = Alignment.Center,
@@ -1992,6 +1998,10 @@ fun AppearanceSheet(onDismiss: () -> Unit, onOpen: (VeloraPage) -> Unit) {
                 }
             }
         }
+      }
+      // The first-run tour, when it opened this sheet, carries on over it.
+      AppearanceTour(scroll, onClose = onDismiss)
+      }
     }
 }
 

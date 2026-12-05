@@ -3842,19 +3842,10 @@ private fun BitChordApp(
                                 // suggestions and filters, and a gap reads as a break.
                                 topPadding = topBarHeight() + 4.dp,
                                 showField = false,
-                                // The settings page's own two-state selector, so the
-                                // app has one look for "pick one of these".
-                                sourceSwitcher = {
-                                    SegmentedControl(
-                                        options = listOf(
-                                            stringResource(R.string.search_source_youtube),
-                                            stringResource(R.string.library),
-                                            stringResource(R.string.search_source_addons),
-                                        ),
-                                        selectedIndex = searchSource.ordinal,
-                                        onSelect = { index -> onSearchSourceChange(SearchSource.entries[index]) },
-                                    )
-                                },
+                                // VELORA: no source tabs; one search looks everywhere, with the
+                                // device's and the addons' matches in sections of their own.
+                                deviceMatches = (libraryResults as? UiState.Success)?.data.orEmpty(),
+                                addonMatches = (addonResults as? UiState.Success)?.data.orEmpty(),
                                 searchingLibrary = searchSource == SearchSource.LIBRARY,
                                 libraryResults = libraryResults,
                                 searchingAddons = searchSource == SearchSource.ADDONS,
@@ -3877,7 +3868,7 @@ private fun BitChordApp(
                                     playFrom(
                                         songs,
                                         index,
-                                        if (searchSource == SearchSource.ADDONS) {
+                                        if (SourceRegistry.parseTrackKey(songs.getOrNull(index)?.videoId ?: "") != null) {
                                             QueueSource(
                                                 context.getString(R.string.search_source_addons),
                                                 PlaybackSourceType.BROWSE,
@@ -5872,7 +5863,7 @@ private fun BitChordApp(
 
         // ---- Update available (once per launch; held until the welcome is done) ----
         // ---- First-run tour (once, after the welcome; see FirstRunTour) ----
-        FirstRunTour(ready = onboardingComplete && !onboardingShown.currentState)
+        FirstRunTour(ready = onboardingComplete && !onboardingShown.currentState, onOpenAppearance = { showAppearance = true })
 
         if (showUpdateDialog && onboardingComplete) {
             updateNotice?.let { update ->

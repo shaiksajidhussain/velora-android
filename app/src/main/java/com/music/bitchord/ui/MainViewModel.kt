@@ -2318,6 +2318,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         runSearch(refresh = true)
+        // One search looks everywhere: the device's own songs and the enabled addons answer the
+        // same query beside the catalogue, each in a section of its own (see SearchScreen).
+        if (_searchSource.value == SearchSource.YOUTUBE) {
+            if (LocalMediaRepository.hasStoragePermission(getApplication())) loadLibrarySongs()
+            if (SourceRegistry.active().any { it is AddonSource }) runAddonSearch(q, record = false)
+            else _addonResults.value = null
+        }
     }
 
     /**
@@ -2325,8 +2332,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * only costs its own rows; the list is the rest of them, round-robin so
      * no single catalogue buries the others.
      */
-    private fun runAddonSearch(q: String) {
-        SearchHistory.recordAddonQuery(q)
+    private fun runAddonSearch(q: String, record: Boolean = true) {
+        if (record) SearchHistory.recordAddonQuery(q)
         addonSearchJob?.cancel()
         _searchScrollReset.value += 1
         // Every enabled addon, including ones the connection's quality setting

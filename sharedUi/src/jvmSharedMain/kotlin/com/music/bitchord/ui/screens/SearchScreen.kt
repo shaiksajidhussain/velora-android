@@ -169,6 +169,12 @@ fun SearchScreen(
      * about the results, and the switcher would just push them down.
      */
     sourceSwitcher: (@Composable () -> Unit)? = null,
+    /**
+     * Songs on the device and from the enabled addons that match the submitted query, shown as
+     * sections of their own beside the catalogue's results: one search looks everywhere.
+     */
+    deviceMatches: List<Song> = emptyList(),
+    addonMatches: List<Song> = emptyList(),
 ) {
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
@@ -346,6 +352,10 @@ fun SearchScreen(
                             }
                         }
                     }
+                    if (filter == SearchFilter.ALL) {
+                        matchSection("On this device", "device", deviceMatches, currentSong, isPlaying,
+                            onLibrarySongClick, onSongLongPress, onSongSwipe, { _ -> false }, onBlockedSongClick, addons = false)
+                    }
                     searchSections(results.data, filter).forEach { section ->
                         section.title?.let { title ->
                             item(key = "search-section:$title") {
@@ -400,6 +410,10 @@ fun SearchScreen(
                             }
                         }
                     }
+                    if (filter == SearchFilter.ALL) {
+                        matchSection("From your addons", "addons", addonMatches, currentSong, isPlaying,
+                            onLibrarySongClick, onSongLongPress, onSongSwipe, isBlocked, onBlockedSongClick, addons = true)
+                    }
                     if (loadingMore) {
                         songListSkeleton(
                             count = 3,
@@ -414,6 +428,64 @@ fun SearchScreen(
 }
 
 private data class SearchSection(val title: String?, val rows: List<SearchResult>)
+
+/** How many device or addon matches the combined page shows under its own heading. */
+private const val MATCH_SECTION_LIMIT = 5
+
+/** A titled run of device or addon matches on the combined page; nothing when there are none. */
+private fun LazyListScope.matchSection(
+    title: String,
+    keyPrefix: String,
+    songs: List<Song>,
+    currentSong: Song?,
+    isPlaying: Boolean,
+    onSongClick: (List<Song>, Int) -> Unit,
+    onSongLongPress: (Song) -> Unit,
+    onSongSwipe: (Song) -> Unit,
+    isBlocked: (Song) -> Boolean,
+    onBlockedSongClick: (Song) -> Unit,
+    addons: Boolean,
+) {
+    if (songs.isEmpty()) return
+    val tracks = songs.take(MATCH_SECTION_LIMIT)
+    val isCurrentRow = playingRowMatcher(tracks, currentSong)
+    item(key = "search-section:$keyPrefix") {
+        Text(
+            text = title,
+            modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 16.dp, bottom = 6.dp),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+    }
+    itemsIndexed(tracks, key = { index, song -> "${keyPrefix}_${song.videoId}_$index" }) { index, song ->
+        val blocked = isBlocked(song)
+        SongRow(
+            song = song,
+            modifier = if (blocked) Modifier.alpha(BLOCKED_ROW_ALPHA) else Modifier,
+            onClick = {
+                if (blocked) {
+                    onBlockedSongClick(song)
+                } else {
+                    val playable = songs.filterNot(isBlocked)
+                    onSongClick(playable, playable.indexOfFirst { it === song })
+                }
+            },
+            onLongPress = { onSongLongPress(song) },
+            onSwipeToQueue = { if (blocked) onBlockedSongClick(song) else onSongSwipe(song) },
+            isCurrent = isCurrentRow(song),
+            isPlaying = isPlaying && isCurrentRow(song),
+            searchPlayingStyle = true,
+            showSourceQuality = addons,
+        )
+        if (index < tracks.lastIndex) {
+            HorizontalDivider(
+                modifier = Modifier.padding(start = ROW_DIVIDER_INSET),
+                thickness = 0.5.dp,
+                color = MaterialTheme.colorScheme.outline,
+            )
+        }
+    }
+}
 
 /** The unfiltered page is useful only when its mixed result types are readable at a glance. */
 private fun searchSections(rows: List<SearchResult>, filter: SearchFilter): List<SearchSection> {
