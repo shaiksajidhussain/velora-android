@@ -30,6 +30,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 /** The VELORA theme in use, resolved once at the window root. */
 val LocalVeloraTheme = compositionLocalOf { AppearanceTheme.resolve(ThemeId.SYSTEM, systemIsDark = true) }
 
+/** Opens Lyrics Style over the player (the lyrics panel's "Aa" disc); null where the app offers none. */
+val LocalOpenLyricsStyle = staticCompositionLocalOf<(() -> Unit)?> { null }
+
 /** Whether a global background is showing behind the pages (they draw no canvas of their own then). */
 val LocalGlobalBackground = staticCompositionLocalOf { false }
 

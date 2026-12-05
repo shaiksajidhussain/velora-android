@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.velora.songTitle
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -65,6 +66,8 @@ fun ExplicitSongTitle(
     badgeColor: Color = color,
     fadeOverflow: Boolean = false,
 ) {
+    // Font Studio's song-title face, when the person has set one.
+    val style = style.songTitle()
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         if (song.isExplicit == true) {
             ExplicitBadge(badgeColor)

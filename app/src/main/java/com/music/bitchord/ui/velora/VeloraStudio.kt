@@ -69,6 +69,15 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.TextFields
+import androidx.compose.material.icons.rounded.Lyrics
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.asImageBitmap
+import com.music.bitchord.ui.velora.LockScreenStyle
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.foundation.rememberScrollState
@@ -109,6 +118,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -134,6 +145,9 @@ enum class VeloraPage(val title: String) {
     LIBRARY("Library Layout"),
     PROGRESS("Progress Bar Studio"),
     CONTROLS("Player Controls"),
+    FONTS("Font Studio"),
+    LYRICS("Lyrics Style Studio"),
+    LOCK_SCREEN("Lock Screen Studio"),
     STUDIO("Custom Theme Studio"),
     THEME_EDITOR("Edit Theme"),
     ICONS("App Icon"),
@@ -164,6 +178,9 @@ fun VeloraStudioPage(page: VeloraPage, contentPadding: PaddingValues, onBack: ()
                 VeloraPage.LIBRARY -> LibraryGallery()
                 VeloraPage.PROGRESS -> ProgressStudio()
                 VeloraPage.CONTROLS -> ControlStudio()
+                VeloraPage.FONTS -> FontStudio()
+                VeloraPage.LYRICS -> LyricsStudio()
+                VeloraPage.LOCK_SCREEN -> LockScreenStudio()
                 VeloraPage.STUDIO -> ThemeStudio()
                 VeloraPage.THEME_EDITOR -> ThemeEditor(onBack)
                 VeloraPage.ICONS -> IconPicker()
@@ -209,6 +226,8 @@ private fun Hub() {
     val controls by VeloraAppearance.controlStyle.collectAsStateWithLifecycle()
     val glass by VeloraAppearance.glass.collectAsStateWithLifecycle()
     val motion by VeloraAppearance.motion.collectAsStateWithLifecycle()
+    val fonts by VeloraAppearance.fonts.collectAsStateWithLifecycle()
+    val lyrics by VeloraAppearance.lyrics.collectAsStateWithLifecycle()
     var confirmReset by remember { mutableStateOf(false) }
 
     BrandHeader()
@@ -231,6 +250,15 @@ private fun Hub() {
         SettingsRow(Icons.Rounded.LinearScale, "Progress Bar", value = progress.style.title, onClick = { open(VeloraPage.PROGRESS) })
         RowDivider()
         SettingsRow(Icons.Rounded.Tune, "Player Controls", value = controls.title, onClick = { open(VeloraPage.CONTROLS) })
+    }
+    SettingsGroup(header = "Type and lyrics") {
+        SettingsRow(Icons.Rounded.TextFields, "Font Studio", value = fonts.ui.title, onClick = { open(VeloraPage.FONTS) })
+        RowDivider()
+        SettingsRow(Icons.Rounded.Lyrics, "Lyrics Style Studio", value = lyrics.layout.title, onClick = { open(VeloraPage.LYRICS) })
+    }
+    SettingsGroup(header = "Lock screen") {
+        val lock by VeloraAppearance.lockScreen.collectAsStateWithLifecycle()
+        SettingsRow(Icons.Rounded.Lock, "Lock Screen Studio", value = lock.style.title, onClick = { open(VeloraPage.LOCK_SCREEN) })
     }
     SettingsGroup(header = "Surfaces", footer = "Reduced glass and calm motion are lightest on battery. The system's Remove animations setting always wins.") {
         Picker("Glass", GlassIntensity.entries, glass, { it.title }, VeloraAppearance::setGlass)
@@ -473,7 +501,7 @@ private fun Backgrounds() {
 @Composable
 private fun HomeGallery() {
     val chosen by VeloraAppearance.homeStyle.collectAsStateWithLifecycle()
-    Note("Ten ways to lay out Listen Now.")
+    Note("${HomeStyle.entries.size} ways to lay out Listen Now.")
     Grid(HomeStyle.entries, columns = 2) { s ->
         LayoutCard(s.title, s.summary, chosen == s, { VeloraAppearance.setHomeStyle(s) }) { homeSketch(s, it) }
     }
@@ -557,6 +585,261 @@ private fun ProgressStudio() {
         }
     }
     ResetGroup("Reset Progress Bar") { VeloraAppearance.resetProgress() }
+}
+
+// ---- Font Studio (iOS: FontStudioScreen) -------------------------------------
+
+/** "Rounded · Editorial titles", or just the one face when both are the same. */
+private fun fontsSummary(f: FontOptions) = if (f.ui == f.titles) f.ui.title else "${f.ui.title} · ${f.titles.title} titles"
+
+/** The Fonts tile: the interface face as a large "Aa" and a song title set in the title face. */
+@Composable
+private fun FontTilePreview(fonts: FontOptions, accent: Color, canvas: Color) {
+    Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(accent.copy(alpha = 0.35f), canvas)))) {
+        Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
+            Text("Aa", fontFamily = fonts.ui.family, fontSize = 50.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1)
+            Text("Midnight City", fontFamily = fonts.titles.family, fontWeight = fonts.titleWeight.weight, fontSize = (17 * fonts.titleScale).sp, color = Color.White, maxLines = 1)
+            Text(fonts.ui.faceName, fontSize = 11.sp, color = Color.White.copy(alpha = 0.6f), maxLines = 1)
+        }
+    }
+}
+
+/** A family as a tile: "Aa" set in it, its name and the face behind it. */
+@Composable
+private fun FamilyTile(family: FontFamilyChoice, selected: Boolean, onClick: () -> Unit) {
+    val accent = LocalVeloraTheme.current.accentColor
+    val tokens = LocalVeloraTokens.current
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        Modifier.fillMaxWidth().clip(shape).background(tokens.cardFill)
+            .border(if (selected) 2.dp else 0.5.dp, if (selected) accent else tokens.cardStroke, shape)
+            .clickable(onClick = onClick).padding(12.dp)
+            .semantics(mergeDescendants = true) { contentDescription = family.title; this.selected = selected },
+    ) {
+        Text("Aa", fontFamily = family.family, fontSize = 30.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground, maxLines = 1)
+        Text(family.title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onBackground, maxLines = 1)
+        Text(family.faceName, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+    }
+}
+
+@Composable
+private fun FontStudio() {
+    val f by VeloraAppearance.fonts.collectAsStateWithLifecycle()
+    val open = LocalVeloraNavigate.current
+    val tokens = LocalVeloraTokens.current
+    Note("Faces come from the phone itself; nothing is downloaded. Where a face isn't on this phone, the nearest one stands in.")
+    // Live preview: the interface face, then a song row in the title face.
+    Column(Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(tokens.cardFill).padding(18.dp)) {
+        Text("Listen Now", fontFamily = f.ui.family, fontSize = (28 * f.uiScale).sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+        Text("Feel every sound.", fontFamily = f.ui.family, fontSize = (14 * f.uiScale).sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(12.dp))
+        Text("Midnight City", style = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.SemiBold).songTitle(f), color = MaterialTheme.colorScheme.onBackground)
+        Text("M83 · Hurry Up, We're Dreaming", fontFamily = f.ui.family, fontSize = (13 * f.uiScale).sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    SectionTitle("Interface", "Menus, headings and everything else.")
+    Grid(FontFamilyChoice.entries, 3) { fam -> FamilyTile(fam, f.ui == fam) { VeloraAppearance.setFonts(f.copy(ui = fam)) } }
+    SettingsGroup(header = "Text size") {
+        SliderLine("Size", f.uiSize.toFloat(), -2f..2f, label = when (f.uiSize) { -2 -> "Smallest"; -1 -> "Smaller"; 0 -> "Default"; 1 -> "Larger"; else -> "Largest" }) {
+            VeloraAppearance.setFonts(f.copy(uiSize = it.roundToInt()))
+        }
+    }
+    SectionTitle("Song titles", "Titles in lists, the mini player and Now Playing.")
+    Grid(FontFamilyChoice.entries, 3) { fam -> FamilyTile(fam, f.titles == fam) { VeloraAppearance.setFonts(f.copy(titles = fam)) } }
+    SettingsGroup(header = "Title style") {
+        Picker("Weight", FontWeightChoice.entries, f.titleWeight, { it.title }) { VeloraAppearance.setFonts(f.copy(titleWeight = it)) }
+        RowDivider()
+        SliderLine("Size", f.titleScale.toFloat(), 0.8f..1.3f, label = "${(f.titleScale * 100).roundToInt()}%") {
+            VeloraAppearance.setFonts(f.copy(titleScale = (it * 20).roundToInt() / 20.0))
+        }
+    }
+    SettingsGroup {
+        SettingsRow(Icons.Rounded.Lyrics, "Lyrics Style Studio", subtitle = "The lyrics have their own font and layouts", onClick = { open(VeloraPage.LYRICS) })
+    }
+    ResetGroup("Reset Fonts") { VeloraAppearance.resetFonts() }
+}
+
+// ---- Lyrics Style Studio (iOS: LyricsStudioScreen) ----------------------------
+
+/** Three still lines in the options' own look: the sung one lit, the others dimmed. */
+@Composable
+internal fun LyricsStylePreview(o: LyricsOptions, accent: Color, compact: Boolean = false, modifier: Modifier = Modifier) {
+    val lines = listOf("Neon rivers in the rain", "we were singing out of key", "Hold the night a little longer")
+    val base = (if (compact) 15f else 27f) * o.scale.toFloat()
+    val align = when (o.align) { LyricsAlign.LEADING -> TextAlign.Start; LyricsAlign.CENTRE -> TextAlign.Center; LyricsAlign.TRAILING -> TextAlign.End }
+    val backdrop = when (o.backdrop) {
+        LyricsBackdrop.SOLID -> Brush.linearGradient(listOf(Color.Black, Color.Black))
+        LyricsBackdrop.LETTERBOX -> Brush.verticalGradient(0f to Color.Black, 0.22f to Color(0xFF2A2230), 0.78f to Color(0xFF2A2230), 1f to Color.Black)
+        LyricsBackdrop.DIM -> Brush.linearGradient(listOf(accent.copy(alpha = 0.35f), Color(0xFF141018)))
+        else -> Brush.linearGradient(listOf(accent.copy(alpha = 0.6f), Color(0xFF1C1424)))
+    }
+    Box(modifier.fillMaxSize().background(backdrop).padding(horizontal = if (compact) 12.dp else 20.dp), contentAlignment = Alignment.Center) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy((o.spacing.gapDp / 2 + 4).dp)) {
+            lines.forEachIndexed { i, line ->
+                val active = i == 1
+                val alpha = o.dimmed(if (active) 1f else 0.38f, active)
+                val color = when {
+                    active && o.highlight == LyricsHighlight.ACCENT -> accent
+                    else -> Color.White.copy(alpha = alpha)
+                }
+                val text = @Composable {
+                    Text(
+                        line, color = color, fontFamily = o.font.family, fontWeight = if (active) o.weight.weight else FontWeight.SemiBold,
+                        fontSize = base.sp, lineHeight = (base * 1.2f * o.spacing.lineFactor).sp, textAlign = align, maxLines = 2,
+                        modifier = Modifier.fillMaxWidth().graphicsLayer {
+                            val sc = o.transition.scale(1f, active); scaleX = sc; scaleY = sc
+                        },
+                    )
+                }
+                if (active && o.layout == LyricsLayout.FLOATING_GLASS) {
+                    Box(Modifier.clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.14f)).padding(horizontal = 8.dp, vertical = 4.dp)) { text() }
+                } else text()
+            }
+        }
+    }
+}
+
+@Composable
+private fun LyricsStudio() {
+    val o by VeloraAppearance.lyrics.collectAsStateWithLifecycle()
+    val accent = LocalVeloraTheme.current.accentColor
+    val set: (LyricsOptions) -> Unit = VeloraAppearance::setLyrics
+    Note("Every layout keeps the lines in time with the song; only how they look changes.")
+    Box(Modifier.padding(horizontal = 20.dp).fillMaxWidth().height(220.dp).clip(RoundedCornerShape(20.dp))) { LyricsStylePreview(o, accent) }
+    SectionTitle("Layouts", null)
+    Grid(LyricsLayout.entries, 2) { layout ->
+        val selected = o.layout == layout
+        val shape = RoundedCornerShape(16.dp)
+        Column(Modifier.clickable { set(layout.preset) }.semantics(mergeDescendants = true) { contentDescription = layout.title; this.selected = selected }) {
+            Box(Modifier.fillMaxWidth().height(110.dp).clip(shape).border(if (selected) 2.dp else 0.dp, if (selected) accent else Color.Transparent, shape)) {
+                LyricsStylePreview(layout.preset, accent, compact = true)
+            }
+            Text(layout.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 6.dp))
+            Text(layout.summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+        }
+    }
+    SettingsGroup(header = "Type") {
+        Picker("Font", FontFamilyChoice.entries, o.font, { it.title }) { set(o.copy(font = it)) }
+        RowDivider()
+        Picker("Weight", FontWeightChoice.entries, o.weight, { it.title }) { set(o.copy(weight = it)) }
+        RowDivider()
+        SliderLine("Size", o.scale.toFloat(), 0.65f..1.35f, label = "${(o.scale * 100).roundToInt()}%") { set(o.copy(scale = (it * 20).roundToInt() / 20.0)) }
+    }
+    SettingsGroup(header = "Look") {
+        Picker("Alignment", LyricsAlign.entries, o.align, { it.title }) { set(o.copy(align = it)) }
+        RowDivider()
+        Picker("Highlight", LyricsHighlight.entries, o.highlight, { it.title }) { set(o.copy(highlight = it)) }
+        RowDivider()
+        Picker("Spacing", LyricsSpacing.entries, o.spacing, { it.title }) { set(o.copy(spacing = it)) }
+        RowDivider()
+        Picker("Background", LyricsBackdrop.entries, o.backdrop, { it.title }) { set(o.copy(backdrop = it)) }
+        RowDivider()
+        Picker("Transition", LyricsTransition.entries, o.transition, { it.title }) { set(o.copy(transition = it)) }
+    }
+    if (!o.isPreset) {
+        SettingsGroup {
+            SettingsRow(Icons.Rounded.Refresh, "Back to ${o.layout.title}", onClick = { set(o.layout.preset) })
+        }
+    }
+    ResetGroup("Reset Lyrics Style") { VeloraAppearance.resetLyrics() }
+}
+
+/**
+ * Lock Screen Studio (iOS: LockScreenStudio.swift). The previews are the real composer's output on
+ * a sample cover, in a mock lock-screen frame; the real media card is the system's.
+ */
+@Composable
+private fun LockScreenStudio() {
+    val o by VeloraAppearance.lockScreen.collectAsStateWithLifecycle()
+    val accent = LocalVeloraTheme.current.accentColor
+    Note("Android draws the media notification and the lock-screen media card. VELORA supplies the artwork in it; the system keeps its layout, Material You colours and controls.")
+    Box(Modifier.padding(horizontal = 64.dp).fillMaxWidth().aspectRatio(0.62f).clip(RoundedCornerShape(28.dp))) { LockScreenPreview(o.style) }
+    Text(o.style.summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
+    SectionTitle("Looks", null)
+    Grid(LockScreenStyle.entries, 3) { style ->
+        val selected = o.style == style
+        val shape = RoundedCornerShape(14.dp)
+        Column(Modifier.clickable { VeloraAppearance.setLockScreen(o.copy(style = style)) }.semantics(mergeDescendants = true) { contentDescription = style.title; this.selected = selected }) {
+            Box(Modifier.fillMaxWidth().aspectRatio(0.62f).clip(shape).border(if (selected) 2.dp else 0.dp, if (selected) accent else Color.Transparent, shape)) {
+                LockScreenPreview(style, compact = true)
+            }
+            Text(style.title, style = MaterialTheme.typography.labelMedium, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                color = MaterialTheme.colorScheme.onBackground, maxLines = 1, modifier = Modifier.padding(top = 6.dp))
+        }
+    }
+    SettingsGroup(header = "What the system decides", footer = "Since Android 11 the lock screen shows a media card, not full-screen artwork; how big the artwork shows, and whether at all, varies by phone maker. The look is composed once per track and kept. Battery Saver shows the plain cover. Animated covers are iOS-only: Android's media session has no animated artwork.") {}
+    ResetGroup("Reset Lock Screen") { VeloraAppearance.resetLockScreen() }
+}
+
+/** A sample cover for the previews: diagonal colour bands and a sun. Drawn once. */
+private val lockSampleCover: android.graphics.Bitmap by lazy {
+    val side = 480
+    val bitmap = android.graphics.Bitmap.createBitmap(side, side, android.graphics.Bitmap.Config.ARGB_8888)
+    val c = android.graphics.Canvas(bitmap)
+    val s = side.toFloat()
+    c.drawRect(0f, 0f, s, s, android.graphics.Paint().apply {
+        shader = android.graphics.LinearGradient(0f, 0f, s, s, intArrayOf(0xFFFA6B52.toInt(), 0xFF6B299E.toInt(), 0xFF0F1A4D.toInt()), floatArrayOf(0f, 0.55f, 1f), android.graphics.Shader.TileMode.CLAMP)
+    })
+    c.drawCircle(s / 2, s * 0.38f, s * 0.2f, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFDB80.toInt() })
+    c.drawRect(0f, s * 0.62f, s, s, android.graphics.Paint().apply { color = 0xFF0D0F29.toInt() })
+    bitmap
+}
+
+/** One look composed for real, in a lock-screen frame (clock, artwork, media controls). */
+@Composable
+internal fun LockScreenPreview(style: LockScreenStyle, compact: Boolean = false) {
+    val composed by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, style, compact) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            (com.music.bitchord.playback.LockScreenArtwork.compose(lockSampleCover, style, if (compact) 240 else 600) ?: lockSampleCover).asImageBitmap()
+        }
+    }
+    Box(Modifier.fillMaxSize().background(Color(0xFF15151A))) {
+        composed?.let {
+            androidx.compose.foundation.Image(it, null, Modifier.fillMaxSize().blur(if (compact) 14.dp else 28.dp), contentScale = androidx.compose.ui.layout.ContentScale.Crop, alpha = 0.6f)
+        }
+        Column(Modifier.fillMaxSize().padding(horizontal = if (compact) 8.dp else 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("9:41", color = Color.White.copy(alpha = 0.92f), fontSize = if (compact) 18.sp else 44.sp, fontWeight = FontWeight.Medium,
+                modifier = Modifier.padding(top = if (compact) 8.dp else 22.dp))
+            Spacer(Modifier.weight(1f))
+            // The media card: artwork beside the title, the controls under them.
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(if (compact) 8.dp else 18.dp)).background(Color.White.copy(alpha = 0.14f)).padding(if (compact) 5.dp else 12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    composed?.let { androidx.compose.foundation.Image(it, null, Modifier.size(if (compact) 30.dp else 72.dp).clip(RoundedCornerShape(if (compact) 4.dp else 10.dp))) }
+                    if (!compact) Column(Modifier.padding(start = 12.dp)) {
+                        Text("Golden Hour", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                        Text("VELORA", color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp)
+                    }
+                }
+                if (!compact) Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    Icon(Icons.Rounded.SkipPrevious, null, tint = Color.White); Icon(Icons.Rounded.Pause, null, tint = Color.White); Icon(Icons.Rounded.SkipNext, null, tint = Color.White)
+                }
+            }
+            Spacer(Modifier.height(if (compact) 10.dp else 30.dp))
+        }
+    }
+}
+
+/**
+ * Lyrics Style over the player (iOS: LyricsAppearanceSheet), from the lyrics panel's "Aa" disc: the
+ * same controls as the studio page, the lyrics changing behind it as you choose.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun LyricsStyleSheet(onDismiss: () -> Unit) {
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
+        tonalElevation = 0.dp,
+        scrimColor = Color.Black.copy(alpha = 0.2f),
+    ) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 28.dp)) {
+            Text(
+                "Lyrics Style", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onBackground, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+            )
+            LyricsStudio()
+        }
+    }
 }
 
 // ---- Control Studio ---------------------------------------------------------
@@ -1229,6 +1512,69 @@ private fun DrawScope.homeSketch(st: HomeStyle, k: Sketch) {
             box(a, 0.495f, 0.76f, 0.012f, 0.1f, 0f)
             repeat(3) { i -> box(t, 0.06f + i * 0.31f, 1.0f, 0.27f, 0.27f, 0.04f); dot(a, 0.1f + i * 0.31f, 1.04f, 0.02f) }
         }
+        HomeStyle.SPOTLIGHT -> {
+            // Shelf tabs, one cover lit on the stage, its neighbours dim, then a grid.
+            box(a, 0.06f, 0.08f, 0.28f, 0.07f, 0.035f); box(t, 0.37f, 0.08f, 0.24f, 0.07f, 0.035f); box(t, 0.64f, 0.08f, 0.24f, 0.07f, 0.035f)
+            drawCircle(Brush.radialGradient(listOf(a.copy(alpha = 0.45f), Color.Transparent), Offset(size.width / 2, size.width * 0.2f), size.width * 0.6f), size.width * 0.6f, Offset(size.width / 2, size.width * 0.2f))
+            box(t, 0.02f, 0.36f, 0.18f, 0.18f, 0.03f); box(t, 0.8f, 0.36f, 0.18f, 0.18f, 0.03f)
+            box(a.copy(alpha = 0.85f), 0.22f, 0.22f, 0.56f, 0.56f, 0.05f)
+            lines(s, 0.3f, 0.84f, 1, 0.4f)
+            repeat(3) { i -> box(t, 0.06f + i * 0.31f, 0.98f, 0.27f, 0.27f, 0.03f) }
+        }
+        HomeStyle.CHAPTERS -> {
+            // A large thin numeral, the chapter's title, its covers; then the next chapter.
+            box(a.copy(alpha = 0.9f), 0.08f, 0.1f, 0.05f, 0.2f, 0.01f); box(a.copy(alpha = 0.9f), 0.16f, 0.1f, 0.05f, 0.2f, 0.01f)
+            lines(s, 0.3f, 0.16f, 2, 0.5f)
+            box(a.copy(alpha = 0.8f), 0.08f, 0.36f, 0.84f, 0.5f, 0.03f)
+            box(s.copy(alpha = 0.4f), 0.08f, 0.96f, 0.84f, 0.006f, 0f)
+            box(a.copy(alpha = 0.5f), 0.08f, 1.04f, 0.05f, 0.2f, 0.01f); box(a.copy(alpha = 0.5f), 0.16f, 1.04f, 0.05f, 0.2f, 0.01f)
+            lines(s, 0.3f, 1.1f, 2, 0.5f)
+        }
+        HomeStyle.TYPESET -> {
+            // Words first: big titles, the covers small plates beside them.
+            box(s, 0.08f, 0.1f, 0.7f, 0.1f, 0.01f); box(s, 0.08f, 0.24f, 0.5f, 0.1f, 0.01f)
+            repeat(4) { i ->
+                val y = 0.5f + i * 0.24f
+                box(s.copy(alpha = if (i == 0) 0.9f else 0.6f), 0.08f, y, if (i == 0) 0.6f else 0.48f, 0.05f, 0.01f)
+                box(if (i == 0) a.copy(alpha = 0.85f) else t, 0.78f, y - 0.03f, 0.14f, 0.14f, 0.02f)
+                box(s.copy(alpha = 0.2f), 0.08f, y + 0.17f, 0.84f, 0.005f, 0f)
+            }
+        }
+        HomeStyle.GLASS_GALLERY -> {
+            // Slabs of glass over their own blurred covers, two rows of covers in each.
+            repeat(2) { slab ->
+                val y = 0.1f + slab * 0.72f
+                box(a.copy(alpha = if (slab == 0) 0.45f else 0.3f), 0.04f, y, 0.92f, 0.64f, 0.08f)
+                box(Color.White.copy(alpha = 0.12f), 0.04f, y, 0.92f, 0.64f, 0.08f)
+                lines(Color.White.copy(alpha = 0.7f), 0.1f, y + 0.06f, 1, 0.4f)
+                repeat(2) { row -> repeat(3) { i -> box(t, 0.1f + i * 0.28f, y + 0.16f + row * 0.23f, 0.24f, 0.19f, 0.03f) } }
+            }
+        }
+        HomeStyle.TOP_PICKS -> {
+            // Tall picture cards with a tinted foot, then a row of squares.
+            lines(s, 0.08f, 0.1f, 1, 0.4f)
+            repeat(2) { i ->
+                val x = 0.06f + i * 0.62f
+                box(a.copy(alpha = if (i == 0) 0.85f else 0.5f), x, 0.2f, 0.56f, 0.56f, 0.04f)
+                box(a.copy(alpha = if (i == 0) 0.45f else 0.3f), x, 0.74f, 0.56f, 0.2f, 0.02f)
+                lines(Color.White.copy(alpha = 0.7f), x + 0.04f, 0.8f, 2, 0.4f)
+            }
+            lines(s, 0.08f, 1.04f, 1, 0.36f)
+            repeat(3) { i -> box(t, 0.06f + i * 0.31f, 1.12f, 0.27f, 0.27f, 0.03f) }
+        }
+        HomeStyle.QUICK_PICKS -> {
+            // Song rows four to a column, the next column peeking in; then small covers.
+            box(s.copy(alpha = 0.4f), 0.08f, 0.08f, 0.2f, 0.02f, 0.01f)
+            lines(s, 0.08f, 0.13f, 1, 0.5f)
+            repeat(4) { r ->
+                val y = 0.24f + r * 0.17f
+                box(if (r == 0) a.copy(alpha = 0.85f) else t, 0.08f, y, 0.13f, 0.13f, 0.01f)
+                lines(s, 0.25f, y + 0.02f, 2, 0.42f, 0.06f)
+                box(t, 0.9f, y, 0.13f, 0.13f, 0.01f)
+            }
+            lines(s, 0.08f, 0.98f, 1, 0.4f)
+            repeat(2) { row -> repeat(4) { i -> box(t, 0.06f + i * 0.23f, 1.06f + row * 0.24f, 0.2f, 0.2f, 0.02f) } }
+        }
         HomeStyle.TIMELINE -> {
             // A rail down the edge, a stop at each shelf.
             box(a.copy(alpha = 0.4f), 0.075f, 0.12f, 0.01f, 1.4f, 0f)
@@ -1552,6 +1898,8 @@ fun AppearanceSheet(onDismiss: () -> Unit, onOpen: (VeloraPage) -> Unit) {
     val home by VeloraAppearance.homeStyle.collectAsStateWithLifecycle()
     val player by VeloraAppearance.playerStyle.collectAsStateWithLifecycle()
     val library by VeloraAppearance.library.collectAsStateWithLifecycle()
+    val fonts by VeloraAppearance.fonts.collectAsStateWithLifecycle()
+    val lyrics by VeloraAppearance.lyrics.collectAsStateWithLifecycle()
     val theme = LocalVeloraTheme.current
     val ink = MaterialTheme.colorScheme.onBackground
     val dark = MaterialTheme.colorScheme.background.luminanceIsDark()
@@ -1606,12 +1954,27 @@ fun AppearanceSheet(onDismiss: () -> Unit, onOpen: (VeloraPage) -> Unit) {
                     SheetTile("Library", library.title, Modifier.weight(1f), { go(VeloraPage.LIBRARY) }) {
                         Canvas(Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true).aspectRatio(0.62f).background(sketch.canvas)) { librarySketch(library, sketch) }
                     }
+                    SheetTile("Fonts", fontsSummary(fonts), Modifier.weight(1f), { go(VeloraPage.FONTS) }) {
+                        FontTilePreview(fonts, theme.accentColor, theme.canvasColor)
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SheetTile("Lyrics Style", lyrics.layout.title, Modifier.weight(1f), { go(VeloraPage.LYRICS) }) {
+                        LyricsStylePreview(lyrics, theme.accentColor, compact = true)
+                    }
+                    val lock by VeloraAppearance.lockScreen.collectAsStateWithLifecycle()
+                    SheetTile("Lock Screen", lock.style.title, Modifier.weight(1f), { go(VeloraPage.LOCK_SCREEN) }) {
+                        LockScreenPreview(lock.style, compact = true)
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     SheetTile("Visual Studio", "Tune everything", Modifier.weight(1f), { go(VeloraPage.HUB) }) {
                         Box(
                             Modifier.fillMaxSize().background(Brush.linearGradient(listOf(theme.accentColor.copy(alpha = 0.55f), theme.canvasColor))),
                             contentAlignment = Alignment.Center,
                         ) { Icon(Icons.Rounded.AutoAwesome, null, tint = Color.White, modifier = Modifier.size(34.dp)) }
                     }
+                    Spacer(Modifier.weight(1f))
                 }
             }
         }

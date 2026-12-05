@@ -1,6 +1,23 @@
 package com.music.bitchord.ui.screens
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.zIndex
+import com.music.bitchord.ui.velora.MotionIntensity
+import com.music.bitchord.ui.velora.VeloraAppearance
+import kotlin.math.roundToInt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
@@ -33,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -221,14 +239,26 @@ private fun DeckCard(item: ShelfItem, w: Dp, h: Dp, titleSize: TextUnit, modifie
     }
 }
 
+/** Where a deck card is against the centre: -1 gone to the left, 0 on top, +1 still to come. */
+private fun deckPhase(state: androidx.compose.foundation.lazy.LazyListState, index: Int, step: Float): Float {
+    val info = state.layoutInfo
+    val me = info.visibleItemsInfo.firstOrNull { it.index == index } ?: return 0f
+    val mid = (info.viewportStartOffset + info.viewportEndOffset) / 2f
+    return (((me.offset + me.size / 2f) - mid) / step).coerceIn(-1f, 1f)
+}
+
 /**
- * Card Deck: the deck pages one card at a time; the cards beside the top one sink and turn a little
- * with the scroll (read in the layer), and two card edges show under the top as the rest of the deck.
+ * Card Deck (iOS: DeckStage): the cards side by side, paging one at a time, dealt like a deck as they
+ * go. The card leaving to the left stays nearly where it was, sinking and dimming, and the next slides
+ * over it onto the pile; the card coming in from the right lifts off the deck with a slight turn. All
+ * of it is read from the scroll inside the layer and draw phases: nothing recomposes, nothing moves
+ * on its own.
  */
 @Composable
 private fun DeckStage(items: List<ShelfItem>, cardW: Dp, cardH: Dp, width: Dp, titleSize: TextUnit, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
     val ink = MaterialTheme.colorScheme.onBackground
     val state = rememberLazyListState()
+    val spacing = 14.dp
     Box(Modifier.fillMaxWidth().height(cardH + 26.dp), contentAlignment = Alignment.TopCenter) {
         if (items.size > 1) {
             for (depth in 0..1) {
@@ -243,7 +273,7 @@ private fun DeckStage(items: List<ShelfItem>, cardW: Dp, cardH: Dp, width: Dp, t
         LazyRow(
             state = state,
             contentPadding = PaddingValues(horizontal = (width - cardW) / 2),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(spacing),
             flingBehavior = rememberSnapFlingBehavior(state),
             verticalAlignment = Alignment.Top,
             modifier = Modifier.fillMaxWidth().height(cardH + 26.dp),
@@ -253,14 +283,22 @@ private fun DeckStage(items: List<ShelfItem>, cardW: Dp, cardH: Dp, width: Dp, t
                     item, cardW, cardH, titleSize,
                     Modifier
                         .graphicsLayer {
-                            val info = state.layoutInfo
-                            val me = info.visibleItemsInfo.firstOrNull { it.index == index }
-                            val mid = (info.viewportStartOffset + info.viewportEndOffset) / 2f
-                            val phase = me?.let { ((it.offset + it.size / 2f) - mid) / it.size }?.coerceIn(-1f, 1f) ?: 0f
-                            val s = 1f - abs(phase) * 0.08f
+                            val step = (cardW + spacing).toPx()
+                            val p = deckPhase(state, index, step)
+                            val leaving = (-p).coerceIn(0f, 1f)
+                            val coming = p.coerceIn(0f, 1f)
+                            // Leaving: held back on the pile while the next card covers it.
+                            translationX = leaving * step * 0.86f
+                            translationY = leaving * 10.dp.toPx() + coming * 14.dp.toPx()
+                            val s = 1f - leaving * 0.1f - coming * 0.06f
                             scaleX = s; scaleY = s
-                            translationY = abs(phase) * 16.dp.toPx()
-                            rotationZ = phase * 3f
+                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
+                            rotationZ = coming * 4f - leaving * 2f
+                        }
+                        .drawWithContent {
+                            drawContent()
+                            val leaving = (-deckPhase(state, index, (cardW + spacing).toPx())).coerceIn(0f, 1f)
+                            if (leaving > 0f) drawRoundRect(Color.Black.copy(alpha = leaving * 0.3f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(22.dp.toPx()))
                         }
                         .card(item, open, hold),
                 )

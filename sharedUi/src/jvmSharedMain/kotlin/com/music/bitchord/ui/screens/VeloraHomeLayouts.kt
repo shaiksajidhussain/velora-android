@@ -193,6 +193,10 @@ internal fun HomeStyle.topPickForm(count: Int): TopPickForm? {
         HomeStyle.MODULAR_BENTO -> TopPickForm({ 156.dp }, 1f, RoundedCornerShape(18.dp), spacing = 8.dp, header = header)
         HomeStyle.ARTIST_FIRST -> TopPickForm({ 120.dp }, 1f, CircleShape, spacing = 16.dp, captionBelow = true, centred = true, header = header)
         HomeStyle.COVERFLOW -> TopPickForm({ 112.dp }, 1f, RoundedCornerShape(10.dp), spacing = 10.dp, captionBelow = true, header = header)
+        HomeStyle.TOP_PICKS -> TopPickForm({ 150.dp }, 1f, RoundedCornerShape(8.dp), spacing = 12.dp, captionBelow = true, header = header)
+        HomeStyle.QUICK_PICKS -> TopPickForm({ 104.dp }, 1f, RoundedCornerShape(6.dp), spacing = 12.dp, captionBelow = true, header = header)
+        HomeStyle.SPOTLIGHT, HomeStyle.CHAPTERS, HomeStyle.TYPESET, HomeStyle.GLASS_GALLERY ->
+            TopPickForm({ 132.dp }, 1f, RoundedCornerShape(14.dp), spacing = 12.dp, captionBelow = true, header = header)
         else -> objectTopPickForm(count)
     }
 }
@@ -212,8 +216,18 @@ internal fun LazyListScope.veloraShelves(
     onItemClick: (ShelfItem, String) -> Unit,
     onItemLongPress: ((ShelfItem) -> Unit)?,
     onMoodSlot: (LazyListScope.() -> Unit)?,
+    onNearEnd: () -> Unit = {},
 ) {
     val heroIndex = if (shelves.firstOrNull()?.isRecents(0) == true && shelves.size > 1) 1 else 0
+    if (style.drawsWholeFeed) {
+        // Spotlight: the shelves as tabs, one on the stage at a time.
+        item(key = "velora-spotlight", contentType = style.raw) {
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                SpotlightFeed(shelves, maxWidth, onItemClick, onItemLongPress, onNearEnd = onNearEnd)
+            }
+        }
+        return
+    }
     shelves.forEachIndexed { index, shelf ->
         if (index == 1 && onMoodSlot != null) onMoodSlot()
         item(key = "velora-" + shelf.title + index, contentType = style.raw + (if (index == heroIndex) "-hero" else "-row")) {
@@ -236,19 +250,21 @@ internal fun LazyListScope.veloraShelves(
 @Composable
 private fun StyledRow(style: HomeStyle, shelf: HomeShelf, index: Int, width: Dp, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
     if (style.isObject) return ObjectRow(style, shelf, index, width, open, hold)
+    if (style.isPremium) return PremiumRow(style, shelf, index, width, open, hold)
+    if (style.isStreaming) return StreamingRow(style, shelf, index, width, open, hold)
     val inner = width - Gutter * 2
     Column(Modifier.padding(bottom = if (style == HomeStyle.COMPACT_DAILY) 14.dp else 26.dp)) {
         StyledHeader(style, shelf)
         when (style) {
             HomeStyle.EDITORIAL_STUDIO ->
-                if (index % 2 == 0) EditorialList(shelf.items.take(5), 1, open, hold)
+                if (index % 2 == 0) SidewaysPages(shelf.items, 5, inner) { start, page -> EditorialList(page, start + 1, open, hold, inset = 0.dp) }
                 else Sideways(shelf, 14.dp) { item -> Column(Modifier.width(132.dp).card(item, open, hold)) {
                     Cover(item.thumbnailUrl, CARD_ART_PX, Modifier.size(132.dp, 172.dp).clip(RoundedCornerShape(2.dp)))
                     Caption(item, serif = true)
                 } }
             HomeStyle.COVER_STORIES -> StoryCarousel(shelf.items, localizeShelfTitle(shelf.title), width, open, hold)
-            HomeStyle.COMPACT_DAILY -> CompactRows(shelf.items.take(4), open, hold)
-            HomeStyle.MODULAR_BENTO -> BentoBlock(shelf.items.take(4), index % 2 == 1, inner, open, hold, Modifier.padding(horizontal = Gutter))
+            HomeStyle.COMPACT_DAILY -> SidewaysPages(shelf.items, 4, inner) { _, page -> CompactRows(page, open, hold, inset = 0.dp) }
+            HomeStyle.MODULAR_BENTO -> SidewaysPages(shelf.items, 4, inner) { _, page -> BentoBlock(page, index % 2 == 1, inner, open, hold) }
             HomeStyle.ARTIST_FIRST -> Sideways(shelf, 16.dp) { item ->
                 Column(Modifier.width(128.dp).card(item, open, hold), horizontalAlignment = Alignment.CenterHorizontally) {
                     Cover(item.thumbnailUrl, CARD_ART_PX, Modifier.size(120.dp).clip(CircleShape))
@@ -302,6 +318,31 @@ private fun Sideways(shelf: HomeShelf, spacing: Dp, padding: Dp = Gutter, card: 
     }
 }
 
+/**
+ * A shelf cut into pages laid side by side, each page the section exactly as it was drawn before
+ * (the same width), the next page waiting past the right edge; a swipe settles on one page.
+ */
+@Composable
+internal fun SidewaysPages(
+    items: List<ShelfItem>,
+    perPage: Int,
+    pageWidth: Dp,
+    spacing: Dp = Gutter * 2,
+    page: @Composable (start: Int, items: List<ShelfItem>) -> Unit,
+) {
+    val pages = remember(items, perPage) { items.chunked(perPage.coerceAtLeast(1)) }
+    val state = rememberLazyListState()
+    LazyRow(
+        state = state,
+        contentPadding = PaddingValues(horizontal = Gutter),
+        horizontalArrangement = Arrangement.spacedBy(spacing),
+        verticalAlignment = Alignment.Top,
+        flingBehavior = rememberSnapFlingBehavior(state),
+    ) {
+        itemsIndexed(pages) { i, chunk -> Box(Modifier.width(pageWidth)) { page(i * perPage, chunk) } }
+    }
+}
+
 /** Mosaic Flow: edge to edge, a tall tile every third, captions on the artwork. */
 @Composable
 private fun MosaicRow(shelf: HomeShelf, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
@@ -318,11 +359,11 @@ private fun MosaicRow(shelf: HomeShelf, open: (ShelfItem) -> Unit, hold: ((Shelf
 
 /** Editorial Studio's numbered list: an accent serif numeral, small square art, the title in serif. */
 @Composable
-private fun EditorialList(items: List<ShelfItem>, start: Int, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
+private fun EditorialList(items: List<ShelfItem>, start: Int, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?, inset: Dp = Gutter) {
     val accent = LocalVeloraTheme.current.accentColor
     Column {
         items.forEachIndexed { rank, item ->
-            Row(Modifier.fillMaxWidth().card(item, open, hold).padding(horizontal = Gutter, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().card(item, open, hold).padding(horizontal = inset, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("%02d".format(start + rank), style = displayStyle(22.sp), color = accent, modifier = Modifier.width(32.dp))
                 Spacer(Modifier.width(14.dp))
                 Cover(item.thumbnailUrl, ROW_ART_PX, Modifier.size(48.dp))
@@ -332,17 +373,17 @@ private fun EditorialList(items: List<ShelfItem>, start: Int, open: (ShelfItem) 
                     Text(localizeCardSubtitle(item.subtitle), fontSize = 12.sp, maxLines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            if (rank < items.size - 1) Box(Modifier.padding(horizontal = Gutter).fillMaxWidth().height(0.5.dp).background(MaterialTheme.colorScheme.outline))
+            if (rank < items.size - 1) Box(Modifier.padding(horizontal = inset).fillMaxWidth().height(0.5.dp).background(MaterialTheme.colorScheme.outline))
         }
     }
 }
 
 /** Compact Daily's rows: 48 dp art and two lines of text, separated by hairlines. */
 @Composable
-private fun CompactRows(items: List<ShelfItem>, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
+private fun CompactRows(items: List<ShelfItem>, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?, inset: Dp = Gutter) {
     Column {
         items.forEachIndexed { position, item ->
-            Row(Modifier.fillMaxWidth().card(item, open, hold).padding(horizontal = Gutter, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().card(item, open, hold).padding(horizontal = inset, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Cover(item.thumbnailUrl, ROW_ART_PX, Modifier.size(48.dp).clip(RoundedCornerShape(6.dp)))
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
@@ -354,7 +395,7 @@ private fun CompactRows(items: List<ShelfItem>, open: (ShelfItem) -> Unit, hold:
                     tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp),
                 )
             }
-            if (position < items.size - 1) Box(Modifier.padding(start = Gutter + 60.dp, end = Gutter).fillMaxWidth().height(0.5.dp).background(MaterialTheme.colorScheme.outline))
+            if (position < items.size - 1) Box(Modifier.padding(start = inset + 60.dp, end = inset).fillMaxWidth().height(0.5.dp).background(MaterialTheme.colorScheme.outline))
         }
     }
 }
@@ -453,6 +494,8 @@ private fun BentoBlock(items: List<ShelfItem>, mirrored: Boolean, width: Dp, ope
 @Composable
 private fun StyledHero(style: HomeStyle, shelf: HomeShelf, width: Dp, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
     if (style.isObject) return ObjectHero(style, shelf, width, open, hold)
+    if (style.isPremium) return PremiumHero(style, shelf, width, open, hold)
+    if (style.isStreaming) return StreamingHero(style, shelf, width, open, hold)
     val theme = LocalVeloraTheme.current
     val tokens = LocalVeloraTokens.current
     val items = shelf.items
@@ -533,7 +576,7 @@ private fun StyledHero(style: HomeStyle, shelf: HomeShelf, width: Dp, open: (She
                 if (items.size > 1) {
                     Spacer(Modifier.height(12.dp))
                     Box(Modifier.padding(horizontal = Gutter).fillMaxWidth().height(0.5.dp).background(MaterialTheme.colorScheme.outline))
-                    EditorialList(items.drop(1).take(4), 1, open, hold)
+                    SidewaysPages(items.drop(1), 4, inner) { start, page -> EditorialList(page, start + 1, open, hold, inset = 0.dp) }
                 }
             }
             HomeStyle.COVER_STORIES -> {
@@ -548,8 +591,10 @@ private fun StyledHero(style: HomeStyle, shelf: HomeShelf, width: Dp, open: (She
                 val gap = 8.dp
                 val column = (inner - gap) / 2
                 Text(localizeShelfTitle(shelf.title), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(horizontal = Gutter, vertical = 8.dp))
-                Column(Modifier.padding(horizontal = Gutter), verticalArrangement = Arrangement.spacedBy(gap)) {
-                    items.take(6).chunked(2).forEach { pair ->
+                // Six shortcuts a page; swipe for the next six.
+                SidewaysPages(items, 6, inner) { _, page ->
+                Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+                    page.chunked(2).forEach { pair ->
                         Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                             pair.forEach { item ->
                                 Row(
@@ -565,13 +610,14 @@ private fun StyledHero(style: HomeStyle, shelf: HomeShelf, width: Dp, open: (She
                         }
                     }
                 }
+                }
             }
-            HomeStyle.MODULAR_BENTO -> Column(Modifier.padding(horizontal = Gutter), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.size(inner, inner * 0.62f).clip(RoundedCornerShape(tokens.corner + 6.dp)).card(first, open, hold)) {
+            HomeStyle.MODULAR_BENTO -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.padding(horizontal = Gutter).size(inner, inner * 0.62f).clip(RoundedCornerShape(tokens.corner + 6.dp)).card(first, open, hold)) {
                     Cover(first.thumbnailUrl, HEADER_ART_PX, Modifier.fillMaxSize())
                     OverlayCaption(first, 22.sp, Modifier.align(Alignment.BottomStart), eyebrow = localizeShelfTitle(shelf.title))
                 }
-                if (items.size > 1) BentoBlock(items.drop(1).take(4), false, inner, open, hold)
+                if (items.size > 1) SidewaysPages(items.drop(1), 4, inner) { _, page -> BentoBlock(page, false, inner, open, hold) }
             }
             HomeStyle.ARTIST_FIRST -> {
                 Text(localizeShelfTitle(shelf.title), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(horizontal = Gutter, vertical = 12.dp))

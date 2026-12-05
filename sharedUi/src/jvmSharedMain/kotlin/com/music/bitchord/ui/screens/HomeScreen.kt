@@ -194,6 +194,12 @@ fun HomeScreen(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
+            // Chapters settles on each shelf's opening; every other layout scrolls freely.
+            flingBehavior = if (homeStyle.snapsToShelves) {
+                androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(listState)
+            } else {
+                androidx.compose.foundation.gestures.ScrollableDefaults.flingBehavior()
+            },
             // The heading sits higher than the other tabs' first row: pull the
             // whole feed up by [HOME_TITLE_LIFT] with it.
             contentPadding = if (title != null) {
@@ -266,6 +272,7 @@ fun HomeScreen(
                             onItemClick = onItemClick,
                             onItemLongPress = onItemLongPress,
                             onMoodSlot = onMoodClick?.let { mood -> { item(key = "find-your-mood") { FindYourMoodShelf(mood, onMoodsShowAll) } } },
+                            onNearEnd = { onLoadMore?.invoke() },
                         )
                     }
                     if (loadingMore) feedMoreSkeleton()

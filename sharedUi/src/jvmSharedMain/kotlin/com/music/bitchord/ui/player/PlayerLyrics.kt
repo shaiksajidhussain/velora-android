@@ -52,6 +52,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -196,8 +197,10 @@ private fun voiceStyle(
     text: String,
     alignEnd: Boolean,
     laneLocked: Boolean,
+    centred: Boolean = false,
 ): TextStyle = base.copy(
-    textAlign = if (alignsRight(text, alignEnd, laneLocked)) TextAlign.Right else TextAlign.Left,
+    // Lyrics Style Studio's centre: a duet keeps its voices on their sides.
+    textAlign = if (centred && !laneLocked) TextAlign.Center else if (alignsRight(text, alignEnd, laneLocked)) TextAlign.Right else TextAlign.Left,
     textDirection = if (isRtl(text)) androidx.compose.ui.text.style.TextDirection.Rtl else androidx.compose.ui.text.style.TextDirection.Ltr,
 )
 
@@ -928,7 +931,7 @@ private fun SweptLyricLine(
     val right = alignsRight(line.text, alignEnd, laneLocked)
     Box(
         modifier.lyricParticles(layout, translationProgress, glowRoom),
-        contentAlignment = if (right) AbsoluteAlignment.TopRight else AbsoluteAlignment.TopLeft,
+        contentAlignment = if (style.textAlign == TextAlign.Center) Alignment.TopCenter else if (right) AbsoluteAlignment.TopRight else AbsoluteAlignment.TopLeft,
     ) {
         Text(
             text = line.text,
@@ -1535,6 +1538,44 @@ internal fun TranslationToggleButton(
     }
 }
 
+/**
+ * Lyrics Style (iOS: the middle disc of LyricsTranslationDiscs): opens the lyrics' look over the
+ * player, sized and lit like the translate disc beside it. Absent where the app provides no sheet.
+ */
+@Composable
+internal fun LyricsStyleButton(enabled: Boolean = true) {
+    val openStyle = com.music.bitchord.ui.velora.LocalOpenLyricsStyle.current ?: return
+    val chrome = LocalPlayerChrome.current
+    Box(
+        modifier = Modifier
+            .size(34.dp)
+            .clip(CircleShape)
+            .additiveChrome(chrome)
+            .background(Color.White.copy(alpha = 0.18f))
+            .clickable(
+                enabled = enabled,
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = openStyle,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(Icons.Rounded.TextFields, contentDescription = "Lyrics style", tint = chromeWhite(0.78f), modifier = Modifier.size(19.dp))
+    }
+}
+
+/** The translate disc with the Lyrics Style disc before it. */
+@Composable
+internal fun LyricsStyleAndTranslation(gap: androidx.compose.ui.unit.Dp = 10.dp, enabled: Boolean = true, translate: @Composable () -> Unit) {
+    androidx.compose.foundation.layout.Row(
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(gap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        LyricsStyleButton(enabled)
+        translate()
+    }
+}
+
 /** The left-hand companion to [TranslationToggleButton], producing Latin script. */
 @Composable
 internal fun RomanizationToggleButton(
@@ -1892,8 +1933,11 @@ internal fun LyricsPanel(
     val lyricsBlur by PlayerSettings.lyricsBlur.collectAsStateWithLifecycle()
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
 
+    // Lyrics Style Studio: the face, size, alignment, highlight, spacing and handover.
+    val lyricOpts by com.music.bitchord.ui.velora.VeloraAppearance.lyrics.collectAsStateWithLifecycle()
+    val lyricAccent = com.music.bitchord.ui.velora.LocalVeloraTheme.current.accentColor
     val glowing = !reduceAnimation && !reduceDynamicBlur && lyricsBlur &&
-        renderEffectBlurSupported
+        renderEffectBlurSupported && lyricOpts.highlight == com.music.bitchord.ui.velora.LyricsHighlight.GLOW
 
     LaunchedEffect(listState) {
         listState.interactionSource.interactions.collect { interaction ->
@@ -2072,6 +2116,8 @@ internal fun LyricsPanel(
         state = listState,
         modifier = modifier
             .bleedHorizontally(PLAYER_GUTTER)
+            // Lyrics Style Studio's background behind the words: drawn once, never animated.
+            .drawBehind { drawLyricsBackdrop(lyricOpts.backdrop) }
             .nestedScroll(controlsOnScroll)
             .nestedScroll(keepScroll)
             // Browsing leaves taps to each lyric row's seek action throughout
@@ -2147,7 +2193,7 @@ internal fun LyricsPanel(
             val step = distance.coerceAtMost(falloff.lastIndex)
             val blur by animateDpAsState(
                 targetValue = when {
-                    !isSynced || reduceDynamicBlur || !lyricsBlur || browsing || isActive -> 0.dp
+                    !isSynced || reduceDynamicBlur || !lyricsBlur || browsing || isActive || !lyricOpts.transition.blurs -> 0.dp
                     else -> LINE_FALLOFF_BLUR[step.coerceAtMost(LINE_FALLOFF_BLUR.lastIndex)]
                 },
                 animationSpec = tween(LYRIC_SETTLE_MS, easing = LYRIC_EASING),
@@ -2160,7 +2206,7 @@ internal fun LyricsPanel(
                     // Reading by hand is not following along: the stack flattens
                     // to one brightness so no row is being pointed at.
                     browsing -> BROWSING_ALPHA
-                    else -> falloff[step]
+                    else -> lyricOpts.dimmed(falloff[step], active = false)
                 },
                 animationSpec = tween(LYRIC_SETTLE_MS, easing = LYRIC_EASING),
                 label = "lyricAlpha",
@@ -2251,22 +2297,26 @@ internal fun LyricsPanel(
                 )
                 }
             } else {
-                val alignEnd = duet && line.alignment == LyricAlignment.End
+                val alignEnd = if (duet) line.alignment == LyricAlignment.End else lyricOpts.align == com.music.bitchord.ui.velora.LyricsAlign.TRAILING
+                val centred = !duet && lyricOpts.align == com.music.bitchord.ui.velora.LyricsAlign.CENTRE
+                val face = lyricOpts.scale.toFloat()
+                val leading = face * lyricOpts.spacing.lineFactor
+                val family = lyricOpts.font.takeIf { it != com.music.bitchord.ui.velora.FontFamilyChoice.MODERN }?.family
                 val style = if (isSynced) {
                     MaterialTheme.typography.headlineLarge.copy(
-                        fontSize = 34.sp,
-                        lineHeight = 41.sp,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 34.sp * face,
+                        lineHeight = 41.sp * leading,
+                        fontWeight = lyricOpts.weight.weight,
                         textAlign = if (alignEnd) TextAlign.End else TextAlign.Start,
                     )
                 } else {
                     MaterialTheme.typography.headlineMedium.copy(
-                        fontSize = 30.sp,
-                        lineHeight = 38.sp,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 30.sp * face,
+                        lineHeight = 38.sp * leading,
+                        fontWeight = lyricOpts.weight.weight,
                         textAlign = if (alignEnd) TextAlign.End else TextAlign.Start,
                     )
-                }
+                }.let { if (family != null) it.copy(fontFamily = family) else it }
                 // The stack sits fractionally back and the playing line comes
                 // forward to meet you, rather than the playing line swelling
                 // past the others — a smaller move, and one that doesn't push
@@ -2289,8 +2339,7 @@ internal fun LyricsPanel(
                 val scale by animateFloatAsState(
                     targetValue = when {
                         pressed -> PRESSED_SCALE
-                        isActive -> 1f
-                        else -> INACTIVE_SCALE
+                        else -> lyricOpts.transition.scale(if (isActive) 1f else INACTIVE_SCALE, isActive)
                     },
                     animationSpec = tween(
                         durationMillis = if (pressed) 120 else LYRIC_SETTLE_MS,
@@ -2318,10 +2367,12 @@ internal fun LyricsPanel(
                         start = if (duet && alignEnd) DUET_LANE else 0.dp,
                         end = if (duet && !alignEnd) DUET_LANE else 0.dp,
                     )
+                    // Lyrics Style Studio's spacing between lines.
+                    .padding(bottom = lyricOpts.spacing.gapDp.dp)
                     .graphicsLayer {
                         scaleX = scale
                         scaleY = scale
-                        transformOrigin = TransformOrigin(if (alignEnd) 1f else 0f, 0.5f)
+                        transformOrigin = TransformOrigin(if (centred) 0.5f else if (alignEnd) 1f else 0f, 0.5f)
                         alpha = lineAlpha
                         // Held back against the list's own movement: the list
                         // has already taken this row part of the way, so giving
@@ -2359,6 +2410,8 @@ internal fun LyricsPanel(
                         when {
                             index in picked -> Color.White.copy(alpha = 0.16f)
                             picking -> Color.White.copy(alpha = 0.05f)
+                            // Floating Glass: the sung line rides on a pane.
+                            isActive && lyricOpts.layout == com.music.bitchord.ui.velora.LyricsLayout.FLOATING_GLASS -> Color.White.copy(alpha = 0.14f)
                             else -> Color.Transparent
                         },
                     )
@@ -2453,8 +2506,9 @@ internal fun LyricsPanel(
                     PanelVoice(
                         line = line,
                         clock = clock,
-                        style = voiceStyle(style, line.text, alignEnd, duet),
+                        style = voiceStyle(style, line.text, alignEnd, duet, centred),
                         isActive = isActive,
+                        litColor = if (lyricOpts.highlight == com.music.bitchord.ui.velora.LyricsHighlight.ACCENT) lyricAccent else Color.White,
                         sung = sung,
                         synced = isSynced,
                         browsing = browsing,
@@ -2471,7 +2525,7 @@ internal fun LyricsPanel(
                         PanelVoice(
                             line = subLine,
                             clock = clock,
-                            style = voiceStyle(subStyle, subLine.text, alignEnd, laneLocked = true),
+                            style = voiceStyle(subStyle, subLine.text, alignEnd, laneLocked = !centred, centred = centred),
                             isActive = isActive,
                             sung = sung,
                             synced = isSynced,
@@ -2601,6 +2655,8 @@ private fun PanelVoice(
      * movement competes with the line being read and makes the row look busy.
      */
     rise: Boolean = true,
+    /** Lyrics Style Studio's accent: the line being sung is set in it. */
+    litColor: Color = Color.White,
     modifier: Modifier = Modifier,
 ) {
     // Vazirmatn for Persian/Arabic-script lines; Latin lines keep the player's font.
@@ -2636,7 +2692,7 @@ private fun PanelVoice(
             alignEnd = alignEnd,
             laneLocked = laneLocked,
             translationProgress = translationProgress,
-            color = Color.White,
+            color = if (isActive) litColor else Color.White,
         )
     } else if (line.isWordSynced) {
         // Browsing: keep the sweep so sung lines stay fully lit and unsung
@@ -2660,7 +2716,7 @@ private fun PanelVoice(
             alignEnd = alignEnd,
             laneLocked = laneLocked,
             translationProgress = translationProgress,
-            color = Color.White,
+            color = if (isActive) litColor else Color.White,
         )
     } else {
         // No word timings, so there is no sweep to light the words as they are
@@ -2680,7 +2736,7 @@ private fun PanelVoice(
         Text(
             text = line.text,
             style = lyricStyle,
-            color = Color.White.copy(alpha = lit),
+            color = (if (isActive) litColor else Color.White).copy(alpha = lit),
             onTextLayout = { layout = it },
             modifier = modifier.lyricParticles(layout, translationProgress, room).padding(room),
         )
@@ -3327,4 +3383,26 @@ internal fun rememberLyricsTranslation(
         toggleTranslation = toggleTranslation,
         toggleRomanization = toggleRomanization,
     )
+}
+
+/** What the lyrics sit on (Lyrics Style Studio). Still: a fill or a gradient, no blur pass. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawLyricsBackdrop(backdrop: com.music.bitchord.ui.velora.LyricsBackdrop) {
+    when (backdrop) {
+        com.music.bitchord.ui.velora.LyricsBackdrop.ARTWORK -> Unit
+        com.music.bitchord.ui.velora.LyricsBackdrop.DIM -> drawRect(Color.Black.copy(alpha = 0.34f))
+        com.music.bitchord.ui.velora.LyricsBackdrop.SOLID -> drawRect(Color.Black.copy(alpha = 0.9f))
+        com.music.bitchord.ui.velora.LyricsBackdrop.GLASS -> drawRoundRect(
+            Color.White.copy(alpha = 0.10f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(28.dp.toPx()),
+        )
+        com.music.bitchord.ui.velora.LyricsBackdrop.LETTERBOX -> {
+            val band = 100.dp.toPx()
+            drawRect(Color.Black.copy(alpha = 0.18f))
+            drawRect(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.85f), Color.Transparent), endY = band), size = androidx.compose.ui.geometry.Size(size.width, band))
+            drawRect(
+                Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f)), startY = size.height - band, endY = size.height),
+                topLeft = Offset(0f, size.height - band), size = androidx.compose.ui.geometry.Size(size.width, band),
+            )
+        }
+    }
 }

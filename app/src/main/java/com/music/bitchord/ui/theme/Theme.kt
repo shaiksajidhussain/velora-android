@@ -1,5 +1,11 @@
 package com.music.bitchord.ui.theme
 
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -147,14 +153,55 @@ fun BitChordTheme(
     velora: com.music.bitchord.ui.velora.AppearanceTheme? = null,
     content: @Composable () -> Unit,
 ) {
-    MaterialTheme(
-        colorScheme = velora?.colorScheme(darkTheme, DarkColors, LightColors) ?: if (darkTheme) DarkColors else LightColors,
-        typography = when (font) {
-            AppFont.DEFAULT -> BitChordTypography
-            AppFont.LEGACY -> LegacyTypography
-        },
-        content = content,
+    // Font Studio: the interface's face replaces the family across the scale (sizes and weights stay),
+    // and its size step moves the font scale on top of the phone's own.
+    val fonts by com.music.bitchord.ui.velora.VeloraAppearance.fonts.collectAsState()
+    val base = when (font) {
+        AppFont.DEFAULT -> BitChordTypography
+        AppFont.LEGACY -> LegacyTypography
+    }
+    val typography = remember(base, fonts.ui) {
+        if (fonts.ui == com.music.bitchord.ui.velora.FontFamilyChoice.MODERN) base
+        else base.withFamily(com.music.bitchord.ui.velora.VeloraFonts.family(fonts.ui))
+    }
+    val density = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * fonts.uiScale)) {
+        MaterialTheme(
+            colorScheme = velora?.colorScheme(darkTheme, DarkColors, LightColors) ?: if (darkTheme) DarkColors else LightColors,
+            typography = typography,
+            content = content,
+        )
+    }
+}
+
+/** The phone's faces behind Font Studio's names. Nothing is downloaded; a face a phone lacks falls back to Roboto. */
+fun installVeloraFonts() {
+    fun device(name: String) = FontFamily(
+        androidx.compose.ui.text.font.Font(androidx.compose.ui.text.font.DeviceFontFamilyName(name), FontWeight.Normal),
+        androidx.compose.ui.text.font.Font(androidx.compose.ui.text.font.DeviceFontFamilyName(name), FontWeight.Bold),
     )
+    com.music.bitchord.ui.velora.VeloraFonts.resolve = { choice ->
+        when (choice) {
+            com.music.bitchord.ui.velora.FontFamilyChoice.MODERN -> SFProDisplay
+            com.music.bitchord.ui.velora.FontFamilyChoice.MINIMAL -> device("sans-serif-light")
+            com.music.bitchord.ui.velora.FontFamilyChoice.ROUNDED -> device("google-sans")
+            com.music.bitchord.ui.velora.FontFamilyChoice.EDITORIAL -> FontFamily.Serif
+            com.music.bitchord.ui.velora.FontFamilyChoice.SERIF -> FontFamily.Serif
+            com.music.bitchord.ui.velora.FontFamilyChoice.FUTURISTIC -> device("sans-serif-condensed")
+            com.music.bitchord.ui.velora.FontFamilyChoice.MONO -> FontFamily.Monospace
+        }
+    }
+    com.music.bitchord.ui.velora.VeloraFonts.names = { choice ->
+        when (choice) {
+            com.music.bitchord.ui.velora.FontFamilyChoice.MODERN -> "SF Pro Display"
+            com.music.bitchord.ui.velora.FontFamilyChoice.MINIMAL -> "Roboto Light"
+            com.music.bitchord.ui.velora.FontFamilyChoice.ROUNDED -> "Google Sans (Pixel), else Roboto"
+            com.music.bitchord.ui.velora.FontFamilyChoice.EDITORIAL -> "Noto Serif"
+            com.music.bitchord.ui.velora.FontFamilyChoice.SERIF -> "Noto Serif"
+            com.music.bitchord.ui.velora.FontFamilyChoice.FUTURISTIC -> "Roboto Condensed"
+            com.music.bitchord.ui.velora.FontFamilyChoice.MONO -> "Droid Sans Mono"
+        }
+    }
 }
 
 /**

@@ -63,6 +63,9 @@ object VeloraAppearance {
         const val schedule = "appearance.themeSchedule"
         const val lowPowerOLED = "appearance.lowPowerOLED"
         const val appIcon = "appearance.appIcon"
+        const val fonts = "appearance.fonts"
+        const val lyrics = "appearance.lyrics"
+        const val lockScreen = "appearance.lockScreen"
     }
 
     private var storage: VeloraStorage = MemoryStorage()
@@ -93,6 +96,9 @@ object VeloraAppearance {
     private val _schedule = MutableStateFlow(ThemeSchedule())
     private val _lowPowerOLED = MutableStateFlow(false)
     private val _appIcon = MutableStateFlow("original")
+    private val _fonts = MutableStateFlow(FontOptions())
+    private val _lyrics = MutableStateFlow(LyricsOptions())
+    private val _lockScreen = MutableStateFlow(LockScreenOptions())
 
     val theme: StateFlow<ThemeId> = _theme.asStateFlow()
     val customAccent: StateFlow<Rgb> = _customAccent.asStateFlow()
@@ -122,6 +128,12 @@ object VeloraAppearance {
     val lowPowerOLED: StateFlow<Boolean> = _lowPowerOLED.asStateFlow()
     /** The launcher icon chosen in App Icon (the phone app switches its activity alias). */
     val appIcon: StateFlow<String> = _appIcon.asStateFlow()
+    /** Font Studio: the interface's face and size, and the song titles'. */
+    val fonts: StateFlow<FontOptions> = _fonts.asStateFlow()
+    /** Lyrics Style Studio: the lyrics layout and everything it set. */
+    val lyrics: StateFlow<LyricsOptions> = _lyrics.asStateFlow()
+    /** Lock Screen Studio: the look of the media notification's artwork, apart from the player's. */
+    val lockScreen: StateFlow<LockScreenOptions> = _lockScreen.asStateFlow()
 
     /** Battery Saver, kept current by the phone app. Pure OLED Black follows it when asked. */
     val powerSave = MutableStateFlow(false)
@@ -168,6 +180,9 @@ object VeloraAppearance {
         _schedule.value = decode(s.get(Key.schedule), ThemeSchedule())
         _lowPowerOLED.value = s.get(Key.lowPowerOLED) == "true"
         _appIcon.value = s.get(Key.appIcon) ?: "original"
+        _fonts.value = decode(s.get(Key.fonts), FontOptions()).sanitised()
+        _lyrics.value = decode(s.get(Key.lyrics), LyricsOptions()).sanitised()
+        _lockScreen.value = decode(s.get(Key.lockScreen), LockScreenOptions()).sanitised()
     }
 
     private inline fun <reified T> decode(text: String?, fallback: T): T =
@@ -203,6 +218,9 @@ object VeloraAppearance {
     fun setSchedule(v: ThemeSchedule) { _schedule.value = v; storage.put(Key.schedule, encode(v)) }
     fun setLowPowerOLED(v: Boolean) { _lowPowerOLED.value = v; storage.put(Key.lowPowerOLED, v.toString()) }
     fun setAppIcon(v: String) { _appIcon.value = v; storage.put(Key.appIcon, v) }
+    fun setFonts(v: FontOptions) { val o = v.sanitised(); _fonts.value = o; storage.put(Key.fonts, encode(o)) }
+    fun setLyrics(v: LyricsOptions) { val o = v.sanitised(); _lyrics.value = o; storage.put(Key.lyrics, encode(o)) }
+    fun setLockScreen(v: LockScreenOptions) { val o = v.sanitised(); _lockScreen.value = o; storage.put(Key.lockScreen, encode(o)) }
 
     private fun setExperience(v: ExperiencePack?) { _experience.value = v; storage.put(Key.experience, v?.raw ?: "") }
 
@@ -292,6 +310,7 @@ object VeloraAppearance {
         player = _playerStyle.value.raw, progress = _progress.value, controls = _controlStyle.value.raw,
         density = _controlDensity.value.raw, miniPlayer = _miniPlayer.value.raw, artwork = _artwork.value.raw,
         glass = _glass.value.raw,
+        fonts = _fonts.value, lyrics = _lyrics.value, lockScreen = _lockScreen.value,
     ).sanitised()
 
     fun saveCustomPack(pack: CustomPack) {
@@ -322,6 +341,10 @@ object VeloraAppearance {
         setMiniPlayer(MiniPlayerStyle.stored(pack.miniPlayer))
         setArtwork(ArtworkPresentation.stored(pack.artwork))
         setGlass(GlassIntensity.stored(pack.glass))
+        // A pack saved before the studios carries no fonts or lyrics, and leaves them as they are.
+        pack.fonts?.let(::setFonts)
+        pack.lyrics?.let(::setLyrics)
+        pack.lockScreen?.let(::setLockScreen)
         setExperience(null)
         setCustomPackId(pack.id)
     }
@@ -377,12 +400,16 @@ object VeloraAppearance {
     fun resetLayouts() { setHomeStyle(HomeStyle.default); setLibrary(LibraryAppearance.STANDARD); setLayoutColors(false) }
     fun resetPlayerLayouts() { setPlayerStyle(PlayerStyle.default); setPlayerBackdrop(0.85f); setVinylTurns(true) }
     fun resetProgress() = setProgress(ProgressOptions())
+    fun resetFonts() = setFonts(FontOptions())
+    fun resetLyrics() = setLyrics(LyricsOptions())
+    fun resetLockScreen() = setLockScreen(LockScreenOptions())
     fun resetControls() { setControlStyle(ControlStyle.CLASSIC); setControlDensity(ControlDensity.AUTOMATIC); setArtwork(ArtworkPresentation.AUTOMATIC); setHideControls(false) }
 
     /** Back to the defaults. Saved custom themes and packs are the person's work: a reset never deletes them. */
     fun resetAll() {
         resetThemes(); resetBackgrounds(); resetLayouts(); resetPlayerLayouts(); resetProgress(); resetControls()
         setMotion(MotionIntensity.BALANCED); setGlass(GlassIntensity.STANDARD); setMiniPlayer(MiniPlayerStyle.LIQUID_GLASS)
+        resetFonts(); resetLyrics(); resetLockScreen()
         setExperience(null); setCustomPackId(null)
     }
 }

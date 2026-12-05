@@ -435,6 +435,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        com.music.bitchord.ui.theme.installVeloraFonts()
         // Before the composition, so a cold launch from a widget's artwork has
         // the request already standing by the time BitChordApp first reads it.
         PlayerDeepLink.consume(intent)
@@ -739,6 +740,7 @@ private fun BitChordApp(
     var showLyricsOffset by remember { mutableStateOf(false) }
     // VELORA: Player Appearance, from the player's ⋯ menu.
     var showPlayerAppearance by remember { mutableStateOf(false) }
+    var showLyricsStyle by remember { mutableStateOf(false) }
     // VELORA: the Appearance sheet, from Home's palette button.
     var showAppearance by remember { mutableStateOf(false) }
     /**
@@ -5129,12 +5131,18 @@ private fun BitChordApp(
                             if (reduceDynamicBlur) Modifier else Modifier.hazeSource(playerMenuHaze),
                         ),
                     ) {
-                        CompositionLocalProvider(LocalPlayerDock provides activeDock) {
+                        CompositionLocalProvider(
+                            LocalPlayerDock provides activeDock,
+                            com.music.bitchord.ui.velora.LocalOpenLyricsStyle provides { showLyricsStyle = true },
+                        ) {
                             nowPlaying(playerSong)
                         }
                     }
                     if (showPlayerAppearance) {
                         com.music.bitchord.ui.velora.PlayerAppearanceSheet(onDismiss = { showPlayerAppearance = false })
+                    }
+                    if (showLyricsStyle) {
+                        com.music.bitchord.ui.velora.LyricsStyleSheet(onDismiss = { showLyricsStyle = false })
                     }
                     IosMenuPopover(
                         item = songActions?.takeIf { songMenuOrigin == null && menuFromPlayer },

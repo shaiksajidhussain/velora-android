@@ -89,12 +89,12 @@ fun LyricsSidePanel(
                     )
                 },
                 translationToggle = {
-                    TranslationToggleButton(
+                    LyricsStyleAndTranslation(enabled = !lyrics.isNullOrEmpty()) { TranslationToggleButton(
                         state = lyricsTranslation.translationState,
                         showingTranslation = lyricsTranslation.showingTranslation,
                         enabled = !lyrics.isNullOrEmpty(),
                         onClick = lyricsTranslation.toggleTranslation,
-                    )
+                    ) }
                 },
             ) { panelModifier ->
                 LyricsTranslationMotion(

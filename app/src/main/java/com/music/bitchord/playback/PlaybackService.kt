@@ -978,6 +978,12 @@ class PlaybackService : MediaLibraryService() {
     private var serviceLyricsJob: Job? = null
     private var serviceLyrics: List<LyricLine>? = null
     private var lastPublishedSubtitle: String? = null
+    /**
+     * Lock Screen Studio's look for the session artwork, or null for the plain cover (Original,
+     * or Battery Saver on). Read by the session player on every metadata read, so it's a cached
+     * value, kept current from the appearance store; see [followLockScreenLook].
+     */
+    @Volatile private var lockLook: com.music.bitchord.ui.velora.LockScreenStyle? = null
     private var lyricsTickerJob: Job? = null
 
     /**
@@ -2019,8 +2025,14 @@ class PlaybackService : MediaLibraryService() {
             .setId(SESSION_ID)
             .setSessionActivity(sessionActivity())
             .setSessionExtras(transportSlotReservations())
+            .setBitmapLoader(
+                androidx.media3.session.CacheBitmapLoader(
+                    StyledBitmapLoader(androidx.media3.datasource.DataSourceBitmapLoader(this)),
+                ),
+            )
             .build()
         refreshCustomLayouts()
+        followLockScreenLook()
 
         // Last, so a receiver that outlived the app is adopted by a service
         // whose queue is already restored.
@@ -2057,6 +2069,7 @@ class PlaybackService : MediaLibraryService() {
         lockedTransport = { playing -> partySync?.onLockedTransport(playing) == true },
         cast = speakers,
         onShuffleRequest = ::toggleShuffleFromSession,
+        lockLook = { lockLook },
     ) { lastPublishedSubtitle }
 
     /**
@@ -8821,6 +8834,31 @@ class PlaybackService : MediaLibraryService() {
         updateLyricSubtitle()
     }
 
+    /**
+     * Keeps [lockLook] in step with Lock Screen Studio and Battery Saver. When it changes, the
+     * player's playlist metadata gets an internal marker so the session re-reads the metadata
+     * (and so the marked artwork link) at once, rather than on the next track. Nothing runs
+     * between changes: no timer, no rendering.
+     */
+    private fun followLockScreenLook() {
+        val appearance = com.music.bitchord.ui.velora.VeloraAppearance
+        val power = getSystemService(POWER_SERVICE) as android.os.PowerManager
+        appearance.powerSave.value = power.isPowerSaveMode
+        lockLook = appearance.lockScreen.value.activeStyle(power.isPowerSaveMode)
+        scope.launch {
+            kotlinx.coroutines.flow.combine(appearance.lockScreen, appearance.powerSave) { options, saving ->
+                options.activeStyle(saving)
+            }.collect { look ->
+                if (look == lockLook) return@collect
+                lockLook = look
+                val exoPlayer = player ?: return@collect
+                exoPlayer.playlistMetadata = exoPlayer.playlistMetadata.buildUpon()
+                    .setStation("$LOCK_LOOK_NUDGE${look?.raw ?: "plain"}")
+                    .build()
+            }
+        }
+    }
+
     private fun updateLyricSubtitle() {
         val exoPlayer = player ?: return
         val currentSong = exoPlayer.currentMediaItem?.toSong() ?: return
@@ -8905,6 +8943,7 @@ class PlaybackService : MediaLibraryService() {
         private val onQueueUndoRouteChanged: () -> Unit,
         /** Flips the app's own shuffle — the queue edit in [QueueShuffle]. */
         private val onShuffleRequest: () -> Unit,
+        private val lockLook: () -> com.music.bitchord.ui.velora.LockScreenStyle?,
         private val getSubtitle: () -> String?,
     ) : ForwardingPlayer(player), CastSink {
 
@@ -9428,7 +9467,14 @@ class PlaybackService : MediaLibraryService() {
         }
 
         override fun getMediaMetadata(): MediaMetadata {
-            val base = wrappedPlayer.mediaMetadata
+            var base = wrappedPlayer.mediaMetadata
+            // The look-change nudge ([LOCK_LOOK_NUDGE]) is internal: it never leaves the service.
+            if (base.station?.startsWith(LOCK_LOOK_NUDGE) == true) base = base.buildUpon().setStation(null).build()
+            // Lock Screen Studio: the artwork link carries the look, which the session's
+            // [StyledBitmapLoader] composes once per track and look.
+            val look = lockLook()
+            val artwork = base.artworkUri
+            if (look != null && artwork != null) base = base.buildUpon().setArtworkUri(LockScreenArtwork.mark(artwork, look)).build()
             val subtitle = getSubtitle()
             return if (!subtitle.isNullOrBlank()) {
                 base.buildUpon().setSubtitle(subtitle).build()
@@ -10562,6 +10608,8 @@ class PlaybackService : MediaLibraryService() {
 
         const val CHANNEL_ID = "bitchord_playback"
         const val SESSION_ID = "BitChordPlayback"
+        /** Prefix of the internal playlist-metadata marker that makes the session re-read a new lock-screen look. */
+        const val LOCK_LOOK_NUDGE = "velora.lockLook."
 
         /** How often played-seconds are sampled off the player. */
         const val PROGRESS_SAMPLE_MS = 5_000L

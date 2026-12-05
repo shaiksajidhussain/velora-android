@@ -28,7 +28,11 @@ class VeloraAppearanceTest {
 
     @Test
     fun catalogueSizesMatchIos() {
-        assertEquals(20, HomeStyle.entries.size)
+        assertEquals(26, HomeStyle.entries.size)
+        assertEquals(listOf(HomeStyle.COVERFLOW, HomeStyle.RADIO_DIAL, HomeStyle.POLAROID_WALL, HomeStyle.NATIVE_ELEGANCE), HomeStyle.entries.take(4))
+        assertEquals(HomeStyle.SIGNATURE, HomeStyle.entries.last())
+        assertEquals(HomeStyle.COVERFLOW, HomeStyle.entries.first())
+        assertEquals(HomeStyle.COVERFLOW, HomeStyle.default)
         assertEquals(13, PlayerStyle.entries.size)
         assertEquals(6, LibraryAppearance.entries.size)
         assertEquals(9, ProgressStyle.entries.size)
@@ -63,18 +67,18 @@ class VeloraAppearanceTest {
     @Test
     fun settersPersistUnderIosKeysAndReload() {
         VeloraAppearance.setTheme(ThemeId.OCEAN)
-        VeloraAppearance.setHomeStyle(HomeStyle.COVERFLOW)
+        VeloraAppearance.setHomeStyle(HomeStyle.MOSAIC_FLOW)
         VeloraAppearance.setPlayerStyle(PlayerStyle.GLASS)
         VeloraAppearance.setProgress(ProgressOptions(style = ProgressStyle.WAVE, thickness = 8.0))
         assertEquals("ocean", store.get("appearance.theme"))
-        assertEquals("coverflow", store.get("appearance.homeStyle"))
+        assertEquals("mosaicFlow", store.get("appearance.homeStyle"))
         assertEquals("glass", store.get("appearance.playerStyle"))
 
         VeloraAppearance.attach(MemoryStorage())
         assertEquals(ThemeId.SYSTEM, VeloraAppearance.theme.value)
         VeloraAppearance.attach(store)
         assertEquals(ThemeId.OCEAN, VeloraAppearance.theme.value)
-        assertEquals(HomeStyle.COVERFLOW, VeloraAppearance.homeStyle.value)
+        assertEquals(HomeStyle.MOSAIC_FLOW, VeloraAppearance.homeStyle.value)
         assertEquals(PlayerStyle.GLASS, VeloraAppearance.playerStyle.value)
         assertEquals(ProgressStyle.WAVE, VeloraAppearance.progress.value.style)
         assertEquals(8.0, VeloraAppearance.progress.value.thickness)
@@ -317,6 +321,20 @@ class VeloraAppearanceTest {
             before.zip(after).forEach { (b, a) -> assertNotEquals(b, a) }
             assertTrue(VeloraAppearance.theme.value in VeloraAppearance.RANDOM_THEMES)
             assertNull(VeloraAppearance.experience.value)
+        }
+    }
+
+    /** Random is for the look: fonts and the lyrics style stay as the person set them. */
+    @Test
+    fun randomLeavesFontsAndLyricsAlone() {
+        val fonts = FontOptions(ui = FontFamilyChoice.ROUNDED, titles = FontFamilyChoice.EDITORIAL)
+        val lyrics = LyricsLayout.KARAOKE.preset.copy(scale = 1.1)
+        VeloraAppearance.setFonts(fonts)
+        VeloraAppearance.setLyrics(lyrics)
+        repeat(20) {
+            VeloraAppearance.applyRandom()
+            assertEquals(fonts, VeloraAppearance.fonts.value)
+            assertEquals(lyrics, VeloraAppearance.lyrics.value)
         }
     }
 }

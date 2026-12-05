@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.ui.velora.songTitle
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
@@ -2657,12 +2658,12 @@ fun NowPlayingScreen(
                                 )
                             },
                             translationToggle = {
-                                TranslationToggleButton(
+                                LyricsStyleAndTranslation(enabled = !lyrics.isNullOrEmpty()) { TranslationToggleButton(
                                     state = lyricsTranslation.translationState,
                                     showingTranslation = lyricsTranslation.showingTranslation,
                                     enabled = !lyrics.isNullOrEmpty(),
                                     onClick = lyricsTranslation.toggleTranslation,
-                                )
+                                ) }
                             },
                         ) { panelModifier ->
                             LyricsTranslationMotion(
@@ -4310,7 +4311,7 @@ fun NowPlayingScreen(
                                             text = song.title,
                                             style = MaterialTheme.typography.titleLarge.copy(
                                                 fontSize = 20.sp,
-                                            ),
+                                            ).songTitle(),
                                             color = Color.White,
                                             enabled = scrolling,
                                             // Before the title, in the artist line's
@@ -4500,14 +4501,14 @@ fun NowPlayingScreen(
                                         .align(Alignment.BottomEnd)
                                         .graphicsLayer { alpha = translateFade },
                                 ) {
-                                    TranslationToggleButton(
+                                    LyricsStyleAndTranslation(enabled = translateShown && !lyrics.isNullOrEmpty()) { TranslationToggleButton(
                                         state = lyricsTranslation.translationState,
                                         showingTranslation = lyricsTranslation.showingTranslation,
                                         // Not tappable on the way out: a disc at 20%
                                         // opacity is on its way to gone, not a target.
                                         enabled = translateShown && !lyrics.isNullOrEmpty(),
                                         onClick = lyricsTranslation.toggleTranslation,
-                                    )
+                                    ) }
                                 }
                             }
                             // The bar arrives and leaves without a transition of its own:

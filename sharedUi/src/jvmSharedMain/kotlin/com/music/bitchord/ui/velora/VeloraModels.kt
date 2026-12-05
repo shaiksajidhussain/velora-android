@@ -43,29 +43,37 @@ enum class ThemeId(val raw: String, val title: String) {
 
 /** The ten Home layouts. Each draws the same feed with the same actions, in its own structure. */
 enum class HomeStyle(val raw: String, val title: String, val summary: String) {
-    SIGNATURE("signature", "VELORA Signature", "VELORA's own: arched artwork and a warm glow, in your theme's colours."),
+    // The gallery's order, as on iOS (stored values are the raw names, so reordering moves nothing anyone chose).
+    COVERFLOW("coverflow", "Coverflow", "A swipeable cover stage with depth while you swipe, then compact shelves."),
+    RADIO_DIAL("radioDial", "Radio Dial", "A tuning scale with the cover under the needle large, then numbered presets."),
+    POLAROID_WALL("polaroidWall", "Polaroid Wall", "Instant photos pinned at a slight tilt, captioned by hand in the white strip."),
     NATIVE_ELEGANCE("nativeElegance", "Native Elegance", "System-native: calm cards and clear hierarchy."),
     CINEMATIC("cinematic", "Cinematic", "A full-bleed hero and wide landscape cards, like opening titles."),
+    COMPACT_DAILY("compactDaily", "Compact Daily", "The most on one screen: shortcuts and list rows, no hero."),
+    TICKET_STUBS("ticketStubs", "Ticket Stubs", "Each release on a ticket: the cover, Admit One and a numbered stub to tear."),
+    TOP_PICKS("topPicks", "Top Picks", "Tall picture cards for your top picks, then rows of square covers with the title under each."),
+    QUICK_PICKS("quickPicks", "Quick Picks", "Songs four to a column you swipe through, collections in a two-row grid, a label over every heading."),
     MOSAIC_FLOW("mosaicFlow", "Mosaic Flow", "Artwork first: an asymmetric mosaic from edge to edge."),
     EDITORIAL_STUDIO("editorialStudio", "Editorial Studio", "A dated front page: one lead story, then numbered lists under hairlines."),
     COVER_STORIES("coverStories", "Cover Stories", "One release per card, the cover filling the screen; swipe through each shelf."),
-    COMPACT_DAILY("compactDaily", "Compact Daily", "The most on one screen: shortcuts and list rows, no hero."),
     MODULAR_BENTO("modularBento", "Modular Bento", "Tiles of different sizes, arranged like a bento box."),
     ARTIST_FIRST("artistFirst", "Artist First", "People before playlists: round portraits and artist-led cards."),
-    COVERFLOW("coverflow", "Coverflow", "A swipeable cover stage with depth while you swipe, then compact shelves."),
     GALLERY_WALL("galleryWall", "Gallery Wall", "Covers hung like framed art: matted frames of mixed sizes, each with a placard."),
     RECORD_CRATE("recordCrate", "Record Crate", "Record sleeves with the disc half out, flipped through sideways like a crate."),
     CARD_DECK("cardDeck", "Card Deck", "Each shelf a deck of cards: the top card large, the rest stacked behind as you swipe."),
-    POLAROID_WALL("polaroidWall", "Polaroid Wall", "Instant photos pinned at a slight tilt, captioned by hand in the white strip."),
-    RADIO_DIAL("radioDial", "Radio Dial", "A tuning scale with the cover under the needle large, then numbered presets."),
     TIMELINE("timeline", "Timeline", "Your listening along a line: each shelf a stop on a thin rail, read top to bottom."),
     MIXTAPE("mixtape", "Mixtape", "Every release a cassette: the cover on the label, reels in the window, Side A and B."),
     FILM_STRIP("filmStrip", "Film Strip", "Covers as frames on a strip of film, sprocket holes and frame numbers along the edge."),
     BOOKSHELF("bookshelf", "Bookshelf", "Spines standing on a shelf, one cover facing out; pull any title from the row."),
-    TICKET_STUBS("ticketStubs", "Ticket Stubs", "Each release on a ticket: the cover, Admit One and a numbered stub to tear.");
+    SPOTLIGHT("spotlight", "Spotlight", "One shelf at a time on a stage: switch shelves from the tabs, swipe the covers under the light."),
+    CHAPTERS("chapters", "Chapters", "Home as a book: every shelf a numbered chapter, and the page settles on each as you scroll."),
+    TYPESET("typeset", "Typeset", "Words first: titles set large like a type specimen, the cover a small plate beside them."),
+    GLASS_GALLERY("glassGallery", "Glass Gallery", "Each shelf on a slab of glass over its own blurred covers, in two rows you slide through."),
+    SIGNATURE("signature", "VELORA Signature", "VELORA's own: arched artwork and a warm glow, in your theme's colours.");
 
     companion object {
-        val default = SIGNATURE
+        /** Coverflow: the first Home a new install sees, and the first in the gallery (as on iOS). */
+        val default = COVERFLOW
         fun stored(raw: String?): HomeStyle = when (raw) {
             null -> default
             "modernLuxury", "editorialBento" -> EDITORIAL_STUDIO
@@ -437,8 +445,14 @@ data class CustomPack(
     val miniPlayer: String = MiniPlayerStyle.LIQUID_GLASS.raw,
     val artwork: String = ArtworkPresentation.AUTOMATIC.raw,
     val glass: String = GlassIntensity.STANDARD.raw,
+    /** Font Studio and Lyrics Style Studio (absent in packs made before them: those leave them alone). */
+    val fonts: FontOptions? = null,
+    val lyrics: LyricsOptions? = null,
+    /** Lock Screen Studio (absent in packs made before it: those leave the lock screen alone). */
+    val lockScreen: LockScreenOptions? = null,
 ) {
-    fun sanitised() = copy(name = name.trim().take(40).ifEmpty { "My Pack" }, progress = progress.sanitised())
+    fun sanitised() = copy(name = name.trim().take(40).ifEmpty { "My Pack" }, progress = progress.sanitised(),
+        fonts = fonts?.sanitised(), lyrics = lyrics?.sanitised(), lockScreen = lockScreen?.sanitised())
     fun duplicated() = copy(id = CustomTheme.newId(), name = "$name Copy")
 }
 
