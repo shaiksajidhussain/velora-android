@@ -480,10 +480,17 @@ private fun Backgrounds() {
     val tuning by VeloraAppearance.tuning.collectAsStateWithLifecycle()
     val theme = LocalVeloraTheme.current
     val dark = MaterialTheme.colorScheme.background.luminanceIsDark()
+    // The artwork backgrounds' tiles show the playing cover's own colours.
+    val art by VeloraNowPlaying.artworkUrl.collectAsStateWithLifecycle()
+    val palette = rememberArtworkPalette(art, dark = true)
 
-    Note("Every background is a still image: nothing animates, so none costs battery while you listen.")
+    Note("Every background is a still image: nothing animates, so none costs battery while you listen. The Artwork backgrounds change colour with the song.")
     Grid(AppBackground.entries, columns = 2) { bg ->
-        val spec = BackgroundSpec(bg, tuning, theme.accentColor, theme.canvasColor, bg.forcesDark || dark)
+        val spec = BackgroundSpec(
+            bg, tuning, theme.accentColor, theme.canvasColor, bg.forcesDark || dark,
+            artwork = palette?.takeIf { bg.followsArtwork }?.let { listOf(it.accent, it.wash, it.elevated) },
+            artworkBase = palette?.takeIf { bg.followsArtwork }?.let { Rgb.of(it.background).scaled(0.45).color },
+        )
         Column(Modifier.clickable { VeloraAppearance.setBackground(bg) }) {
             Box(
                 Modifier.fillMaxWidth().aspectRatio(1.4f).clip(RoundedCornerShape(16.dp))

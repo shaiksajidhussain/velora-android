@@ -51,7 +51,7 @@ data class BackgroundSpec(
  * its blur (iOS blurs Silk by 1.2 pt, Liquid Metal by 14 pt and Liquid by 28 pt).
  */
 private fun renderScale(background: AppBackground) = when (background) {
-    AppBackground.SILK -> 0.4f
+    AppBackground.SILK, AppBackground.ARTWORK_SILK -> 0.4f
     else -> 0f // Liquid Metal and Liquid: 2 pt a pixel, then a real Gaussian blur (see [blurPoints]).
 }
 
@@ -62,7 +62,7 @@ private fun renderScale(background: AppBackground) = when (background) {
  */
 private fun blurPoints(background: AppBackground) = when (background) {
     AppBackground.LIQUID_METAL -> 14f
-    AppBackground.LIQUID -> 28f
+    AppBackground.LIQUID, AppBackground.ARTWORK_LIQUID -> 28f
     else -> 0f
 }
 
@@ -75,9 +75,11 @@ private val renderCache = object : LinkedHashMap<Pair<BackgroundSpec, IntSize>, 
 
 /** Renders the textured layer of [spec] (Silk, Liquid Metal, Liquid) at a quarter of [size]; cached, bounded to four. */
 internal fun renderedLayer(spec: BackgroundSpec, size: IntSize, density: Float): ImageBitmap? {
-    if (spec.background !in setOf(AppBackground.SILK, AppBackground.LIQUID_METAL, AppBackground.LIQUID)) return null
+    if (spec.background !in TEXTURED) return null
     if (size.width <= 0 || size.height <= 0) return null
-    val key = spec.copy(tuning = BackgroundTuning(), artwork = null, artworkBase = null, canvas = Color.Transparent) to size
+    // The cover's colours are part of the key only for the layers drawn in them.
+    val art = if (spec.background.followsArtwork) spec.artwork else null
+    val key = spec.copy(tuning = BackgroundTuning(), artwork = art, artworkBase = null, canvas = Color.Transparent) to size
     renderCache[key]?.let { return it }
     val blur = blurPoints(spec.background)
     val scale = if (blur > 0f) 1f / (density * BLUR_POINTS_PER_PIXEL) else renderScale(spec.background)
@@ -94,6 +96,8 @@ internal fun renderedLayer(spec: BackgroundSpec, size: IntSize, density: Float):
                 AppBackground.SILK -> drawSilk(full, listOf(spec.accent, Rgb.of(0xE9D5FF).color, Rgb.of(0xFBCFE8).color), spec.dark)
                 AppBackground.LIQUID_METAL -> drawMetal(full, spec.accent, spec.dark)
                 AppBackground.LIQUID -> drawLiquid(full, spec.accent, spec.dark)
+                AppBackground.ARTWORK_SILK -> drawSilk(full, spec.artworkColors(), spec.dark)
+                AppBackground.ARTWORK_LIQUID -> drawLiquid(full, spec.artworkColors()[0], spec.dark)
                 else -> Unit
             }
         }
@@ -102,6 +106,14 @@ internal fun renderedLayer(spec: BackgroundSpec, size: IntSize, density: Float):
     renderCache[key] = result
     return result
 }
+
+/** The layers rendered once into a bitmap: the plain ones and their artwork-coloured twins. */
+private val TEXTURED = setOf(
+    AppBackground.SILK, AppBackground.LIQUID_METAL, AppBackground.LIQUID, AppBackground.ARTWORK_SILK, AppBackground.ARTWORK_LIQUID,
+)
+
+/** The playing cover's accent, wash and elevated colours; the accent three times until the cover is read. */
+internal fun BackgroundSpec.artworkColors(): List<Color> = artwork?.takeIf { it.isNotEmpty() } ?: listOf(accent, accent, accent)
 
 /**
  * [bitmap] Gaussian-blurred once (three box passes each way), on premultiplied colour, with
@@ -169,7 +181,7 @@ private inline fun DrawScope.scaleDraw(f: Float, block: DrawScope.() -> Unit) {
 
 /** The intensity over the canvas; light windows take the colour more gently so dark text stays legible. */
 internal fun BackgroundSpec.layerOpacity(): Float {
-    val i = if (background == AppBackground.LIQUID) 0.06f + 0.94f * tuning.intensity else 0.25f + 0.75f * tuning.intensity
+    val i = if (background == AppBackground.LIQUID || background == AppBackground.ARTWORK_LIQUID) 0.06f + 0.94f * tuning.intensity else 0.25f + 0.75f * tuning.intensity
     return if (dark) i else i * 0.55f
 }
 
@@ -187,7 +199,9 @@ fun DrawScope.drawVeloraBackground(spec: BackgroundSpec) {
     val filter = spec.brightnessFilter()
     when (spec.background) {
         AppBackground.THEME_CANVAS, AppBackground.PURE_BLACK -> Unit
-        AppBackground.SILK, AppBackground.LIQUID_METAL, AppBackground.LIQUID -> {
+        AppBackground.SILK, AppBackground.LIQUID_METAL, AppBackground.LIQUID, AppBackground.ARTWORK_SILK, AppBackground.ARTWORK_LIQUID -> {
+            // The cover's deep colour under its silk or pools, as Artwork Adaptive lays it.
+            if (spec.background.followsArtwork && spec.dark && spec.artworkBase != null) drawRect(spec.artworkBase, alpha = alpha)
             val bitmap = renderedLayer(spec, IntSize(size.width.roundToInt(), size.height.roundToInt()), density) ?: return
             drawImage(
                 bitmap, srcOffset = IntOffset.Zero, srcSize = IntSize(bitmap.width, bitmap.height),
@@ -204,7 +218,7 @@ fun DrawScope.drawVeloraBackground(spec: BackgroundSpec) {
             )
         }
         AppBackground.ARTWORK_ADAPTIVE -> {
-            val c = spec.artwork?.takeIf { it.isNotEmpty() } ?: listOf(spec.accent, spec.accent, spec.accent)
+            val c = spec.artworkColors()
             if (spec.dark && spec.artworkBase != null) drawRect(spec.artworkBase, alpha = alpha)
             fun pool(color: Color, a: Float, x: Float, y: Float, r: Float) = drawRect(
                 Brush.radialGradient(listOf(color.copy(alpha = a), Color.Transparent), Offset(size.width * x, size.height * y), r * density),

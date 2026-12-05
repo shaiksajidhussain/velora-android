@@ -158,13 +158,17 @@ enum class AppBackground(val raw: String, val title: String, val summary: String
     SOFT_LAVENDER("softLavender", "Soft Lavender", "A soft gradient of lilac and periwinkle."),
     SOFT_MINT("softMint", "Soft Mint", "A soft gradient of mint and pale aqua."),
     SOFT_SKY("softSky", "Soft Sky", "A soft gradient of pale blue and dawn pink."),
-    ARTWORK_ADAPTIVE("artworkAdaptive", "Artwork Adaptive", "A still wash of the playing cover's colours, changing with the song.");
+    ARTWORK_ADAPTIVE("artworkAdaptive", "Artwork Adaptive", "A still wash of the playing cover's colours, changing with the song."),
+    ARTWORK_SILK("artworkSilk", "Artwork Silk", "Satin folds in the playing cover's colours, changing with the song."),
+    ARTWORK_LIQUID("artworkLiquid", "Artwork Liquid", "Glossy pools of the playing cover's colours, changing with the song.");
 
     /** Whether the background replaces the pages' own canvas. */
     val isGlobal: Boolean get() = this != THEME_CANVAS
     /** Pure OLED Black pins the app dark, or its text would be black on black. */
     val forcesDark: Boolean get() = this == PURE_BLACK
     val takesTuning: Boolean get() = this != THEME_CANVAS && this != PURE_BLACK
+    /** Whether it takes its colours from the playing cover. */
+    val followsArtwork: Boolean get() = this == ARTWORK_ADAPTIVE || this == ARTWORK_SILK || this == ARTWORK_LIQUID
 
     companion object {
         fun stored(raw: String?): AppBackground = when (raw) {

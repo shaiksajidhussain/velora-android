@@ -5868,48 +5868,7 @@ private fun BitChordApp(
         // ---- Update available (once per launch; held until the welcome is done) ----
         if (showUpdateDialog && onboardingComplete) {
             updateNotice?.let { update ->
-                UpdateAvailableDialog(
-                    version = update.version,
-                    notes = update.notes,
-                    hazeState = hazeState,
-                    detail = AppUpdateChecker.describe(update),
-                    notice = update.blockedReason ?: if (update.reinstallRequired) {
-                        "This version is signed with VELORA's release key. Install it once from the download page: " +
-                            "uninstall this version first (this clears VELORA's local data). Later updates install here."
-                    } else null,
-                    onSkip = if (update.required) null else ({
-                        AppUpdateChecker.skip(update.build)
-                        showUpdateDialog = false
-                    }),
-                    // A download in progress keeps running behind the closed
-                    // sheet — only the sheet itself goes away. The top bar's
-                    // update icon reopens it onto whatever state it reached.
-                    // Closed before any download starts, it means Remind Me Later.
-                    onDismiss = {
-                        if (AppUpdateChecker.download.value is AppUpdateChecker.DownloadState.Idle) AppUpdateChecker.remindLater()
-                        showUpdateDialog = false
-                    },
-                    onDownload = {
-                        if (update.apkUrl != null) {
-                            scope.launch { AppUpdateChecker.downloadApk(context) }
-                        } else {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.releaseUrl)))
-                            showUpdateDialog = false
-                        }
-                    },
-                    onCancelDownload = {
-                        AppUpdateChecker.cancelDownload()
-                    },
-                    onInstall = {
-                        val ready = AppUpdateChecker.download.value as? AppUpdateChecker.DownloadState.Ready
-                        ready?.let { AppUpdateChecker.installApk(context, it.file) }
-                    },
-                    onOpenReleasePage = {
-                        AppUpdateChecker.resetDownload()
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.releaseUrl)))
-                        showUpdateDialog = false
-                    },
-                )
+                UpdateNoticeSheet(update, hazeState, scope, onClose = { showUpdateDialog = false })
             }
         }
 
@@ -6821,4 +6780,61 @@ private fun VeloraPowerSaveWatcher() {
             }
         }
     }
+}
+
+/**
+ * The update sheet, kept out of [BitChordApp]: that function sits at the JVM's 64 KB method limit,
+ * and the sheet's handlers alone were enough to push it over. [scope] is the app's own, so a
+ * download keeps running behind the closed sheet.
+ */
+@Composable
+private fun UpdateNoticeSheet(
+    update: AppUpdateChecker.UpdateInfo,
+    hazeState: HazeState,
+    scope: kotlinx.coroutines.CoroutineScope,
+    onClose: () -> Unit,
+) {
+    val context = LocalContext.current
+    UpdateAvailableDialog(
+        version = update.version,
+        notes = update.notes,
+        hazeState = hazeState,
+        detail = AppUpdateChecker.describe(update),
+        notice = update.blockedReason ?: if (update.reinstallRequired) {
+            "This version is signed with VELORA's release key. Install it once from the download page: " +
+                "uninstall this version first (this clears VELORA's local data). Later updates install here."
+        } else null,
+        onSkip = if (update.required) null else ({
+            AppUpdateChecker.skip(update.build)
+            onClose()
+        }),
+        // A download in progress keeps running behind the closed
+        // sheet — only the sheet itself goes away. The top bar's
+        // update icon reopens it onto whatever state it reached.
+        // Closed before any download starts, it means Remind Me Later.
+        onDismiss = {
+            if (AppUpdateChecker.download.value is AppUpdateChecker.DownloadState.Idle) AppUpdateChecker.remindLater()
+            onClose()
+        },
+        onDownload = {
+            if (update.apkUrl != null) {
+                scope.launch { AppUpdateChecker.downloadApk(context) }
+            } else {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.releaseUrl)))
+                onClose()
+            }
+        },
+        onCancelDownload = {
+            AppUpdateChecker.cancelDownload()
+        },
+        onInstall = {
+            val ready = AppUpdateChecker.download.value as? AppUpdateChecker.DownloadState.Ready
+            ready?.let { AppUpdateChecker.installApk(context, it.file) }
+        },
+        onOpenReleasePage = {
+            AppUpdateChecker.resetDownload()
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.releaseUrl)))
+            onClose()
+        },
+    )
 }

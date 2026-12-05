@@ -62,7 +62,7 @@ fun rememberVeloraWindow(upstreamDark: Boolean): VeloraWindowState {
         else -> chosen
     }
     val studio = customThemes.firstOrNull { it.id == customThemeId } ?: customThemes.firstOrNull()
-    val needsArt = active == ThemeId.ADAPTIVE || background == AppBackground.ARTWORK_ADAPTIVE
+    val needsArt = active == ThemeId.ADAPTIVE || background.followsArtwork
     val palette = if (needsArt && art != null) rememberArtworkPalette(art, dark = true) else null
     val artPair = palette?.let { Rgb.of(it.background) to Rgb.of(it.accent) }
     val probe = AppearanceTheme.resolve(active, upstreamDark, customAccent, artPair, studio)
