@@ -305,6 +305,8 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
                 // Covers filed on the SMB share; anything else falls
                 // through to Coil's own fetchers. See SmbCoverFetcher.
                 add(SmbCoverFetcher.Factory())
+                // The Liked Songs box on Home, drawn rather than downloaded. See LikedTileFetcher.
+                add(com.music.bitchord.ui.velora.LikedTileFetcher.Factory())
                 // Artist signatures are usually SVG, which Coil can't
                 // decode without this. See ArtistSignatureRepository.
                 add(SvgDecoder.Factory())

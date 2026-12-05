@@ -158,6 +158,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     private val _homeRecentlyPlayedLoading = MutableStateFlow(false)
+    /** The listener's liked songs: Home's first row in every layout. Signed in only. */
+    private val _homeLiked = MutableStateFlow<HomeShelf?>(null)
+    val homeLiked: StateFlow<HomeShelf?> = _homeLiked.asStateFlow()
+    /** Whose likes [_homeLiked] holds, so another listener's never lead this one's page. */
+    private var homeLikedFor: String? = null
     val homeRecentlyPlayedLoading: StateFlow<Boolean> = _homeRecentlyPlayedLoading.asStateFlow()
     private val homeLoadGeneration = AtomicLong(0L)
 
@@ -1868,6 +1873,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         homeSeenTitles.clear()
         _homeLoadingMore.value = false
         _homeRecentlyPlayedLoading.value = _signedIn.value
+        if (!_signedIn.value || homeLikedFor != identity) _homeLiked.value = null
         // The core feed plus one browse per supplement. Recently played is left
         // out: it has its own skeleton at the head of the page rather than the
         // one at the tail.
@@ -1892,6 +1898,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
             if (_signedIn.value) {
+                launch { refreshHomeLiked(identity) }
                 launch {
                     YtMusicRepository.homeRecentlyPlayed()
                         .onSuccess { shelf ->
@@ -2037,8 +2044,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Refreshes the core feed without blanking the current Play page first. */
+    /** Fetches the liked songs row for [identity]; a failure keeps whatever is showing. */
+    private suspend fun refreshHomeLiked(identity: String?) {
+        YtMusicRepository.homeLikedSongs().onSuccess { shelf ->
+            if (identity != listenerKey()) return@onSuccess
+            homeLikedFor = identity
+            _homeLiked.value = shelf
+        }
+    }
+
     private suspend fun refreshHome(identity: String?) = coroutineScope {
         val recent = if (_signedIn.value) async { YtMusicRepository.homeRecentlyPlayed() } else null
+        if (_signedIn.value) launch { refreshHomeLiked(identity) }
         // Top Picks keeps to its hour; a pull refreshes the feed, not the
         // picks, unless the hour has already turned over.
         if (topPicksJob?.isActive != true) loadTopPicks(identity, rebuild = false)

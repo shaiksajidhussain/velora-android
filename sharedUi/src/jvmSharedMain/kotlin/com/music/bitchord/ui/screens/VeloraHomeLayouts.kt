@@ -195,6 +195,14 @@ internal fun HomeStyle.topPickForm(count: Int): TopPickForm? {
         HomeStyle.COVERFLOW -> TopPickForm({ 112.dp }, 1f, RoundedCornerShape(10.dp), spacing = 10.dp, captionBelow = true, header = header)
         HomeStyle.TOP_PICKS -> TopPickForm({ 150.dp }, 1f, RoundedCornerShape(8.dp), spacing = 12.dp, captionBelow = true, header = header)
         HomeStyle.QUICK_PICKS -> TopPickForm({ 104.dp }, 1f, RoundedCornerShape(6.dp), spacing = 12.dp, captionBelow = true, header = header)
+        HomeStyle.SHORTCUT_GRID -> TopPickForm({ 164.dp }, 1f, RoundedCornerShape(10.dp), spacing = 14.dp, captionBelow = true, header = header)
+        HomeStyle.MOOD_GRADIENT -> TopPickForm({ 184.dp }, 1f, RoundedCornerShape(22.dp), spacing = 14.dp, captionBelow = true, header = header)
+        HomeStyle.STORY_RINGS -> TopPickForm({ 150.dp }, 150f / 220f, RoundedCornerShape(18.dp), spacing = 12.dp, header = header)
+        HomeStyle.NEON_NIGHT -> TopPickForm({ 148.dp }, 1f, RoundedCornerShape(12.dp), spacing = 16.dp, captionBelow = true, header = header)
+        HomeStyle.DAILY_MIX_TILES -> TopPickForm({ 156.dp }, 156f / 196f, RoundedCornerShape(14.dp), spacing = 12.dp, header = header)
+        HomeStyle.MAGAZINE_COVER -> TopPickForm({ 210.dp }, 210f / 150f, RoundedCornerShape(2.dp), spacing = 18.dp, captionBelow = true, header = header)
+        HomeStyle.VINYL_WALL -> TopPickForm({ 140.dp }, 1f, RoundedCornerShape(3.dp), spacing = 14.dp, captionBelow = true, header = header)
+        HomeStyle.MINIMAL_MONO -> TopPickForm({ 128.dp }, 1f, RoundedCornerShape(0.dp), spacing = 16.dp, captionBelow = true, header = header)
         HomeStyle.SPOTLIGHT, HomeStyle.CHAPTERS, HomeStyle.TYPESET, HomeStyle.GLASS_GALLERY ->
             TopPickForm({ 132.dp }, 1f, RoundedCornerShape(14.dp), spacing = 12.dp, captionBelow = true, header = header)
         else -> objectTopPickForm(count)
@@ -204,7 +212,7 @@ internal fun HomeStyle.topPickForm(count: Int): TopPickForm? {
 // MARK: - The feed
 
 /** Whether the shelf at [index] is the signed-in Recents shelf. */
-private fun HomeShelf.isRecents(index: Int) = index == 0 && title.equals("Recents", ignoreCase = true)
+private fun HomeShelf.isRecents() = title.equals("Recents", ignoreCase = true)
 
 /**
  * The feed in a VELORA layout. The hero is the lead shelf, or the one after Recents when Recents leads
@@ -218,7 +226,8 @@ internal fun LazyListScope.veloraShelves(
     onMoodSlot: (LazyListScope.() -> Unit)?,
     onNearEnd: () -> Unit = {},
 ) {
-    val heroIndex = if (shelves.firstOrNull()?.isRecents(0) == true && shelves.size > 1) 1 else 0
+    // The caller puts the layout's own opening first and Recents second (homeLeadOrdered).
+    val heroIndex = 0
     if (style.drawsWholeFeed) {
         // Spotlight: the shelves as tabs, one on the stage at a time.
         item(key = "velora-spotlight", contentType = style.raw) {
@@ -237,7 +246,7 @@ internal fun LazyListScope.veloraShelves(
                 when {
                     shelf.items.isEmpty() -> Unit
                     shelf.layout == ShelfLayout.VIDEO -> Shelf(shelf, open, onItemLongPress)
-                    index == heroIndex -> StyledHero(style, shelf, width, open, onItemLongPress)
+                    index == heroIndex && !shelf.isRecents() -> StyledHero(style, shelf, width, open, onItemLongPress)
                     else -> StyledRow(style, shelf, index, width, open, onItemLongPress)
                 }
             }
@@ -247,11 +256,36 @@ internal fun LazyListScope.veloraShelves(
 
 // MARK: - Rows
 
+/** A row that leads the page above the feed (Liked songs), in [style]'s own row form. */
+@Composable
+internal fun VeloraLeadRow(style: HomeStyle, shelf: HomeShelf, width: Dp, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) =
+    StyledRow(style, shelf, 1, width, open, hold)
+
+/** One Home Studio section, in one of the layouts' own forms (iOS: HomeStudioSection). */
+@Composable
+internal fun HomeStudioSectionView(
+    entry: com.music.bitchord.ui.velora.HomeStudioEntry,
+    shelf: HomeShelf,
+    width: Dp,
+    open: (ShelfItem) -> Unit,
+    hold: ((ShelfItem) -> Unit)?,
+) {
+    when (entry.style) {
+        com.music.bitchord.ui.velora.HomeSectionStyle.CINEMATIC_HERO -> StyledHero(HomeStyle.CINEMATIC, shelf, width, open, hold)
+        com.music.bitchord.ui.velora.HomeSectionStyle.MOSAIC -> StyledHero(HomeStyle.MOSAIC_FLOW, shelf, width, open, hold)
+        com.music.bitchord.ui.velora.HomeSectionStyle.BENTO -> StyledHero(HomeStyle.MODULAR_BENTO, shelf, width, open, hold)
+        com.music.bitchord.ui.velora.HomeSectionStyle.PORTRAITS -> StyledRow(HomeStyle.ARTIST_FIRST, shelf, 1, width, open, hold)
+        com.music.bitchord.ui.velora.HomeSectionStyle.COMPACT_GRID -> StyledRow(HomeStyle.QUICK_PICKS, shelf, 1, width, open, hold)
+        com.music.bitchord.ui.velora.HomeSectionStyle.CAROUSEL -> Shelf(shelf, open, hold)
+    }
+}
+
 @Composable
 private fun StyledRow(style: HomeStyle, shelf: HomeShelf, index: Int, width: Dp, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
     if (style.isObject) return ObjectRow(style, shelf, index, width, open, hold)
     if (style.isPremium) return PremiumRow(style, shelf, index, width, open, hold)
     if (style.isStreaming) return StreamingRow(style, shelf, index, width, open, hold)
+    if (style.isAesthetic) return AestheticRow(style, shelf, index, width, open, hold)
     val inner = width - Gutter * 2
     Column(Modifier.padding(bottom = if (style == HomeStyle.COMPACT_DAILY) 14.dp else 26.dp)) {
         StyledHeader(style, shelf)
@@ -496,6 +530,7 @@ private fun StyledHero(style: HomeStyle, shelf: HomeShelf, width: Dp, open: (She
     if (style.isObject) return ObjectHero(style, shelf, width, open, hold)
     if (style.isPremium) return PremiumHero(style, shelf, width, open, hold)
     if (style.isStreaming) return StreamingHero(style, shelf, width, open, hold)
+    if (style.isAesthetic) return AestheticHero(style, shelf, width, open, hold)
     val theme = LocalVeloraTheme.current
     val tokens = LocalVeloraTokens.current
     val items = shelf.items

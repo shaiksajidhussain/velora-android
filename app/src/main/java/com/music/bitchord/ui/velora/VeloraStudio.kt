@@ -145,6 +145,7 @@ enum class VeloraPage(val title: String) {
     THEMES("Themes"),
     BACKGROUNDS("Backgrounds"),
     HOME("Home Layout"),
+    HOME_STUDIO("Home Studio"),
     PLAYER("Player Layout"),
     LIBRARY("Library Layout"),
     PROGRESS("Progress Bar Studio"),
@@ -179,6 +180,7 @@ fun VeloraStudioPage(page: VeloraPage, contentPadding: PaddingValues, onBack: ()
                 VeloraPage.THEMES -> Themes()
                 VeloraPage.BACKGROUNDS -> Backgrounds()
                 VeloraPage.HOME -> HomeGallery()
+                VeloraPage.HOME_STUDIO -> HomeStudioPage()
                 VeloraPage.PLAYER -> PlayerGallery()
                 VeloraPage.LIBRARY -> LibraryGallery()
                 VeloraPage.PROGRESS -> ProgressStudio()
@@ -251,7 +253,7 @@ private fun Hub() {
         SettingsRow(Icons.Rounded.Wallpaper, "Background", value = bg.title, onClick = { open(VeloraPage.BACKGROUNDS) })
     }
     SettingsGroup(header = "Layouts") {
-        SettingsRow(Icons.Rounded.Home, "Home", value = home.title, onClick = { open(VeloraPage.HOME) })
+        SettingsRow(Icons.Rounded.Home, "Home", value = if (VeloraAppearance.homeStudio.collectAsStateWithLifecycle().value.enabled) "Home Studio" else home.title, onClick = { open(VeloraPage.HOME) })
         RowDivider()
         SettingsRow(Icons.Rounded.PlayCircle, "Player", value = player.title, onClick = { open(VeloraPage.PLAYER) })
         RowDivider()
@@ -518,9 +520,19 @@ private fun Backgrounds() {
 @Composable
 private fun HomeGallery() {
     val chosen by VeloraAppearance.homeStyle.collectAsStateWithLifecycle()
+    val studio by VeloraAppearance.homeStudio.collectAsStateWithLifecycle()
+    val open = LocalVeloraNavigate.current
+    SettingsGroup(topSpacing = 4.dp) {
+        SettingsRow(
+            Icons.Rounded.AutoAwesome, "Home Studio",
+            subtitle = "Build your own Home: choose the sections, their order and the style of each.",
+            value = if (studio.enabled) "On" else null,
+            onClick = { open(VeloraPage.HOME_STUDIO) },
+        )
+    }
     Note("${HomeStyle.entries.size} ways to lay out Listen Now.")
     Grid(HomeStyle.entries, columns = 2) { s ->
-        LayoutCard(s.title, s.summary, chosen == s, { VeloraAppearance.setHomeStyle(s) }) { homeSketch(s, it) }
+        LayoutCard(s.title, s.summary, !studio.enabled && chosen == s, { VeloraAppearance.setHomeStyle(s) }) { homeSketch(s, it) }
     }
     ResetGroup("Reset Layouts") { VeloraAppearance.resetLayouts() }
 }
@@ -1592,6 +1604,86 @@ private fun DrawScope.homeSketch(st: HomeStyle, k: Sketch) {
             lines(s, 0.08f, 0.98f, 1, 0.4f)
             repeat(2) { row -> repeat(4) { i -> box(t, 0.06f + i * 0.23f, 1.06f + row * 0.24f, 0.2f, 0.2f, 0.02f) } }
         }
+        HomeStyle.SHORTCUT_GRID -> {
+            // Chips, then eight shortcut tiles two to a row, then big squares.
+            box(a, 0.06f, 0.08f, 0.18f, 0.07f, 0.035f); box(t, 0.27f, 0.08f, 0.22f, 0.07f, 0.035f); box(t, 0.52f, 0.08f, 0.3f, 0.07f, 0.035f)
+            repeat(4) { r -> repeat(2) { c ->
+                val x = 0.06f + c * 0.46f; val y = 0.22f + r * 0.15f
+                box(t, x, y, 0.42f, 0.12f, 0.015f); box(a.copy(alpha = 0.8f), x, y, 0.12f, 0.12f, 0.01f); lines(s, x + 0.15f, y + 0.045f, 1, 0.2f)
+            } }
+            lines(s, 0.06f, 0.86f, 1, 0.4f)
+            repeat(2) { box(t, 0.06f + it * 0.46f, 0.94f, 0.42f, 0.42f, 0.03f) }
+        }
+        HomeStyle.MOOD_GRADIENT -> {
+            // Two bands of colour, each with big rounded cards.
+            repeat(2) { band ->
+                val y = 0.06f + band * 0.74f
+                drawRect(Brush.verticalGradient(listOf(a.copy(alpha = 0.55f), Color.Transparent), size.width * y, size.width * (y + 0.68f)),
+                    Offset(size.width * 0.02f, size.width * y), Size(size.width * 0.96f, size.width * 0.68f))
+                lines(s, 0.08f, y + 0.06f, 1, 0.5f)
+                val side = if (band == 0) 0.52f else 0.4f
+                repeat(2) { box(t, 0.08f + it * (side + 0.04f), y + 0.16f, side, side, 0.06f) }
+            }
+        }
+        HomeStyle.STORY_RINGS -> {
+            // Rings along the top, then tall cards.
+            repeat(4) { i ->
+                val cx = 0.15f + i * 0.235f
+                drawCircle(a, size.width * 0.095f, Offset(size.width * cx, size.width * 0.16f), style = Stroke(size.width * 0.012f))
+                dot(t, cx, 0.16f, 0.078f)
+            }
+            lines(s, 0.08f, 0.34f, 1, 0.4f)
+            repeat(2) { i -> box(if (i == 0) a.copy(alpha = 0.8f) else t, 0.06f + i * 0.6f, 0.44f, 0.56f, 0.84f, 0.05f) }
+        }
+        HomeStyle.NEON_NIGHT -> {
+            drawRect(Color(0xFF05030A))
+            dot(a, 0.08f, 0.1f, 0.022f); lines(Color.White.copy(alpha = 0.8f), 0.14f, 0.09f, 1, 0.4f)
+            box(t, 0.06f, 0.18f, 0.88f, 0.6f, 0.04f)
+            drawRoundRect(a, Offset(size.width * 0.06f, size.width * 0.18f), Size(size.width * 0.88f, size.width * 0.6f), CornerRadius(size.width * 0.04f), style = Stroke(size.width * 0.01f))
+            repeat(3) { r ->
+                val y = 0.86f + r * 0.16f
+                box(a, 0.06f, y + 0.03f, 0.06f, 0.04f, 0.005f)
+                drawRoundRect(a.copy(alpha = 0.7f), Offset(size.width * 0.16f, size.width * y), Size(size.width * 0.11f, size.width * 0.11f), CornerRadius(size.width * 0.015f), style = Stroke(size.width * 0.006f))
+                lines(Color.White.copy(alpha = 0.7f), 0.32f, y + 0.03f, 1, 0.5f)
+            }
+        }
+        HomeStyle.DAILY_MIX_TILES -> {
+            lines(s, 0.08f, 0.08f, 1, 0.4f)
+            val colors = listOf(Color(0xFF1C9973), Color(0xFFDB5433), Color(0xFF524DD1), Color(0xFFD69E1F))
+            repeat(2) { r -> repeat(2) { c ->
+                val x = 0.06f + c * 0.46f; val y = 0.18f + r * 0.56f
+                box(colors[r * 2 + c], x, y, 0.42f, 0.5f, 0.04f)
+                box(t, x + 0.18f, y + 0.12f, 0.2f, 0.2f, 0.02f)
+                lines(Color.White, x + 0.04f, y + 0.4f, 1, 0.24f)
+            } }
+        }
+        HomeStyle.MAGAZINE_COVER -> {
+            box(a.copy(alpha = 0.85f), 0.06f, 0.08f, 0.88f, 1.12f, 0.02f)
+            box(Color.White, 0.1f, 0.12f, 0.5f, 0.08f, 0.01f)
+            repeat(3) { lines(Color.White.copy(alpha = 0.8f), 0.12f, 0.5f + it * 0.08f, 1, 0.36f) }
+            box(Color.White, 0.1f, 0.98f, 0.7f, 0.07f, 0.01f)
+            lines(s, 0.08f, 1.3f, 1, 0.5f)
+        }
+        HomeStyle.VINYL_WALL -> {
+            fun sleeve(x: Float, y: Float, side: Float) {
+                dot(Color(0xFF151515), x + side / 2, y + side * 0.45f, side * 0.45f)
+                box(t, x, y + side * 0.16f, side, side, 0.01f)
+            }
+            lines(s, 0.08f, 0.06f, 1, 0.4f)
+            sleeve(0.06f, 0.14f, 0.58f); sleeve(0.68f, 0.14f, 0.26f); sleeve(0.68f, 0.48f, 0.26f)
+            repeat(3) { sleeve(0.06f + it * 0.31f, 0.86f, 0.26f) }
+        }
+        HomeStyle.MINIMAL_MONO -> {
+            lines(s.copy(alpha = 0.4f), 0.08f, 0.06f, 1, 0.3f)
+            box(Color(0xFF8A8A8A), 0.08f, 0.14f, 0.84f, 0.6f, 0f)
+            lines(s, 0.08f, 0.8f, 1, 0.6f)
+            repeat(3) { r ->
+                val y = 0.94f + r * 0.16f
+                box(s.copy(alpha = 0.2f), 0.08f, y, 0.84f, 0.004f, 0f)
+                lines(s.copy(alpha = 0.6f), 0.08f, y + 0.05f, 1, 0.5f)
+                box(Color(0xFF9A9A9A), 0.8f, y + 0.03f, 0.1f, 0.1f, 0f)
+            }
+        }
         HomeStyle.TIMELINE -> {
             // A rail down the edge, a stop at each shelf.
             box(a.copy(alpha = 0.4f), 0.075f, 0.12f, 0.01f, 1.4f, 0f)
@@ -1963,7 +2055,7 @@ fun AppearanceSheet(onDismiss: () -> Unit, onOpen: (VeloraPage) -> Unit) {
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SheetTile("Home", home.title, Modifier.weight(1f).tourTarget(AppearanceTargets.HOME), { go(VeloraPage.HOME) }) {
+                    SheetTile("Home", if (VeloraAppearance.homeStudio.collectAsStateWithLifecycle().value.enabled) "Home Studio" else home.title, Modifier.weight(1f).tourTarget(AppearanceTargets.HOME), { go(VeloraPage.HOME) }) {
                         Canvas(Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true).aspectRatio(0.62f).background(sketch.canvas)) { homeSketch(home, sketch) }
                     }
                     SheetTile("Now Playing", player.title, Modifier.weight(1f).tourTarget(AppearanceTargets.PLAYER), { go(VeloraPage.PLAYER) }) {

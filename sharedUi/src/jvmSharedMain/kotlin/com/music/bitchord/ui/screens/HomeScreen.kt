@@ -88,7 +88,6 @@ import com.music.bitchord.ui.components.SearchPlayingBars
 import com.music.bitchord.ui.components.SignInBanner
 import com.music.bitchord.ui.components.feedMoreSkeleton
 import com.music.bitchord.ui.components.feedSkeleton
-import com.music.bitchord.ui.components.recentlyPlayedSkeleton
 import com.music.bitchord.ui.components.thumbnailBorder
 import com.music.bitchord.ui.components.trackColumnWidth
 import com.music.bitchord.ui.player.MeshGradientBackground
@@ -138,6 +137,8 @@ fun HomeScreen(
     onLoadMore: (() -> Unit)? = null,
     loadingMore: Boolean = false,
     recentlyPlayedLoading: Boolean = false,
+    /** The listener's liked songs, Home's first row in every layout; null for none. */
+    likedSongs: HomeShelf? = null,
     currentSong: Song? = null,
     isPlaying: Boolean = false,
     /**
@@ -171,6 +172,7 @@ fun HomeScreen(
     PausedWhileScrolling(listState) {
 
     val homeStyle by com.music.bitchord.ui.velora.VeloraAppearance.homeStyle.collectAsStateWithLifecycle()
+    val homeStudio by com.music.bitchord.ui.velora.VeloraAppearance.homeStudio.collectAsStateWithLifecycle()
     val glow = com.music.bitchord.ui.velora.LocalVeloraTheme.current.accentColor
     val lightPage = MaterialTheme.colorScheme.background.luminance() > 0.5f
     PullToRefresh(
@@ -241,23 +243,33 @@ fun HomeScreen(
             }
             when (state) {
                 is UiState.Loading -> {
-                    if (recentlyPlayedLoading) {
-                        recentlyPlayedSkeleton()
-                    }
                     feedSkeleton()
                 }
                 is UiState.Error -> item {
                     MessageState(state.message, actionLabel = stringResource(Res.string.retry), onAction = onRetry)
                 }
                 is UiState.Success -> {
-                    if (recentlyPlayedLoading) {
-                        recentlyPlayedSkeleton()
-                    }
+                    // The layout's own opening leads; Recents arrives second, Liked songs third.
                     // VELORA: Native Elegance is the upstream feed as it was; the other nine
                     // layouts draw the same shelves, with the same actions, in their own form.
-                    if (homeStyle == com.music.bitchord.ui.velora.HomeStyle.NATIVE_ELEGANCE) {
+                    if (homeStudio.enabled) {
+                        // Home Studio: the listener's sections in their order and styles, then the rest of the feed.
+                        val (placed, rest) = com.music.bitchord.ui.velora.HomeStudioArrangement.arrange(homeStudio, likedSongs, state.data)
+                        placed.forEach { p ->
+                            item(key = "studio-" + p.entry.section.name, contentType = "studio-" + p.entry.style.name) {
+                                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                                    HomeStudioSectionView(p.entry, p.shelf, maxWidth, { onItemClick(it, p.shelf.title) }, onItemLongPress)
+                                }
+                            }
+                        }
+                        rest.forEachIndexed { index, shelf ->
+                            item(key = "studio-rest-" + shelf.title + index) {
+                                Shelf(shelf, { onItemClick(it, shelf.title) }, onItemLongPress, currentSong = currentSong, isPlaying = isPlaying)
+                            }
+                        }
+                    } else if (homeStyle == com.music.bitchord.ui.velora.HomeStyle.NATIVE_ELEGANCE) {
                         itemsIndexedShelves(
-                            shelves = state.data,
+                            shelves = homeLeadOrdered(state.data, likedSongs),
                             onMoodClick = onMoodClick,
                             onMoodsShowAll = onMoodsShowAll,
                             onItemClick = onItemClick,
@@ -268,7 +280,7 @@ fun HomeScreen(
                     } else {
                         veloraShelves(
                             style = homeStyle,
-                            shelves = state.data,
+                            shelves = homeLeadOrdered(state.data, likedSongs),
                             onItemClick = onItemClick,
                             onItemLongPress = onItemLongPress,
                             onMoodSlot = onMoodClick?.let { mood -> { item(key = "find-your-mood") { FindYourMoodShelf(mood, onMoodsShowAll) } } },
@@ -304,6 +316,39 @@ fun HomeScreen(
     }
 }
 
+/**
+ * The head of Home in every layout (iOS: HomeLeadOrder): the layout's own opening (the feed's lead
+ * shelf) first, then Recents, then the listener's liked songs, then the rest of the feed.
+ */
+/** The Liked Songs box (iOS: LikedTile): a thumbs-up on a gradient, opening the Liked Music playlist. */
+object LikedTile {
+    /** Not a real address: the image loader draws the box for it (LikedTileFetcher). */
+    const val ARTWORK = "velora://liked"
+
+    val item = ShelfItem("Liked Songs", "Auto playlist", ARTWORK, null, com.music.bitchord.data.YtMusicRepository.LIKED_MUSIC)
+
+    /** The box, or YouTube Music's own Liked Music card if the feed already carries one. */
+    fun isLiked(item: ShelfItem) =
+        item.thumbnailUrl == ARTWORK || item.browseId == com.music.bitchord.data.YtMusicRepository.LIKED_MUSIC || item.browseId == "LM"
+}
+
+internal fun homeLeadOrdered(shelves: List<HomeShelf>, liked: HomeShelf?): List<HomeShelf> {
+    val page = shelves.toMutableList()
+    var after = 0
+    val index = page.indexOfFirst { it.title.equals(RECENTS_TITLE, ignoreCase = true) }
+    if (index >= 0) {
+        var recents = page.removeAt(index)
+        // The Liked Songs box leads the mixed Recents row, as it does in YouTube Music.
+        if (recents.items.none(LikedTile::isLiked)) recents = recents.copy(items = listOf(LikedTile.item) + recents.items)
+        after = minOf(1, page.size)
+        page.add(after, recents)
+    }
+    if (liked != null && liked.items.isNotEmpty() && page.none { it.title.equals(liked.title, ignoreCase = true) }) {
+        page.add(minOf(after + 1, page.size), liked)
+    }
+    return page
+}
+
 /** Recents mirrors the artist page's top-tracks pager; other shelves use square cards. */
 private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
     shelves: List<HomeShelf>,
@@ -324,7 +369,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
             // Listen again and Quick picks are lists on the web player, as
             // Recents is here: one pager for all three.
             if (shelf.layout == ShelfLayout.LIST ||
-                (index == 0 && shelf.title.equals(RECENTS_TITLE, ignoreCase = true))
+                shelf.title.equals(RECENTS_TITLE, ignoreCase = true)
             ) {
                 RecentShelf(
                     shelf = shelf,
@@ -597,6 +642,7 @@ internal fun localizeShelfTitle(title: String): String {
             trimmed.equals("Gần đây", ignoreCase = true) ||
             trimmed.equals("最近", ignoreCase = true) ->
             stringResource(Res.string.shelf_recents)
+        trimmed.equals("Liked songs", ignoreCase = true) -> stringResource(Res.string.shelf_liked_songs)
         trimmed.equals("Playlists", ignoreCase = true) ||
             trimmed.equals("Danh sách phát", ignoreCase = true) ||
             trimmed.equals("再生リスト", ignoreCase = true) ->

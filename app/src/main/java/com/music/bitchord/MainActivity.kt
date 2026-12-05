@@ -3640,6 +3640,8 @@ private fun BitChordApp(
                                 onLoadMore = viewModel::loadMoreHome,
                                 loadingMore = homeLoadingMore,
                                 recentlyPlayedLoading = homeRecentlyPlayedLoading && !hideRecents,
+                                // Read here rather than with the others: BitChordApp sits at the JVM's method size limit.
+                                likedSongs = viewModel.homeLiked.collectAsStateWithLifecycle().value,
                                 topPicks = topPicks,
                                 topPicksLoading = topPicksLoading,
                                 listenerName = account?.name,

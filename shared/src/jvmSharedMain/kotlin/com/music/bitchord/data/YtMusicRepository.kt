@@ -89,6 +89,26 @@ object YtMusicRepository {
     /** Recently played is rendered independently, at the top of the Play page. */
     suspend fun homeRecentlyPlayed(): Result<HomeShelf?> = call("home:recent") { recentlyPlayed() }
 
+    /**
+     * Home's first row, signed in: the account's Liked Music, newest like first. Null as a guest or
+     * with nothing liked. Its See all opens the whole Liked Music playlist.
+     */
+    suspend fun homeLikedSongs(): Result<HomeShelf?> = call("home:liked") {
+        if (Innertube.cookie == null) return@call null
+        val songs = browseSongs(LIKED_MUSIC).getOrThrow().songs.distinctBy { it.videoId }.take(LIKED_SHELF_LIMIT)
+        if (songs.isEmpty()) return@call null
+        HomeShelf(
+            title = LIKED_TITLE,
+            items = songs.map {
+                ShelfItem(title = it.title, subtitle = it.artist, thumbnailUrl = it.thumbnailUrl, videoId = it.videoId, browseId = null)
+            },
+            moreBrowseId = LIKED_MUSIC,
+        )
+    }
+
+    const val LIKED_TITLE = "Liked songs"
+    private const val LIKED_SHELF_LIMIT = 20
+
     /** Extra Play shelves are independently fetchable so each can appear as soon as it arrives. */
     suspend fun homeSupplement(browseId: String): Result<List<HomeShelf>> = call("home:$browseId") {
         shelvesOf(browseId)

@@ -65,6 +65,7 @@ object VeloraAppearance {
         const val appIcon = "appearance.appIcon"
         const val fonts = "appearance.fonts"
         const val lyrics = "appearance.lyrics"
+        const val homeStudio = "appearance.homeStudio"
         const val lockScreen = "appearance.lockScreen"
     }
 
@@ -98,6 +99,7 @@ object VeloraAppearance {
     private val _appIcon = MutableStateFlow("original")
     private val _fonts = MutableStateFlow(FontOptions())
     private val _lyrics = MutableStateFlow(LyricsOptions())
+    private val _homeStudio = MutableStateFlow(HomeStudioConfig())
     private val _lockScreen = MutableStateFlow(LockScreenOptions())
 
     val theme: StateFlow<ThemeId> = _theme.asStateFlow()
@@ -132,6 +134,8 @@ object VeloraAppearance {
     val fonts: StateFlow<FontOptions> = _fonts.asStateFlow()
     /** Lyrics Style Studio: the lyrics layout and everything it set. */
     val lyrics: StateFlow<LyricsOptions> = _lyrics.asStateFlow()
+    /** Home Studio: the listener's own Home, section by section. On, it replaces the layout's feed. */
+    val homeStudio: StateFlow<HomeStudioConfig> = _homeStudio.asStateFlow()
     /** Lock Screen Studio: the look of the media notification's artwork, apart from the player's. */
     val lockScreen: StateFlow<LockScreenOptions> = _lockScreen.asStateFlow()
 
@@ -182,6 +186,7 @@ object VeloraAppearance {
         _appIcon.value = s.get(Key.appIcon) ?: "original"
         _fonts.value = decode(s.get(Key.fonts), FontOptions()).sanitised()
         _lyrics.value = decode(s.get(Key.lyrics), LyricsOptions()).sanitised()
+        _homeStudio.value = HomeStudioConfig.decode(json, s.get(Key.homeStudio))
         _lockScreen.value = decode(s.get(Key.lockScreen), LockScreenOptions()).sanitised()
     }
 
@@ -194,7 +199,10 @@ object VeloraAppearance {
 
     fun setTheme(v: ThemeId) { _theme.value = v; storage.put(Key.theme, v.raw); refreshPack() }
     fun setCustomAccent(v: Rgb) { _customAccent.value = v; storage.put(Key.customAccent, v.hex) }
-    fun setHomeStyle(v: HomeStyle) { _homeStyle.value = v; storage.put(Key.homeStyle, v.raw); refreshPack() }
+    fun setHomeStyle(v: HomeStyle) { _homeStyle.value = v; storage.put(Key.homeStyle, v.raw); refreshPack(); leaveHomeStudio() }
+    fun setHomeStudio(v: HomeStudioConfig) { val o = v.sanitised(); _homeStudio.value = o; storage.put(Key.homeStudio, encode(o)) }
+    /** Picking a layout puts it on Home: the custom Home steps aside. */
+    private fun leaveHomeStudio() { if (_homeStudio.value.enabled) setHomeStudio(_homeStudio.value.copy(enabled = false)) }
     fun setPlayerStyle(v: PlayerStyle) { _playerStyle.value = v; storage.put(Key.playerStyle, v.raw); refreshPack() }
     fun setLibrary(v: LibraryAppearance) { _library.value = v; storage.put(Key.library, v.raw); refreshPack() }
     fun setMotion(v: MotionIntensity) { _motion.value = v; storage.put(Key.motion, v.raw) }
@@ -237,7 +245,7 @@ object VeloraAppearance {
     fun apply(pack: ExperiencePack) {
         _theme.value = pack.theme; storage.put(Key.theme, pack.theme.raw)
         _background.value = pack.background; storage.put(Key.background, pack.background.raw)
-        _homeStyle.value = pack.home; storage.put(Key.homeStyle, pack.home.raw)
+        _homeStyle.value = pack.home; storage.put(Key.homeStyle, pack.home.raw); leaveHomeStudio()
         _playerStyle.value = pack.player; storage.put(Key.playerStyle, pack.player.raw)
         _library.value = pack.library; storage.put(Key.library, pack.library.raw)
         _glass.value = pack.glass; storage.put(Key.glass, pack.glass.raw)
@@ -260,7 +268,7 @@ object VeloraAppearance {
         val library = pick(LibraryAppearance.entries, _library.value)
         _theme.value = theme; storage.put(Key.theme, theme.raw)
         _background.value = background; storage.put(Key.background, background.raw)
-        _homeStyle.value = home; storage.put(Key.homeStyle, home.raw)
+        _homeStyle.value = home; storage.put(Key.homeStyle, home.raw); leaveHomeStudio()
         _playerStyle.value = player; storage.put(Key.playerStyle, player.raw)
         _library.value = library; storage.put(Key.library, library.raw)
         setLayoutColors(false)
@@ -397,7 +405,7 @@ object VeloraAppearance {
 
     fun resetThemes() { setTheme(ThemeId.SYSTEM); setCustomAccent(AppearanceTheme.defaultAccent); setSchedule(ThemeSchedule()); setLowPowerOLED(false) }
     fun resetBackgrounds() { setBackground(AppBackground.THEME_CANVAS); setTuning(BackgroundTuning()) }
-    fun resetLayouts() { setHomeStyle(HomeStyle.default); setLibrary(LibraryAppearance.STANDARD); setLayoutColors(false) }
+    fun resetLayouts() { setHomeStyle(HomeStyle.default); setHomeStudio(HomeStudioConfig()); setLibrary(LibraryAppearance.STANDARD); setLayoutColors(false) }
     fun resetPlayerLayouts() { setPlayerStyle(PlayerStyle.default); setPlayerBackdrop(0.85f); setVinylTurns(true) }
     fun resetProgress() = setProgress(ProgressOptions())
     fun resetFonts() = setFonts(FontOptions())
