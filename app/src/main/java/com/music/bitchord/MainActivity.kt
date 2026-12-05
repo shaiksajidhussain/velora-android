@@ -5872,10 +5872,23 @@ private fun BitChordApp(
                     version = update.version,
                     notes = update.notes,
                     hazeState = hazeState,
+                    detail = AppUpdateChecker.describe(update),
+                    notice = update.blockedReason ?: if (update.reinstallRequired) {
+                        "This version is signed with VELORA's release key. Install it once from the download page: " +
+                            "uninstall this version first (this clears VELORA's local data). Later updates install here."
+                    } else null,
+                    onSkip = if (update.required) null else ({
+                        AppUpdateChecker.skip(update.build)
+                        showUpdateDialog = false
+                    }),
                     // A download in progress keeps running behind the closed
                     // sheet — only the sheet itself goes away. The top bar's
                     // update icon reopens it onto whatever state it reached.
-                    onDismiss = { showUpdateDialog = false },
+                    // Closed before any download starts, it means Remind Me Later.
+                    onDismiss = {
+                        if (AppUpdateChecker.download.value is AppUpdateChecker.DownloadState.Idle) AppUpdateChecker.remindLater()
+                        showUpdateDialog = false
+                    },
                     onDownload = {
                         if (update.apkUrl != null) {
                             scope.launch { AppUpdateChecker.downloadApk(context) }

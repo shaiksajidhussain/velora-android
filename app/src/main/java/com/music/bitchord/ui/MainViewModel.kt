@@ -1641,7 +1641,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             // A leftover APK only means "Install Now" for the session that
             // downloaded it — see AppUpdateChecker.clearCache.
             AppUpdateChecker.clearCache(getApplication())
-            AppUpdateChecker.check()
+            // On launch (at most hourly), then every checkIntervalHours while the app is open.
+            AppUpdateChecker.runPeriodicChecks()
         }
     }
 

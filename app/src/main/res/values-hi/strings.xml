@@ -115,6 +115,8 @@
     <string name="install_now">अभी इंस्टॉल करें</string>
     <string name="later">बाद में</string>
     <string name="remind_me_later">मुझे बाद में याद दिलाएं</string>
+    <string name="skip_this_version">इस संस्करण को छोड़ें</string>
+    <string name="open_download_page">डाउनलोड पेज खोलें</string>
     <string name="try_again">फिर से कोशिश करें</string>
     <string name="open_releases_page">रिलीज़ पेज खोलें</string>
     <string name="whats_new">नया क्या है</string>

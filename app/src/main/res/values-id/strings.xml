@@ -110,6 +110,8 @@
     <string name="install_now">Pasang Sekarang</string>
     <string name="later">Nanti</string>
     <string name="remind_me_later">Ingatkan Nanti</string>
+    <string name="skip_this_version">Lewati Versi Ini</string>
+    <string name="open_download_page">Buka Halaman Unduhan</string>
     <string name="try_again">Coba Lagi</string>
     <string name="open_releases_page">Buka Halaman Rilis</string>
     <string name="whats_new">Yang baru</string>

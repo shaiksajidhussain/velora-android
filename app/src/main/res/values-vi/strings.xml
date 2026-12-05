@@ -117,6 +117,8 @@
     <string name="install_now">Cài đặt ngay</string>
     <string name="later">Để sau</string>
     <string name="remind_me_later">Nhắc tôi sau</string>
+    <string name="skip_this_version">Bỏ qua phiên bản này</string>
+    <string name="open_download_page">Mở trang tải xuống</string>
     <string name="try_again">Thử lại</string>
     <string name="open_releases_page">Mở trang Bản phát hành</string>
     <string name="whats_new">Có gì mới</string>

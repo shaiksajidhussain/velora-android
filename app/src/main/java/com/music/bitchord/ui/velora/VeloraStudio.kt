@@ -60,6 +60,7 @@ import androidx.compose.material.icons.rounded.Gradient
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.LinearScale
 import androidx.compose.material.icons.rounded.Palette
@@ -153,6 +154,7 @@ enum class VeloraPage(val title: String) {
     ICONS("App Icon"),
     DEVELOPER("Developer"),
     CREDITS("Open Source Credits"),
+    UPDATES("Software Update"),
 }
 
 /** Opens a Studio page; provided by the app shell. */
@@ -186,6 +188,7 @@ fun VeloraStudioPage(page: VeloraPage, contentPadding: PaddingValues, onBack: ()
                 VeloraPage.ICONS -> IconPicker()
                 VeloraPage.DEVELOPER -> DeveloperProfile()
                 VeloraPage.CREDITS -> Credits()
+                VeloraPage.UPDATES -> SoftwareUpdatePage()
             }
             Spacer(Modifier.height(32.dp))
         }
@@ -204,6 +207,10 @@ fun VeloraSettingsEntry() {
     SettingsGroup(topSpacing = 4.dp) {
         SettingsRow(Icons.Rounded.Palette, "Appearance", subtitle = "Themes, layouts, backgrounds and packs",
             value = pack?.title ?: theme.title, onClick = { open(VeloraPage.HUB) })
+        RowDivider()
+        val update by com.music.bitchord.data.AppUpdateChecker.latest.collectAsStateWithLifecycle()
+        SettingsRow(Icons.Rounded.SystemUpdate, "Software Update", subtitle = "VELORA ${com.music.bitchord.BuildConfig.VERSION_NAME}",
+            badge = update?.let { "1" }, onClick = { open(VeloraPage.UPDATES) })
         RowDivider()
         SettingsRow(Icons.Rounded.Person, "Developer", subtitle = "Developed by ${Developer.NAME}", onClick = { open(VeloraPage.DEVELOPER) })
         RowDivider()

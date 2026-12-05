@@ -90,6 +90,12 @@ fun UpdateAvailableDialog(
     onInstall: () -> Unit,
     onOpenReleasePage: () -> Unit,
     modifier: Modifier = Modifier,
+    /** "Build 12 · 48.2 MB · Beta", under the title. */
+    detail: String? = null,
+    /** Why this update can't install in-app (a new signing key, too old an Android), shown in place of Download. */
+    notice: String? = null,
+    /** "Skip This Version"; null hides it (a required update). */
+    onSkip: (() -> Unit)? = null,
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val state by AppUpdateChecker.download.collectAsStateWithLifecycle()
@@ -138,6 +144,7 @@ fun UpdateAvailableDialog(
                     .padding(horizontal = 16.dp, vertical = 19.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                com.music.bitchord.ui.velora.EclipseMark(size = 44.dp, modifier = Modifier.padding(bottom = 8.dp))
                 Text(
                     text = stringResource(R.string.software_update),
                     style = MaterialTheme.typography.bodyLarge.copy(
@@ -166,6 +173,24 @@ fun UpdateAvailableDialog(
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
                 )
+                if (detail != null) {
+                    Text(
+                        text = detail,
+                        modifier = Modifier.padding(top = 2.dp),
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                if (notice != null) {
+                    Text(
+                        text = notice,
+                        modifier = Modifier.padding(top = 8.dp),
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center,
+                    )
+                }
 
                 // The download's progress, drawn as a thin fill across a
                 // hairline track — same weight as [AlertRule], so it reads as
@@ -255,9 +280,17 @@ fun UpdateAvailableDialog(
                     AlertAction(label = stringResource(R.string.open_releases_page), emphasised = false, onClick = onOpenReleasePage)
                 }
                 else -> {
-                    AlertAction(label = stringResource(R.string.download_now), emphasised = true, onClick = onDownload)
+                    AlertAction(
+                        label = stringResource(if (notice != null) R.string.open_download_page else R.string.download_now),
+                        emphasised = true,
+                        onClick = onDownload,
+                    )
                     AlertRule()
                     AlertAction(label = stringResource(R.string.remind_me_later), emphasised = false, onClick = onDismiss)
+                    if (onSkip != null) {
+                        AlertRule()
+                        AlertAction(label = stringResource(R.string.skip_this_version), emphasised = false, onClick = onSkip)
+                    }
                 }
             }
         }

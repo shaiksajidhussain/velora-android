@@ -116,6 +116,8 @@
     <string name="install_now">Instalar ahora</string>
     <string name="later">Más tarde</string>
     <string name="remind_me_later">Recordar más tarde</string>
+    <string name="skip_this_version">Omitir esta versión</string>
+    <string name="open_download_page">Abrir página de descarga</string>
     <string name="try_again">Intentar de nuevo</string>
     <string name="open_releases_page">Abrir página de lanzamientos</string>
     <string name="whats_new">Novedades</string>

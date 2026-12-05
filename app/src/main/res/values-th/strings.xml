@@ -114,6 +114,8 @@
     <string name="install_now">ติดตั้งตอนนี้</string>
     <string name="later">ภายหลัง</string>
     <string name="remind_me_later">เตือนฉันภายหลัง</string>
+    <string name="skip_this_version">ข้ามเวอร์ชันนี้</string>
+    <string name="open_download_page">เปิดหน้าดาวน์โหลด</string>
     <string name="try_again">ลองอีกครั้ง</string>
     <string name="open_releases_page">เปิดหน้าเวอร์ชันที่เผยแพร่</string>
     <string name="whats_new">มีอะไรใหม่</string>

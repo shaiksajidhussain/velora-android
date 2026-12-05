@@ -153,6 +153,8 @@
     <string name="install_now">지금 설치</string>
     <string name="later">나중에</string>
     <string name="remind_me_later">나중에 다시 알림</string>
+    <string name="skip_this_version">이 버전 건너뛰기</string>
+    <string name="open_download_page">다운로드 페이지 열기</string>
     <string name="try_again">다시 시도</string>
     <string name="open_releases_page">릴리스 페이지 열기</string>
     <string name="whats_new">새로운 기능</string>

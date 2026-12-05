@@ -110,6 +110,8 @@
     <string name="install_now">立即安裝</string>
     <string name="later">以後再說</string>
     <string name="remind_me_later">以後提醒我</string>
+    <string name="skip_this_version">略過此版本</string>
+    <string name="open_download_page">開啟下載頁面</string>
     <string name="try_again">重試</string>
     <string name="open_releases_page">開啟發布頁面</string>
     <string name="whats_new">新版本說明</string>

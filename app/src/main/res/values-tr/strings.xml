@@ -120,6 +120,8 @@
     <string name="install_now">Şimdi Yükle</string>
     <string name="later">Daha sonra</string>
     <string name="remind_me_later">Sonra Hatırlat</string>
+    <string name="skip_this_version">Bu Sürümü Atla</string>
+    <string name="open_download_page">İndirme Sayfasını Aç</string>
     <string name="try_again">Tekrar Dene</string>
     <string name="open_releases_page">Sürümler Sayfasını Aç</string>
     <string name="whats_new">Yenilikler</string>

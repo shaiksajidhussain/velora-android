@@ -111,6 +111,8 @@ android {
         // the updater installs the TV app here, never the phone app. See
         // AppUpdateChecker.apkAssetUrl.
         buildConfigField("String", "UPDATE_APK_PREFIX", "\"BitChordTV-\"")
+        // VELORA's update service is for the phone app; empty keeps the TV build's updates off.
+        buildConfigField("String", "UPDATE_API_BASE", "\"\"")
     }
 
     splits {

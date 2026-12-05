@@ -89,8 +89,10 @@ android {
         minSdk = 26
         targetSdk = 36
         // VELORA's own version line (the upstream base is recorded in docs/velora/UPSTREAM.md).
-        versionCode = 1
-        versionName = "1.0.0"
+        // -Pvelora.versionCode / -Pvelora.versionName make throwaway test builds (two consecutive
+        // versions for the update flow) without editing this file.
+        versionCode = providers.gradleProperty("velora.versionCode").orNull?.toInt() ?: 1
+        versionName = providers.gradleProperty("velora.versionName").orNull ?: "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -111,6 +113,11 @@ android {
         // the same GitHub release, told apart by file name. See
         // AppUpdateChecker.apkAssetUrl.
         buildConfigField("String", "UPDATE_APK_PREFIX", "\"VELORA-Android-\"")
+        // The update service (velora_web's /api/updates). Empty switches in-app updates off.
+        // Set velora.updateApi in gradle.properties once the website is deployed, or pass
+        // -Pvelora.updateApi=http://10.0.2.2:5173 for an emulator against the local dev server.
+        val updateApi = providers.gradleProperty("velora.updateApi").orNull.orEmpty()
+        buildConfigField("String", "UPDATE_API_BASE", "\"${updateApi.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
     }
 
     splits {
