@@ -366,7 +366,7 @@ private fun NeonCard(item: ShelfItem, side: Dp, px: Int, modifier: Modifier) {
 @Composable
 private fun NeonPulse(color: Color) {
     val reduce by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
-    val alpha = if (reduce) 0.8f else {
+    val alpha = if (reduce || com.music.bitchord.ui.velora.rememberCoolMode()) 0.8f else {
         val pulse = rememberInfiniteTransition(label = "neonPulse")
         pulse.animateFloat(0.45f, 1f, infiniteRepeatable(tween(1100, easing = LinearEasing), RepeatMode.Reverse), label = "neonAlpha").value
     }

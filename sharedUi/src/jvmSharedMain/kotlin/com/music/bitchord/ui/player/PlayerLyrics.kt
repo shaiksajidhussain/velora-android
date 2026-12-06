@@ -1725,7 +1725,7 @@ private fun Modifier.lyricParticles(
  */
 @Composable
 private fun LyricsSkeleton(modifier: Modifier = Modifier) {
-    val sweep = rememberInfiniteTransition(label = "lyricsSkeleton").animateFloat(
+    val sweep = if (com.music.bitchord.ui.velora.rememberCoolMode()) androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(0.5f) } else rememberInfiniteTransition(label = "lyricsSkeleton").animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(

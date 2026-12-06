@@ -6771,7 +6771,7 @@ private fun VeloraPowerSaveWatcher() {
         val thermal = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
             android.os.PowerManager.OnThermalStatusChangedListener { status ->
                 com.music.bitchord.ui.velora.VeloraAppearance.thermalHot.value =
-                    status >= android.os.PowerManager.THERMAL_STATUS_SEVERE
+                    status >= android.os.PowerManager.THERMAL_STATUS_MODERATE
             }.also { power.addThermalStatusListener(it) }
         } else null
         onDispose {
