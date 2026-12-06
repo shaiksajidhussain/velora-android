@@ -67,11 +67,33 @@ class HomeStudioTest {
         val config = HomeStudioConfig.decode(VeloraAppearance.json, text)
         assertTrue(config.enabled)
         assertEquals(
-            listOf(HomeSection.DISCOVER, HomeSection.LIKED, HomeSection.FEATURED, HomeSection.RECENTS, HomeSection.MADE_FOR_YOU, HomeSection.ARTISTS),
+            listOf(HomeSection.DISCOVER, HomeSection.LIKED, HomeSection.FEATURED, HomeSection.RECENTS, HomeSection.MADE_FOR_YOU, HomeSection.ARTISTS, HomeSection.MORE),
             config.sections.map { it.section },
         )
         assertEquals(HomeSectionStyle.MOSAIC, config.sections[0].style)
         assertFalse(config.sections[2].on)
+        assertTrue(config.sections[6].on, "More Music, the rest of the feed, keeps showing for a stored studio")
         assertEquals(HomeStudioConfig(), HomeStudioConfig.decode(VeloraAppearance.json, "not json"))
+    }
+
+    @Test
+    fun everyHomeLayoutIsAStyleAndStoredByItsName() {
+        assertEquals(HomeStyle.entries.size, HomeSectionStyle.layouts.size)
+        assertEquals(HomeStyle.NEON_NIGHT, HomeSectionStyle.of(HomeStyle.NEON_NIGHT).layout)
+        assertEquals("vinylWall", HomeSectionStyle.of(HomeStyle.VINYL_WALL).raw)
+        assertEquals(6, HomeSectionStyle.studio.size)
+        val text = VeloraAppearance.json.encodeToString(HomeStudioConfig.serializer(),
+            HomeStudioConfig(sections = HomeStudioConfig.DEFAULT_SECTIONS.map { if (it.section == HomeSection.LIKED) it.copy(style = HomeSectionStyle.of(HomeStyle.MAGAZINE_COVER)) else it }))
+        assertTrue(text.contains("\"magazineCover\""), "the name iOS reads")
+        assertEquals(HomeSectionStyle.of(HomeStyle.MAGAZINE_COVER), HomeStudioConfig.decode(VeloraAppearance.json, text).sections[0].style)
+    }
+
+    @Test
+    fun moreMusicIsTheRestOfTheFeedWhereItSits() {
+        val arranged = HomeStudioArrangement.arrange(HomeStudioConfig(enabled = true), null, feed)
+        assertEquals(HomeSection.MORE, arranged.more?.section)
+        assertEquals(arranged.placed.size, arranged.moreAt, "More Music is last by default")
+        val off = HomeStudioConfig(enabled = true, sections = HomeStudioConfig.DEFAULT_SECTIONS.map { if (it.section == HomeSection.MORE) it.copy(on = false) else it })
+        assertEquals(null, HomeStudioArrangement.arrange(off, null, feed).more)
     }
 }

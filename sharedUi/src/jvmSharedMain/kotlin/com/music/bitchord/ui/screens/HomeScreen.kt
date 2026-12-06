@@ -254,22 +254,29 @@ fun HomeScreen(
                     // layouts draw the same shelves, with the same actions, in their own form.
                     if (homeStudio.enabled) {
                         // Home Studio: the listener's sections in their order and styles, then the rest of the feed.
-                        val (placed, rest) = com.music.bitchord.ui.velora.HomeStudioArrangement.arrange(homeStudio, likedSongs, state.data)
-                        placed.forEach { p ->
+                        val arranged = com.music.bitchord.ui.velora.HomeStudioArrangement.arrange(homeStudio, likedSongs, state.data)
+                        fun androidx.compose.foundation.lazy.LazyListScope.placedItem(p: com.music.bitchord.ui.velora.HomeStudioArrangement.Placed) {
                             item(key = "studio-" + p.entry.section.name, contentType = "studio-" + p.entry.style.name) {
                                 BoxWithConstraints(Modifier.fillMaxWidth()) {
                                     HomeStudioSectionView(p.entry, p.shelf, maxWidth, { onItemClick(it, p.shelf.title) }, onItemLongPress)
                                 }
                             }
                         }
-                        rest.forEachIndexed { index, shelf ->
-                            item(key = "studio-rest-" + shelf.title + index) {
-                                Shelf(shelf, { onItemClick(it, shelf.title) }, onItemLongPress, currentSong = currentSong, isPlaying = isPlaying)
+                        arranged.placed.take(arranged.moreAt).forEach { placedItem(it) }
+                        // The rest of the feed, each shelf in More Music's style, where it sits in the studio.
+                        arranged.more?.let { more ->
+                            arranged.rest.forEachIndexed { index, shelf ->
+                                item(key = "studio-rest-" + shelf.title + index) {
+                                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                                        HomeStudioSectionView(more, shelf, maxWidth, { onItemClick(it, shelf.title) }, onItemLongPress)
+                                    }
+                                }
                             }
                         }
+                        arranged.placed.drop(arranged.moreAt).forEach { placedItem(it) }
                     } else if (homeStyle == com.music.bitchord.ui.velora.HomeStyle.NATIVE_ELEGANCE) {
                         itemsIndexedShelves(
-                            shelves = homeLeadOrdered(state.data, likedSongs),
+                            shelves = homeLeadOrdered(state.data),
                             onMoodClick = onMoodClick,
                             onMoodsShowAll = onMoodsShowAll,
                             onItemClick = onItemClick,
@@ -280,7 +287,7 @@ fun HomeScreen(
                     } else {
                         veloraShelves(
                             style = homeStyle,
-                            shelves = homeLeadOrdered(state.data, likedSongs),
+                            shelves = homeLeadOrdered(state.data),
                             onItemClick = onItemClick,
                             onItemLongPress = onItemLongPress,
                             onMoodSlot = onMoodClick?.let { mood -> { item(key = "find-your-mood") { FindYourMoodShelf(mood, onMoodsShowAll) } } },
@@ -332,19 +339,14 @@ object LikedTile {
         item.thumbnailUrl == ARTWORK || item.browseId == com.music.bitchord.data.YtMusicRepository.LIKED_MUSIC || item.browseId == "LM"
 }
 
-internal fun homeLeadOrdered(shelves: List<HomeShelf>, liked: HomeShelf?): List<HomeShelf> {
+internal fun homeLeadOrdered(shelves: List<HomeShelf>): List<HomeShelf> {
     val page = shelves.toMutableList()
-    var after = 0
     val index = page.indexOfFirst { it.title.equals(RECENTS_TITLE, ignoreCase = true) }
     if (index >= 0) {
         var recents = page.removeAt(index)
         // The Liked Songs box leads the mixed Recents row, as it does in YouTube Music.
         if (recents.items.none(LikedTile::isLiked)) recents = recents.copy(items = listOf(LikedTile.item) + recents.items)
-        after = minOf(1, page.size)
-        page.add(after, recents)
-    }
-    if (liked != null && liked.items.isNotEmpty() && page.none { it.title.equals(liked.title, ignoreCase = true) }) {
-        page.add(minOf(after + 1, page.size), liked)
+        page.add(minOf(1, page.size), recents)
     }
     return page
 }

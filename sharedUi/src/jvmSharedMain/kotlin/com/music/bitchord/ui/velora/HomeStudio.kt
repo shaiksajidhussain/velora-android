@@ -24,17 +24,66 @@ enum class HomeSection(val title: String, val source: String) {
     @SerialName("madeForYou") MADE_FOR_YOU("Made For You", "Your mixes and quick picks"),
     @SerialName("artists") ARTISTS("Artists For You", "Artists from across your feed"),
     @SerialName("discover") DISCOVER("Discover", "New releases and charts"),
+    @SerialName("more") MORE("More Music", "Every other shelf in your feed, each in this style"),
 }
 
-/** How a section is drawn. */
+/**
+ * How a section is drawn: one of the six studio styles, or any of the Home layouts (stored by the
+ * layout's own name, so the same value reads on iOS). [layout] is the Home layout a style draws with.
+ */
 @Serializable
-enum class HomeSectionStyle(val title: String) {
-    @SerialName("compactGrid") COMPACT_GRID("Compact grid"),
-    @SerialName("cinematicHero") CINEMATIC_HERO("Cinematic hero"),
-    @SerialName("carousel") CAROUSEL("Horizontal carousel"),
-    @SerialName("bento") BENTO("Bento grid"),
-    @SerialName("portraits") PORTRAITS("Circular portraits"),
-    @SerialName("mosaic") MOSAIC("Mosaic"),
+enum class HomeSectionStyle(val raw: String, val title: String, val layout: HomeStyle? = null) {
+    @SerialName("compactGrid") COMPACT_GRID("compactGrid", "Compact grid"),
+    @SerialName("cinematicHero") CINEMATIC_HERO("cinematicHero", "Cinematic hero"),
+    @SerialName("carousel") CAROUSEL("carousel", "Horizontal carousel"),
+    @SerialName("bento") BENTO("bento", "Bento grid"),
+    @SerialName("portraits") PORTRAITS("portraits", "Circular portraits"),
+    @SerialName("mosaic") MOSAIC("mosaic", "Mosaic"),
+    @SerialName("coverflow") L_COVERFLOW("coverflow", "Coverflow", HomeStyle.COVERFLOW),
+    @SerialName("radioDial") L_RADIO_DIAL("radioDial", "Radio Dial", HomeStyle.RADIO_DIAL),
+    @SerialName("polaroidWall") L_POLAROID_WALL("polaroidWall", "Polaroid Wall", HomeStyle.POLAROID_WALL),
+    @SerialName("nativeElegance") L_NATIVE_ELEGANCE("nativeElegance", "Native Elegance", HomeStyle.NATIVE_ELEGANCE),
+    @SerialName("cinematic") L_CINEMATIC("cinematic", "Cinematic", HomeStyle.CINEMATIC),
+    @SerialName("compactDaily") L_COMPACT_DAILY("compactDaily", "Compact Daily", HomeStyle.COMPACT_DAILY),
+    @SerialName("ticketStubs") L_TICKET_STUBS("ticketStubs", "Ticket Stubs", HomeStyle.TICKET_STUBS),
+    @SerialName("topPicks") L_TOP_PICKS("topPicks", "Top Picks", HomeStyle.TOP_PICKS),
+    @SerialName("quickPicks") L_QUICK_PICKS("quickPicks", "Quick Picks", HomeStyle.QUICK_PICKS),
+    @SerialName("shortcutGrid") L_SHORTCUT_GRID("shortcutGrid", "Shortcut Grid", HomeStyle.SHORTCUT_GRID),
+    @SerialName("moodGradient") L_MOOD_GRADIENT("moodGradient", "Mood Gradient", HomeStyle.MOOD_GRADIENT),
+    @SerialName("storyRings") L_STORY_RINGS("storyRings", "Story Rings", HomeStyle.STORY_RINGS),
+    @SerialName("neonNight") L_NEON_NIGHT("neonNight", "Neon Night", HomeStyle.NEON_NIGHT),
+    @SerialName("dailyMixTiles") L_DAILY_MIX_TILES("dailyMixTiles", "Daily Mix Tiles", HomeStyle.DAILY_MIX_TILES),
+    @SerialName("magazineCover") L_MAGAZINE_COVER("magazineCover", "Magazine Cover", HomeStyle.MAGAZINE_COVER),
+    @SerialName("vinylWall") L_VINYL_WALL("vinylWall", "Vinyl Wall", HomeStyle.VINYL_WALL),
+    @SerialName("minimalMono") L_MINIMAL_MONO("minimalMono", "Minimal Mono", HomeStyle.MINIMAL_MONO),
+    @SerialName("mosaicFlow") L_MOSAIC_FLOW("mosaicFlow", "Mosaic Flow", HomeStyle.MOSAIC_FLOW),
+    @SerialName("editorialStudio") L_EDITORIAL_STUDIO("editorialStudio", "Editorial Studio", HomeStyle.EDITORIAL_STUDIO),
+    @SerialName("coverStories") L_COVER_STORIES("coverStories", "Cover Stories", HomeStyle.COVER_STORIES),
+    @SerialName("modularBento") L_MODULAR_BENTO("modularBento", "Modular Bento", HomeStyle.MODULAR_BENTO),
+    @SerialName("artistFirst") L_ARTIST_FIRST("artistFirst", "Artist First", HomeStyle.ARTIST_FIRST),
+    @SerialName("galleryWall") L_GALLERY_WALL("galleryWall", "Gallery Wall", HomeStyle.GALLERY_WALL),
+    @SerialName("recordCrate") L_RECORD_CRATE("recordCrate", "Record Crate", HomeStyle.RECORD_CRATE),
+    @SerialName("cardDeck") L_CARD_DECK("cardDeck", "Card Deck", HomeStyle.CARD_DECK),
+    @SerialName("timeline") L_TIMELINE("timeline", "Timeline", HomeStyle.TIMELINE),
+    @SerialName("mixtape") L_MIXTAPE("mixtape", "Mixtape", HomeStyle.MIXTAPE),
+    @SerialName("filmStrip") L_FILM_STRIP("filmStrip", "Film Strip", HomeStyle.FILM_STRIP),
+    @SerialName("bookshelf") L_BOOKSHELF("bookshelf", "Bookshelf", HomeStyle.BOOKSHELF),
+    @SerialName("spotlight") L_SPOTLIGHT("spotlight", "Spotlight", HomeStyle.SPOTLIGHT),
+    @SerialName("chapters") L_CHAPTERS("chapters", "Chapters", HomeStyle.CHAPTERS),
+    @SerialName("typeset") L_TYPESET("typeset", "Typeset", HomeStyle.TYPESET),
+    @SerialName("glassGallery") L_GLASS_GALLERY("glassGallery", "Glass Gallery", HomeStyle.GLASS_GALLERY),
+    @SerialName("signature") L_SIGNATURE("signature", "VELORA Signature", HomeStyle.SIGNATURE),
+    ;
+
+    companion object {
+        /** The six studio styles. */
+        val studio: List<HomeSectionStyle> get() = entries.filter { it.layout == null }
+
+        /** Every Home layout, in the gallery's order. */
+        val layouts: List<HomeSectionStyle> get() = entries.filter { it.layout != null }
+
+        fun of(style: HomeStyle): HomeSectionStyle = entries.first { it.layout == style }
+    }
 }
 
 /** One row of the studio: a section, whether it shows, and how. */
@@ -52,7 +101,9 @@ data class HomeStudioConfig(val enabled: Boolean = false, val sections: List<Hom
     fun sanitised(): HomeStudioConfig {
         val seen = mutableSetOf<HomeSection>()
         val kept = sections.filter { seen.add(it.section) }
-        val missing = DEFAULT_SECTIONS.filter { it.section !in seen }.map { it.copy(on = false) }
+        // A section a later version added arrives switched off, except More Music: the rest of the feed
+        // always followed the sections, so a stored studio keeps showing it.
+        val missing = DEFAULT_SECTIONS.filter { it.section !in seen }.map { it.copy(on = it.section == HomeSection.MORE) }
         return copy(sections = kept + missing)
     }
 
@@ -76,6 +127,7 @@ data class HomeStudioConfig(val enabled: Boolean = false, val sections: List<Hom
             HomeStudioEntry(HomeSection.MADE_FOR_YOU, HomeSectionStyle.BENTO, true),
             HomeStudioEntry(HomeSection.ARTISTS, HomeSectionStyle.PORTRAITS, true),
             HomeStudioEntry(HomeSection.DISCOVER, HomeSectionStyle.MOSAIC, false),
+            HomeStudioEntry(HomeSection.MORE, HomeSectionStyle.CAROUSEL, true),
         )
 
         /** Reads a stored studio; an entry this version can't read is dropped rather than failing the whole studio. */
@@ -95,6 +147,12 @@ data class HomeStudioConfig(val enabled: Boolean = false, val sections: List<Hom
 object HomeStudioArrangement {
     data class Placed(val entry: HomeStudioEntry, val shelf: HomeShelf)
 
+    /**
+     * [placed] sections in order, the feed's [rest], and More Music's entry ([more], when it is on) with
+     * how many placed sections come before it ([moreAt]), so the rest of the feed lands where it sits.
+     */
+    data class Arranged(val placed: List<Placed>, val rest: List<HomeShelf>, val more: HomeStudioEntry?, val moreAt: Int)
+
     private val MADE_FOR_YOU_WORDS = listOf("for you", "mix", "quick picks", "listen again", "made for")
     private val DISCOVER_WORDS = listOf("new release", "new albums", "albums & singles", "trending", "chart", "explore", "discover", "new music")
 
@@ -102,7 +160,7 @@ object HomeStudioArrangement {
      * The sections that are on and have music, in the studio's order, and the feed's shelves no
      * section took (drawn after them). A section with nothing to show is left out, never drawn empty.
      */
-    fun arrange(config: HomeStudioConfig, liked: HomeShelf?, shelves: List<HomeShelf>): Pair<List<Placed>, List<HomeShelf>> {
+    fun arrange(config: HomeStudioConfig, liked: HomeShelf?, shelves: List<HomeShelf>): Arranged {
         val pool = shelves.filter { it.items.isNotEmpty() }.toMutableList()
         fun take(matches: (HomeShelf) -> Boolean): HomeShelf? {
             val index = pool.indexOfFirst(matches)
@@ -111,7 +169,8 @@ object HomeStudioArrangement {
         fun isRecents(shelf: HomeShelf) = shelf.title.equals("Recents", ignoreCase = true)
         fun matchesAny(title: String, words: List<String>) = title.lowercase().let { t -> words.any { it in t } }
 
-        val enabled = config.sections.filter { it.on }
+        // More Music isn't a shelf of its own: it is the rest of the feed, placed where it sits.
+        val enabled = config.sections.filter { it.on && it.section != HomeSection.MORE }
         fun wants(section: HomeSection) = enabled.any { it.section == section }
         // The named sections claim their shelves first, so Featured (the first shelf left) can't take a
         // shelf another section is built from, whatever order the studio lists them in.
@@ -131,7 +190,14 @@ object HomeStudioArrangement {
 
         val placed = enabled.mapNotNull { entry -> claimed[entry.section]?.let { Placed(entry, it) } }
         // Recents switched off stays off: it isn't handed back to the feed underneath.
-        return placed to pool.filterNot(::isRecents)
+        val more = config.sections.firstOrNull { it.section == HomeSection.MORE && it.on }
+        var moreAt = placed.size
+        if (more != null) {
+            val at = config.sections.indexOfFirst { it.section == HomeSection.MORE }
+            val before = config.sections.take(at).map { it.section }.toSet()
+            moreAt = placed.count { it.entry.section in before }
+        }
+        return Arranged(placed, pool.filterNot(::isRecents), more, moreAt)
     }
 
     /** A card that opens an artist's channel. */

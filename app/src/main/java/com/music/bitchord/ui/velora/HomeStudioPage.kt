@@ -1,6 +1,14 @@
 package com.music.bitchord.ui.velora
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -101,18 +109,28 @@ private fun SectionEditor(
             )
         }
         if (entry.on) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(top = 6.dp, end = 8.dp),
-            ) {
-                HomeSectionStyle.entries.forEach { style ->
-                    FilterChip(
-                        selected = entry.style == style,
-                        onClick = { onChange(entry.copy(style = style)) },
-                        label = { Text(style.title) },
-                    )
-                }
-            }
+            StyleMenu(entry, onChange)
+        }
+    }
+}
+
+/** The section's style: a menu of the six studio styles, then every Home layout. */
+@Composable
+private fun StyleMenu(entry: HomeStudioEntry, onChange: (HomeStudioEntry) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box(Modifier.padding(top = 4.dp)) {
+        TextButton(onClick = { open = true }, modifier = Modifier.testTag("homeStudio.${entry.section.name}.style")) {
+            Text("Style: ${entry.style.title}")
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            @Composable fun item(style: HomeSectionStyle) = DropdownMenuItem(
+                text = { Text(style.title, fontWeight = if (style == entry.style) FontWeight.Bold else FontWeight.Normal) },
+                onClick = { open = false; onChange(entry.copy(style = style)) },
+            )
+            Text("Studio styles", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            HomeSectionStyle.studio.forEach { item(it) }
+            Text("Home layouts", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            HomeSectionStyle.layouts.forEach { item(it) }
         }
     }
 }

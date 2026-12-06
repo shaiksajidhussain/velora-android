@@ -172,10 +172,14 @@ private fun AestheticHeader(style: HomeStyle, shelf: HomeShelf, index: Int) {
 // MARK: - Rows
 
 @Composable
-internal fun AestheticRow(style: HomeStyle, shelf: HomeShelf, index: Int, width: Dp, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
+internal fun AestheticRow(
+    style: HomeStyle, shelf: HomeShelf, index: Int, width: Dp, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?,
+    /** False for the rest of an opening's shelf, which carries on under that opening's own heading. */
+    headed: Boolean = true,
+) {
     if (style == HomeStyle.MOOD_GRADIENT) return MoodBand(shelf, index, width, lead = false, open, hold)
     Column(Modifier.padding(bottom = 26.dp)) {
-        AestheticHeader(style, shelf, index)
+        if (headed) AestheticHeader(style, shelf, index)
         when {
             style == HomeStyle.STORY_RINGS && shelf.items.all(HomeStudioArrangement::isArtist) -> RingRun(shelf.items, open, hold)
             style == HomeStyle.STORY_RINGS -> Run(shelf.items, 12.dp) { item -> StoryCard(item, 150.dp, 220.dp, CARD_ART_PX, Modifier.tile(item, open, hold)) }
@@ -270,7 +274,7 @@ private fun ShortcutGridHero(shelf: HomeShelf, width: Dp, open: (ShelfItem) -> U
         val rest = shown.drop(8)
         if (rest.isNotEmpty()) {
             Spacer(Modifier.height(16.dp))
-            BigSquares(rest, open, hold)
+            AestheticRow(HomeStyle.SHORTCUT_GRID, HomeShelf("", rest), 0, width, open, hold, headed = false)
         }
     }
 }
@@ -375,8 +379,13 @@ private fun NeonPulse(color: Color) {
 
 // MARK: - Heroes
 
+/** The layout's opening: its own arrangement, every item of the shelf reachable by swiping sideways. */
 @Composable
-internal fun AestheticHero(style: HomeStyle, shelf: HomeShelf, width: Dp, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
+internal fun AestheticHero(style: HomeStyle, shelf: HomeShelf, width: Dp, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) =
+    AestheticOpening(style, shelf, width, open, hold)
+
+@Composable
+private fun AestheticOpening(style: HomeStyle, shelf: HomeShelf, width: Dp, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
     when (style) {
         HomeStyle.SHORTCUT_GRID -> ShortcutGridHero(shelf, width, open, hold)
         HomeStyle.MOOD_GRADIENT -> MoodBand(shelf, 0, width, lead = true, open, hold)
@@ -388,16 +397,19 @@ internal fun AestheticHero(style: HomeStyle, shelf: HomeShelf, width: Dp, open: 
                 Run(shelf.items, 12.dp, snap = true) { item -> StoryCard(item, cardW, cardW * 1.5f, HEADER_ART_PX, Modifier.tile(item, open, hold)) }
             }
         }
-        HomeStyle.DAILY_MIX_TILES -> {
-            val tileW = (width - Gutter * 2 - 12.dp) / 2
-            Column(Modifier.padding(bottom = 26.dp)) {
-                AestheticHeader(style, shelf, 0)
-                Column(Modifier.padding(horizontal = Gutter), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    shelf.items.take(6).withIndex().chunked(2).forEach { pair ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            pair.forEach { (i, item) -> MixTile(item, i + 1, tileW, tileW * 1.2f, Modifier.tile(item, open, hold)) }
-                        }
-                    }
+        HomeStyle.DAILY_MIX_TILES -> Column(Modifier.padding(bottom = 26.dp)) {
+            // Every mix as a tile, two rows that slide sideways together.
+            AestheticHeader(style, shelf, 0)
+            androidx.compose.foundation.lazy.grid.LazyHorizontalGrid(
+                rows = androidx.compose.foundation.lazy.grid.GridCells.Fixed(2),
+                contentPadding = PaddingValues(horizontal = Gutter),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth().height(196.dp * 2 + 12.dp),
+            ) {
+                items(shelf.items.size) { i ->
+                    val item = shelf.items[i]
+                    MixTile(item, i + 1, 156.dp, 196.dp, Modifier.tile(item, open, hold))
                 }
             }
         }
@@ -442,76 +454,85 @@ private fun VinylSleeve(item: ShelfItem, side: Dp, px: Int) {
 
 @Composable
 private fun VinylWallHero(style: HomeStyle, shelf: HomeShelf, width: Dp, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
-    val unit = (width - Gutter * 2 - 24.dp) / 3
-    val items = shelf.items.take(7)
-    @Composable fun sleeve(item: ShelfItem, side: Dp, px: Int = CARD_ART_PX) = Box(Modifier.tile(item, open, hold)) { VinylSleeve(item, side, px) }
+    val side = 150.dp
+    val rowH = side * 1.16f + 28.dp
     Column(Modifier.padding(bottom = 26.dp)) {
         AestheticHeader(style, shelf, 0)
-        Column(Modifier.padding(horizontal = Gutter).padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                sleeve(items[0], unit * 2 + 12.dp, HEADER_ART_PX)
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { items.drop(1).take(2).forEach { sleeve(it, unit) } }
+        // Every sleeve hung on the wall in two rows that slide sideways together.
+        androidx.compose.foundation.lazy.grid.LazyHorizontalGrid(
+            rows = androidx.compose.foundation.lazy.grid.GridCells.Fixed(2),
+            contentPadding = PaddingValues(horizontal = Gutter),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.fillMaxWidth().height(rowH * 2 + 14.dp),
+        ) {
+            items(shelf.items.size) { i ->
+                val item = shelf.items[i]
+                Column(Modifier.width(side).tile(item, open, hold)) {
+                    VinylSleeve(item, side, CARD_ART_PX)
+                    Text(item.title, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 4.dp))
+                }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { items.drop(3).take(3).forEach { sleeve(it, unit) } }
         }
     }
 }
 
 @Composable
 private fun MagazineHero(shelf: HomeShelf, width: Dp, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
-    val inner = width - Gutter * 2
-    val first = shelf.items.first()
-    val month = remember { java.text.SimpleDateFormat("MMM yyyy", java.util.Locale.getDefault()).format(java.util.Date()).uppercase() }
-    Box(
-        Modifier.padding(horizontal = Gutter).padding(bottom = 26.dp).shadow(16.dp, RoundedCornerShape(6.dp))
-            .size(inner, inner * 1.28f).clip(RoundedCornerShape(6.dp)).tile(first, open, hold),
-    ) {
-        Cover(first.thumbnailUrl, HEADER_ART_PX, Modifier.fillMaxSize())
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.55f), Color.Transparent, Color.Transparent, Color.Black.copy(alpha = 0.75f)))))
-        Column(Modifier.fillMaxSize().padding(18.dp)) {
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text("VELORA", fontFamily = FontFamily.Serif, fontSize = 46.sp, fontWeight = FontWeight.Black, color = Color.White, modifier = Modifier.weight(1f))
-                Text(month, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp, color = Color.White)
-            }
-            Text(localizeShelfTitle(shelf.title).uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp, color = Color.White.copy(alpha = 0.85f))
-            Spacer(Modifier.weight(1f))
-            Column(Modifier.width(inner * 0.6f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                shelf.items.drop(1).take(3).forEach { item ->
-                    Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
-                        Box(Modifier.width(2.dp).fillMaxHeight().background(Color.White))
-                        Text(item.title, fontFamily = FontFamily.Serif, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1,
-                            overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp))
+    val w = (width - Gutter * 2) * 0.9f
+    val h = w * 1.28f
+    // A magazine cover per release, swiped through one at a time: masthead, the release's title as the
+    // headline, and the next releases as cover lines.
+    Box(Modifier.padding(bottom = 26.dp)) {
+        Run(shelf.items, 14.dp, snap = true) { item ->
+            val position = shelf.items.indexOf(item)
+            val lines = shelf.items.drop(position + 1).take(3)
+            Box(Modifier.shadow(14.dp, RoundedCornerShape(6.dp)).size(w, h).clip(RoundedCornerShape(6.dp)).tile(item, open, hold)) {
+                Cover(item.thumbnailUrl, HEADER_ART_PX, Modifier.fillMaxSize())
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.55f), Color.Transparent, Color.Transparent, Color.Black.copy(alpha = 0.75f)))))
+                Column(Modifier.fillMaxSize().padding(18.dp)) {
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text("VELORA", fontFamily = FontFamily.Serif, fontSize = 42.sp, fontWeight = FontWeight.Black, color = Color.White, modifier = Modifier.weight(1f))
+                        Text("NO. %02d".format(position + 1), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp, color = Color.White)
                     }
+                    Text(localizeShelfTitle(shelf.title).uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp, color = Color.White.copy(alpha = 0.85f))
+                    Spacer(Modifier.weight(1f))
+                    Column(Modifier.width(w * 0.62f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        lines.forEach { line ->
+                            Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
+                                Box(Modifier.width(2.dp).fillMaxHeight().background(Color.White))
+                                Text(line.title, fontFamily = FontFamily.Serif, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp))
+                            }
+                        }
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Text(item.title, fontFamily = FontFamily.Serif, fontSize = 30.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    val sub = localizeCardSubtitle(item.subtitle)
+                    if (sub.isNotBlank()) Text(sub, fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, fontSize = 14.sp, color = Color.White.copy(alpha = 0.9f), maxLines = 1)
                 }
             }
-            Spacer(Modifier.weight(1f))
-            Text(first.title, fontFamily = FontFamily.Serif, fontSize = 32.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis)
-            val sub = localizeCardSubtitle(first.subtitle)
-            if (sub.isNotBlank()) Text(sub, fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, fontSize = 14.sp, color = Color.White.copy(alpha = 0.9f), maxLines = 1)
         }
     }
 }
 
 @Composable
 private fun MonoHero(shelf: HomeShelf, width: Dp, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
-    val inner = width - Gutter * 2
+    val w = (width - Gutter * 2) * 0.86f
     val onBg = MaterialTheme.colorScheme.onBackground
-    val first = shelf.items.first()
-    Column(Modifier.padding(horizontal = Gutter).padding(bottom = 26.dp)) {
+    Column(Modifier.padding(bottom = 26.dp)) {
         Text(localizeShelfTitle(shelf.title).lowercase(), fontSize = 13.sp, letterSpacing = 1.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(bottom = 10.dp))
-        Column(Modifier.tile(first, open, hold)) {
-            Cover(first.thumbnailUrl, HEADER_ART_PX, Modifier.size(inner, inner * 0.75f).grey())
-            Text(first.title.lowercase(), fontSize = 30.sp, lineHeight = 34.sp, fontWeight = FontWeight.Light, color = onBg, maxLines = 2,
-                overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp))
-        }
-        Spacer(Modifier.height(12.dp))
-        shelf.items.drop(1).take(4).forEach { item ->
-            HorizontalDivider(thickness = 0.5.dp, color = onBg.copy(alpha = 0.2f))
-            Row(Modifier.fillMaxWidth().tile(item, open, hold).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(item.title.lowercase(), fontSize = 20.sp, fontWeight = FontWeight.Light, color = onBg, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f))
-                Cover(item.thumbnailUrl, ROW_ART_PX, Modifier.size(40.dp).grey())
+            modifier = Modifier.padding(horizontal = Gutter).padding(bottom = 10.dp))
+        // Large grey covers with light lowercase titles, swiped through one at a time.
+        Run(shelf.items, 16.dp, snap = true) { item ->
+            Column(Modifier.width(w).tile(item, open, hold)) {
+                Cover(item.thumbnailUrl, HEADER_ART_PX, Modifier.size(w, w * 0.75f).grey())
+                HorizontalDivider(thickness = 0.5.dp, color = onBg.copy(alpha = 0.25f), modifier = Modifier.padding(top = 10.dp))
+                Text(item.title.lowercase(), fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight.Light, color = onBg, maxLines = 2,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp))
+                val sub = localizeCardSubtitle(item.subtitle)
+                if (sub.isNotBlank()) Text(sub.lowercase(), fontSize = 13.sp, fontWeight = FontWeight.Light, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
         }
     }
@@ -533,7 +554,7 @@ private fun Modifier.grey(): Modifier = drawWithContent {
 private fun NeonHero(shelf: HomeShelf, width: Dp, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
     val glow = LocalVeloraTheme.current.accentColor
     val onBg = MaterialTheme.colorScheme.onBackground
-    val first = shelf.items.first()
+    val side = (width - Gutter * 2) * 0.84f
     Column(Modifier.padding(bottom = 26.dp)) {
         Row(Modifier.padding(horizontal = Gutter).padding(bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             NeonPulse(glow)
@@ -541,22 +562,12 @@ private fun NeonHero(shelf: HomeShelf, width: Dp, open: (ShelfItem) -> Unit, hol
             Text("NOW · ${localizeShelfTitle(shelf.title).uppercase()}", fontFamily = Mono, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = onBg,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Box(Modifier.padding(horizontal = Gutter)) { NeonCard(first, width - Gutter * 2, HEADER_ART_PX, Modifier.tile(first, open, hold)) }
-        Spacer(Modifier.height(14.dp))
-        Column(Modifier.padding(horizontal = Gutter)) {
-            shelf.items.drop(1).take(5).forEachIndexed { i, item ->
-                Row(Modifier.fillMaxWidth().tile(item, open, hold).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("%02d".format(i + 2), fontFamily = Mono, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = glow)
-                    Spacer(Modifier.width(12.dp))
-                    Cover(item.thumbnailUrl, ROW_ART_PX, Modifier.size(44.dp).clip(RoundedCornerShape(6.dp)).border(1.dp, glow.copy(alpha = 0.6f), RoundedCornerShape(6.dp)))
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(item.title, fontFamily = Mono, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = onBg, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(localizeCardSubtitle(item.subtitle), fontFamily = Mono, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-                HorizontalDivider(thickness = 0.5.dp, color = glow.copy(alpha = 0.25f))
+        // The whole shelf as big neon-framed covers, swiped through one at a time.
+        Run(shelf.items, 16.dp, snap = true) { item ->
+            Column {
+                NeonCard(item, side, HEADER_ART_PX, Modifier.tile(item, open, hold))
+                Text("%02d / %02d".format(shelf.items.indexOf(item) + 1, shelf.items.size), fontFamily = Mono, fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold, color = glow, modifier = Modifier.padding(top = 6.dp))
             }
         }
     }

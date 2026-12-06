@@ -277,6 +277,15 @@ internal fun HomeStudioSectionView(
         com.music.bitchord.ui.velora.HomeSectionStyle.PORTRAITS -> StyledRow(HomeStyle.ARTIST_FIRST, shelf, 1, width, open, hold)
         com.music.bitchord.ui.velora.HomeSectionStyle.COMPACT_GRID -> StyledRow(HomeStyle.QUICK_PICKS, shelf, 1, width, open, hold)
         com.music.bitchord.ui.velora.HomeSectionStyle.CAROUSEL -> Shelf(shelf, open, hold)
+        else -> {
+            // Any Home layout: its opening for the lead section, its shelf row for the others.
+            val layout = entry.style.layout
+            when {
+                layout == null -> Shelf(shelf, open, hold)
+                entry.section == com.music.bitchord.ui.velora.HomeSection.FEATURED -> StyledHero(layout, shelf, width, open, hold)
+                else -> StyledRow(layout, shelf, 1, width, open, hold)
+            }
+        }
     }
 }
 
