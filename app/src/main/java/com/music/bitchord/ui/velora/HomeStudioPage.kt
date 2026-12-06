@@ -113,11 +113,24 @@ private fun SectionEditor(
         }
         if (entry.on) {
             StyleMenu(entry, onChange)
+            if (entry.style.layout != null) {
+                Row(Modifier.padding(top = 2.dp)) {
+                    listOf(true to "Opening", false to "Normal").forEach { (value, label) ->
+                        FilterChip(
+                            selected = entry.showsOpening == value,
+                            onClick = { onChange(entry.copy(opening = value)) },
+                            label = { Text(label) },
+                            enabled = entry.on,
+                            modifier = Modifier.padding(end = 8.dp).testTag("homeStudio.${entry.section.name}.form.$label"),
+                        )
+                    }
+                }
+            }
         }
     }
 }
 
-/** The section's style: a menu of the six studio styles, then every Home layout. */
+/** The section's style: plain Carousel, then every Home layout. */
 @Composable
 private fun StyleMenu(entry: HomeStudioEntry, onChange: (HomeStudioEntry) -> Unit) {
     var open by remember { mutableStateOf(false) }
@@ -130,10 +143,9 @@ private fun StyleMenu(entry: HomeStudioEntry, onChange: (HomeStudioEntry) -> Uni
                 text = { Text(style.title, fontWeight = if (style == entry.style) FontWeight.Bold else FontWeight.Normal) },
                 onClick = { open = false; onChange(entry.copy(style = style)) },
             )
-            Text("Studio styles", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-            HomeSectionStyle.studio.forEach { item(it) }
-            Text("Home layouts", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-            HomeSectionStyle.layouts.forEach { item(it) }
+            // A saved older style stays listed while it is the current one.
+            if (entry.style !in HomeSectionStyle.offered) item(entry.style)
+            HomeSectionStyle.offered.forEach { item(it) }
         }
     }
 }

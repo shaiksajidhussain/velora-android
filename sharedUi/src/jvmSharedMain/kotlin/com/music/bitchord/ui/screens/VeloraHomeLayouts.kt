@@ -278,11 +278,11 @@ internal fun HomeStudioSectionView(
         com.music.bitchord.ui.velora.HomeSectionStyle.COMPACT_GRID -> StyledRow(HomeStyle.QUICK_PICKS, shelf, 1, width, open, hold)
         com.music.bitchord.ui.velora.HomeSectionStyle.CAROUSEL -> Shelf(shelf, open, hold)
         else -> {
-            // Any Home layout: its opening for the lead section, its shelf row for the others.
+            // Any Home layout: its big opening or its plain shelf rows, as the listener chose.
             val layout = entry.style.layout
             when {
                 layout == null -> Shelf(shelf, open, hold)
-                entry.section == com.music.bitchord.ui.velora.HomeSection.FEATURED -> StyledHero(layout, shelf, width, open, hold)
+                entry.showsOpening -> StyledHero(layout, shelf, width, open, hold)
                 else -> StyledRow(layout, shelf, 1, width, open, hold)
             }
         }
@@ -312,8 +312,7 @@ private fun StyledRow(style: HomeStyle, shelf: HomeShelf, index: Int, width: Dp,
                 Column(Modifier.width(128.dp).card(item, open, hold), horizontalAlignment = Alignment.CenterHorizontally) {
                     Cover(item.thumbnailUrl, CARD_ART_PX, Modifier.size(120.dp).clip(CircleShape))
                     Spacer(Modifier.height(8.dp))
-                    Text(item.creditedArtist, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, color = MaterialTheme.colorScheme.onBackground)
-                    Text(item.title, fontSize = 12.sp, maxLines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant, overflow = TextOverflow.Ellipsis)
+                    Text(item.title, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, color = MaterialTheme.colorScheme.onBackground, overflow = TextOverflow.Ellipsis)
                 }
             }
             HomeStyle.COVERFLOW -> Sideways(shelf, 10.dp) { item ->
@@ -673,8 +672,7 @@ private fun StyledHero(style: HomeStyle, shelf: HomeShelf, width: Dp, open: (She
                             Modifier.size(102.dp).border(2.dp, if (ringed) theme.accentColor else Color.Transparent, CircleShape).padding(3.dp).clip(CircleShape),
                         )
                         Spacer(Modifier.height(8.dp))
-                        Text(item.creditedArtist, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, color = MaterialTheme.colorScheme.onBackground)
-                        Text(item.title, fontSize = 11.sp, maxLines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant, overflow = TextOverflow.Ellipsis)
+                        Text(item.title, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, color = MaterialTheme.colorScheme.onBackground, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

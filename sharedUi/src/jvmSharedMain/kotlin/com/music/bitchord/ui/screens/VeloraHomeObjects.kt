@@ -491,11 +491,13 @@ internal fun ObjectHeader(style: HomeStyle, shelf: HomeShelf, index: Int, count:
                 subtitle?.let { Text(it, fontSize = 12.sp, fontStyle = FontStyle.Italic, color = secondary, maxLines = 1) }
             }
             HomeStyle.RECORD_CRATE, HomeStyle.RADIO_DIAL -> Row(verticalAlignment = Alignment.Bottom) {
-                Text(
-                    (if (style == HomeStyle.RECORD_CRATE) "LP %02d" else "CH %02d").format(index + 1),
-                    fontFamily = mono, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = accent, modifier = Modifier.padding(bottom = 3.dp),
-                )
-                Spacer(Modifier.width(10.dp))
+                if (style == HomeStyle.RECORD_CRATE) {
+                    Text(
+                        "LP %02d".format(index + 1),
+                        fontFamily = mono, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = accent, modifier = Modifier.padding(bottom = 3.dp),
+                    )
+                    Spacer(Modifier.width(10.dp))
+                }
                 Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = onBg, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             HomeStyle.CARD_DECK -> Row(verticalAlignment = Alignment.CenterVertically) {

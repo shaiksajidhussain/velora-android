@@ -82,13 +82,24 @@ enum class HomeSectionStyle(val raw: String, val title: String, val layout: Home
         /** Every Home layout, in the gallery's order. */
         val layouts: List<HomeSectionStyle> get() = entries.filter { it.layout != null }
 
+        /** What the style menu offers: plain Carousel, then every Home layout. */
+        val offered: List<HomeSectionStyle> get() = listOf(CAROUSEL) + layouts
+
         fun of(style: HomeStyle): HomeSectionStyle = entries.first { it.layout == style }
     }
 }
 
 /** One row of the studio: a section, whether it shows, and how. */
 @Serializable
-data class HomeStudioEntry(val section: HomeSection, val style: HomeSectionStyle, val on: Boolean)
+data class HomeStudioEntry(
+    val section: HomeSection,
+    val style: HomeSectionStyle,
+    val on: Boolean,
+    /** For a Home layout: its big opening (true) or its plain shelf rows (false). Null: only Featured opens. */
+    val opening: Boolean? = null,
+) {
+    val showsOpening: Boolean get() = opening ?: (section == HomeSection.FEATURED)
+}
 
 /** The listener's Home Studio. [enabled] puts it on Home in place of the chosen layout. */
 @Serializable
@@ -122,7 +133,7 @@ data class HomeStudioConfig(val enabled: Boolean = false, val sections: List<Hom
      */
     fun shuffled(random: kotlin.random.Random = kotlin.random.Random): HomeStudioConfig =
         copy(sections = sections.map { entry ->
-            if (!entry.on) entry else entry.copy(style = HomeSectionStyle.entries.filter { it != entry.style }.random(random))
+            if (!entry.on) entry else entry.copy(style = HomeSectionStyle.offered.filter { it != entry.style }.random(random))
         })
 
     fun updated(section: HomeSection, change: (HomeStudioEntry) -> HomeStudioEntry) =
