@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -46,8 +47,10 @@ internal fun HomeStudioPage() {
     // A change to the sections is a request for the custom Home.
     fun change(next: HomeStudioConfig) = VeloraAppearance.setHomeStudio(next.copy(enabled = true))
 
+    SettingsGroup(topSpacing = 4.dp, footer = "Picks a new random style for every section that is on. Tap again for another mix.") {
+        SettingsRow(Icons.Rounded.Shuffle, "Shuffle styles", onClick = { change(studio.shuffled()) })
+    }
     SettingsGroup(
-        topSpacing = 4.dp,
         footer = "Your sections lead Home in this order. The rest of your feed follows underneath. Choosing any Home layout turns this off.",
     ) {
         SettingsRow(

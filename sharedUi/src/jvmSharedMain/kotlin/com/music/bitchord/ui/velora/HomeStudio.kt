@@ -116,6 +116,15 @@ data class HomeStudioConfig(val enabled: Boolean = false, val sections: List<Hom
         return copy(sections = list)
     }
 
+    /**
+     * A new random style for every section that is on, never the one it already has. The order and
+     * which sections show are left alone.
+     */
+    fun shuffled(random: kotlin.random.Random = kotlin.random.Random): HomeStudioConfig =
+        copy(sections = sections.map { entry ->
+            if (!entry.on) entry else entry.copy(style = HomeSectionStyle.entries.filter { it != entry.style }.random(random))
+        })
+
     fun updated(section: HomeSection, change: (HomeStudioEntry) -> HomeStudioEntry) =
         copy(sections = sections.map { if (it.section == section) change(it) else it })
 

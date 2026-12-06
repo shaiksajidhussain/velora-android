@@ -260,16 +260,6 @@ private fun DeckStage(items: List<ShelfItem>, cardW: Dp, cardH: Dp, width: Dp, t
     val state = rememberLazyListState()
     val spacing = 14.dp
     Box(Modifier.fillMaxWidth().height(cardH + 26.dp), contentAlignment = Alignment.TopCenter) {
-        if (items.size > 1) {
-            for (depth in 0..1) {
-                val d = 2 - depth
-                Box(
-                    Modifier.offset(y = 11.dp * d).size(cardW * (1f - 0.07f * d), cardH).clip(RoundedCornerShape(22.dp))
-                        .background(ink.copy(alpha = if (depth == 0) 0.09f else 0.16f))
-                        .border(0.5.dp, ink.copy(alpha = 0.12f), RoundedCornerShape(22.dp)),
-                )
-            }
-        }
         LazyRow(
             state = state,
             contentPadding = PaddingValues(horizontal = (width - cardW) / 2),

@@ -5,6 +5,7 @@ import com.music.bitchord.data.model.ShelfItem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 /** Home Studio: the listener's own Home, section by section (iOS: HomeStudioTests). */
@@ -95,5 +96,16 @@ class HomeStudioTest {
         assertEquals(arranged.placed.size, arranged.moreAt, "More Music is last by default")
         val off = HomeStudioConfig(enabled = true, sections = HomeStudioConfig.DEFAULT_SECTIONS.map { if (it.section == HomeSection.MORE) it.copy(on = false) else it })
         assertEquals(null, HomeStudioArrangement.arrange(off, null, feed).more)
+    }
+
+    @Test
+    fun shufflingGivesEveryOnSectionANewStyleAndLeavesTheRestAlone() {
+        val before = HomeStudioConfig(sections = HomeStudioConfig.DEFAULT_SECTIONS.mapIndexed { i, e -> if (i == 1) e.copy(on = false) else e })
+        val after = before.shuffled()
+        before.sections.zip(after.sections).forEach { (old, new) ->
+            assertEquals(old.section, new.section, "the order is kept")
+            assertEquals(old.on, new.on, "what shows is kept")
+            if (old.on) assertNotEquals(old.style, new.style, "${old.section} got a new style") else assertEquals(old.style, new.style)
+        }
     }
 }
