@@ -1,5 +1,7 @@
 package com.music.bitchord.ui
 
+import com.music.bitchord.ui.screens.isDailyMixes
+import com.music.bitchord.ui.screens.homeMoodChips
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -120,6 +122,9 @@ import java.util.concurrent.atomic.AtomicLong
 /** What the Search tab searches: YouTube Music, or the Local Music folder on this device. */
 enum class SearchSource { YOUTUBE, LIBRARY, ADDONS }
 
+/** The most continuation pages read ahead while looking for the daily mixes. */
+private const val HOME_MIX_PAGES = 4
+
 class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val authStore = AuthStore(app)
@@ -143,6 +148,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val homeSeenTitles = mutableSetOf<String>()
 
     private val _homeLoadingMore = MutableStateFlow(false)
+
+    /** Home's mood chips, the one picked, and the shelves behind it. */
+    private val _homeMoods = MutableStateFlow<List<MoodGenre>>(emptyList())
+    val homeMoods: StateFlow<List<MoodGenre>> = _homeMoods.asStateFlow()
+    private val _homeMood = MutableStateFlow<MoodGenre?>(null)
+    val homeMood: StateFlow<MoodGenre?> = _homeMood.asStateFlow()
+    private val _homeMoodShelves = MutableStateFlow<UiState<List<HomeShelf>>>(UiState.Loading)
+    val homeMoodShelves: StateFlow<UiState<List<HomeShelf>>> = _homeMoodShelves.asStateFlow()
 
     /**
      * Requests still filling out the first Play page. The core feed and each
@@ -1741,7 +1754,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _refreshing.value = _refreshing.value + feed
         viewModelScope.launch {
             when (feed) {
-                Feed.HOME -> refreshHome(identity)
+                Feed.HOME -> if (_homeMood.value != null) {
+                    fetchHomeMood()
+                } else {
+                    launch { fetchHomeMoodChips() }
+                    refreshHome(identity)
+                }
                 Feed.EXPLORE -> fetchExplore()
                 Feed.LIBRARY -> fetchLibrary(identity)
                 Feed.MIXES -> fetchMixes(identity)
@@ -1839,6 +1857,41 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun loadHomeMoodChips() {
+        viewModelScope.launch { fetchHomeMoodChips() }
+    }
+
+    /** A failed lookup leaves Home without chips; the next pull to refresh asks again. */
+    private suspend fun fetchHomeMoodChips() {
+        if (_homeMoods.value.isNotEmpty()) return
+        YtMusicRepository.moodAndGenres().onSuccess { _homeMoods.value = homeMoodChips(it) }
+    }
+
+    /** Picking the picked chip again returns to the usual feed. */
+    fun toggleHomeMood(mood: MoodGenre) {
+        if (_homeMood.value == mood) {
+            _homeMood.value = null
+            return
+        }
+        _homeMood.value = mood
+        retryHomeMood()
+    }
+
+    fun retryHomeMood() {
+        _homeMoodShelves.value = UiState.Loading
+        viewModelScope.launch { fetchHomeMood() }
+    }
+
+    private suspend fun fetchHomeMood() {
+        val mood = _homeMood.value ?: return
+        val next: UiState<List<HomeShelf>> = YtMusicRepository.moodGenreShelves(mood.browseId, mood.params).fold(
+            onSuccess = { if (it.isEmpty()) UiState.Error(text(R.string.nothing_to_explore)) else UiState.Success(it) },
+            onFailure = { UiState.Error(it.friendly()) },
+        )
+        // Another chip may have been picked while this one loaded.
+        if (_homeMood.value == mood) _homeMoodShelves.value = next
+    }
+
     fun openMoodGenre(item: MoodGenre) {
         _selectedMoodGenre.value = item
         _moodGenreShelves.value = UiState.Loading
@@ -1880,6 +1933,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _homePendingShelves.value = 1 + YtMusicRepository.HOME_SUPPLEMENT_BROWSE_IDS.size
         loadTopPicks(identity, rebuild = false)
         viewModelScope.launch {
+            // Every first-page request, waited for together.
+            coroutineScope {
             launch {
                 try {
                     YtMusicRepository.home()
@@ -1923,6 +1978,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
             }
+            }
+            readAheadForDailyMixes(identity, generation)
+        }
+    }
+
+    /**
+     * The daily mixes usually sit a few pages down: signed in, read ahead until they are here so
+     * Home can show them near the top.
+     */
+    private suspend fun readAheadForDailyMixes(identity: String?, generation: Long) {
+        var ahead = 0
+        while (_signedIn.value && ahead < HOME_MIX_PAGES && isCurrentHomeLoad(identity, generation)) {
+            val shelves = (_home.value as? UiState.Success)?.data ?: return
+            if (shelves.any(::isDailyMixes)) return
+            val page = loadMoreHome() ?: return
+            page.join()
+            ahead++
         }
     }
 
@@ -2077,12 +2149,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * in flight, once the feed is exhausted, or before the first page has
      * loaded — [homeContinuation] covers all three by construction.
      */
-    fun loadMoreHome() {
-        val token = homeContinuation ?: return
-        if (_homeLoadingMore.value) return
+    fun loadMoreHome(): Job? {
+        val token = homeContinuation ?: return null
+        if (_homeLoadingMore.value) return null
         val identity = listenerKey()
         _homeLoadingMore.value = true
-        viewModelScope.launch {
+        return viewModelScope.launch {
             YtMusicRepository.moreHome(token).onSuccess { feed ->
                 if (identity == listenerKey()) {
                     val existing = (_home.value as? UiState.Success)?.data ?: emptyList()

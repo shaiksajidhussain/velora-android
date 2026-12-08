@@ -530,7 +530,7 @@ private fun HomeGallery() {
             onClick = { open(VeloraPage.HOME_STUDIO) },
         )
     }
-    Note("${HomeStyle.entries.size} ways to lay out Listen Now.")
+    Note("${HomeStyle.entries.size} ways to lay out Home.")
     Grid(HomeStyle.entries, columns = 2) { s ->
         LayoutCard(s.title, s.summary, !studio.enabled && chosen == s, { VeloraAppearance.setHomeStyle(s) }) { homeSketch(s, it) }
     }
@@ -1446,6 +1446,16 @@ private fun DrawScope.homeSketch(st: HomeStyle, k: Sketch) {
             drawRoundRect(a.copy(alpha = 0.8f), Offset(u * 0.22f, u * 0.14f), Size(u * 0.56f, u * 0.7f), CornerRadius(u * 0.28f, u * 0.28f))
             repeat(3) { box(t, 0.08f + it * 0.3f, 1.0f, 0.26f, 0.26f) }
             repeat(3) { box(t, 0.08f + it * 0.3f, 1.34f, 0.26f, 0.26f) }
+        }
+        HomeStyle.DAILY_FEED -> {
+            // Nine tiles, page dots, then song rows.
+            repeat(9) { i -> box(if (i == 0) a.copy(alpha = 0.85f) else t, 0.08f + (i % 3) * 0.29f, 0.12f + (i / 3) * 0.29f, 0.26f, 0.26f) }
+            repeat(3) { i -> dot(if (i == 0) a else s.copy(alpha = 0.3f), 0.43f + i * 0.07f, 1.03f, 0.016f) }
+            lines(s, 0.08f, 1.12f, 1, 0.4f)
+            repeat(3) { i ->
+                val y = 1.2f + i * 0.14f
+                box(t, 0.08f, y, 0.11f, 0.11f, 0.02f); lines(s, 0.23f, y + 0.02f, 2, 0.5f, 0.05f)
+            }
         }
         HomeStyle.NATIVE_ELEGANCE -> {
             box(a.copy(alpha = 0.75f), 0.08f, 0.12f, 0.84f, 0.5f, 0.06f)

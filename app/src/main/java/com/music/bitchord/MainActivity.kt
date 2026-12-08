@@ -1,5 +1,6 @@
 package com.music.bitchord
 
+import com.music.bitchord.ui.velora.rememberHomeExtras
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -3632,12 +3633,15 @@ private fun BitChordApp(
                                     }
                                 },
                                 onItemLongPress = onShelfLongPress,
+                                extras = rememberHomeExtras(viewModel) { items, title ->
+                                    playFrom(items.mapNotNull(shelfSong), 0, QueueSource(title, PlaybackSourceType.HOME))
+                                },
                                 onRetry = viewModel::loadHome,
                                 refreshing = MainViewModel.Feed.HOME in refreshing,
                                 onRefresh = { viewModel.refresh(MainViewModel.Feed.HOME) },
                                 pullState = homePull,
                                 contentPadding = listPadding,
-                                onLoadMore = viewModel::loadMoreHome,
+                                onLoadMore = { viewModel.loadMoreHome() },
                                 loadingMore = homeLoadingMore,
                                 recentlyPlayedLoading = homeRecentlyPlayedLoading && !hideRecents,
                                 // Read here rather than with the others: BitChordApp sits at the JVM's method size limit.
@@ -4058,7 +4062,8 @@ private fun BitChordApp(
                             detail != null -> detail.title
                             selectedMoodGenre != null -> selectedMoodGenre?.title.orEmpty()
                             else -> tabs[selectedTab].let {
-                                if (it.label == "Play") stringResource(R.string.listen_now) else it.label
+                                // VELORA: Home has no page heading, so its bar names none (as on iOS).
+                                if (it.label == "Play") "" else it.label
                             }
                         }
                     },

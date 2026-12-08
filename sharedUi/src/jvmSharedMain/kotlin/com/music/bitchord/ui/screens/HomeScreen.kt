@@ -160,7 +160,10 @@ fun HomeScreen(
     artworkMotion: Boolean = true,
     /** The Replay year story's button beside the wordmark, or null for none. See [ReplayYearButton]. */
     replayYear: ReplayYearBadge? = null,
+    /** VELORA: the mood chips and Play all; null for neither. */
+    extras: HomeExtras? = null,
 ) {
+    val mood = extras?.selected
     // Top Picks' pictures and motion wait for the feed — see LocalArtworkImages.
     val feedReady = state !is UiState.Loading
     CompositionLocalProvider(
@@ -170,6 +173,7 @@ fun HomeScreen(
     // The loops also hold still while the feed is being scrolled — see
     // LocalArtworkScrolling for why that is asked rather than provided.
     PausedWhileScrolling(listState) {
+    CompositionLocalProvider(LocalPlayShelf provides extras?.onPlayAll) {
 
     val homeStyle by com.music.bitchord.ui.velora.VeloraAppearance.homeStyle.collectAsStateWithLifecycle()
     val homeStudio by com.music.bitchord.ui.velora.VeloraAppearance.homeStudio.collectAsStateWithLifecycle()
@@ -214,7 +218,10 @@ fun HomeScreen(
             },
         ) {
             if (title != null) {
-                item { HomeTitle(title, replayYear) }
+                item { HomeTitle(replayYear) }
+            }
+            if (extras != null && extras.moods.isNotEmpty()) {
+                item(key = "mood-chips") { HomeMoodChips(extras.moods, mood, extras.onPick) }
             }
             if (!signedIn && onSignIn != null) {
                 item {
@@ -227,7 +234,7 @@ fun HomeScreen(
                     )
                 }
             }
-            if (onTopPickClick != null) {
+            if (mood == null && onTopPickClick != null) {
                 when {
                     !topPicks.isNullOrEmpty() -> item(key = "top-picks") {
                         TopPicksShelf(
@@ -241,7 +248,21 @@ fun HomeScreen(
                     topPicks == null && topPicksLoading -> topPicksSkeleton()
                 }
             }
-            when (state) {
+            // The picked mood's shelves, in the current layout. They come in one page.
+            if (mood != null) {
+                when (val picked = extras.shelves) {
+                    is UiState.Loading -> feedSkeleton()
+                    is UiState.Error -> item {
+                        MessageState(picked.message, actionLabel = stringResource(Res.string.retry), onAction = extras.onRetry)
+                    }
+                    is UiState.Success ->
+                        if (homeStyle == com.music.bitchord.ui.velora.HomeStyle.NATIVE_ELEGANCE) {
+                            itemsIndexedShelves(picked.data, onItemClick, onItemLongPress, currentSong, isPlaying)
+                        } else {
+                            veloraShelves(homeStyle, picked.data, onItemClick, onItemLongPress, onMoodSlot = null)
+                        }
+                }
+            } else when (state) {
                 is UiState.Loading -> {
                     feedSkeleton()
                 }
@@ -302,8 +323,9 @@ fun HomeScreen(
 
     }
     }
+    }
 
-    if (onLoadMore != null && state is UiState.Success) {
+    if (onLoadMore != null && mood == null && state is UiState.Success) {
         val loadMore by rememberUpdatedState(onLoadMore)
         // Re-checked on every layout change, rather than on the rising edge of
         // "the tail is in view". A page that appends only a shelf or two leaves
@@ -323,10 +345,6 @@ fun HomeScreen(
     }
 }
 
-/**
- * The head of Home in every layout (iOS: HomeLeadOrder): the layout's own opening (the feed's lead
- * shelf) first, then Recents, then the listener's liked songs, then the rest of the feed.
- */
 /** The Liked Songs box (iOS: LikedTile): a thumbs-up on a gradient, opening the Liked Music playlist. */
 object LikedTile {
     /** Not a real address: the image loader draws the box for it (LikedTileFetcher). */
@@ -339,16 +357,35 @@ object LikedTile {
         item.thumbnailUrl == ARTWORK || item.browseId == com.music.bitchord.data.YtMusicRepository.LIKED_MUSIC || item.browseId == "LM"
 }
 
+/**
+ * The head of Home in every layout (iOS: HomeLeadOrder): the layout's own opening (the feed's lead
+ * shelf) first, then Recents with the one Liked Songs box, then the listener's daily mixes, then the
+ * rest of the feed.
+ */
 internal fun homeLeadOrdered(shelves: List<HomeShelf>): List<HomeShelf> {
-    val page = shelves.toMutableList()
+    var page = shelves.toMutableList()
     val index = page.indexOfFirst { it.title.equals(RECENTS_TITLE, ignoreCase = true) }
     if (index >= 0) {
         var recents = page.removeAt(index)
-        // The Liked Songs box leads the mixed Recents row, as it does in YouTube Music.
+        // Liked Songs shows once, leading the Recents row: YouTube Music's own card for it in
+        // another shelf ("Listen again") is taken out.
         if (recents.items.none(LikedTile::isLiked)) recents = recents.copy(items = listOf(LikedTile.item) + recents.items)
+        page = page.mapNotNull { shelf ->
+            if (shelf.items.none(LikedTile::isLiked)) shelf
+            else shelf.copy(items = shelf.items.filterNot(LikedTile::isLiked)).takeIf { it.items.isNotEmpty() }
+        }.toMutableList()
         page.add(minOf(1, page.size), recents)
+        // The daily mixes follow Recents rather than waiting far down the feed.
+        val mixes = page.indexOfFirst(::isDailyMixes)
+        if (mixes > 2) page.add(2, page.removeAt(mixes))
     }
     return page
+}
+
+/** The shelf holding Discover Mix and My Mix, by the names YouTube Music gives it in English. */
+fun isDailyMixes(shelf: HomeShelf): Boolean {
+    val title = shelf.title.lowercase()
+    return listOf("mixed for you", "daily discover", "daily mix").any { it in title }
 }
 
 /** Recents mirrors the artist page's top-tracks pager; other shelves use square cards. */
@@ -537,48 +574,30 @@ fun CompactTrackRow(
 }
 
 /**
- * Listen now's large heading, with the wordmark stacked above it.
+ * VELORA's mark and wordmark at the head of Home. There is no page heading under it (as on iOS).
  *
- * Only the home tab carries it — the top bar no longer shows the logo, so this
- * is where the app's mark lives. Its height is taken from the heading's own
- * font size rather than a fixed dp, so the two keep their proportion under the
- * system font scale.
+ * Its height is taken from the large heading's font size rather than a fixed dp, so it keeps its
+ * proportion under the system font scale.
  */
 @Composable
 private fun HomeTitle(
-    title: String,
     replayYear: ReplayYearBadge? = null,
     modifier: Modifier = Modifier,
 ) {
     val style = MaterialTheme.typography.displayLarge
     val logoHeight = with(LocalDensity.current) { (style.fontSize * LOGO_TO_FONT).toDp() }
-    Column(modifier = modifier.padding(horizontal = PAGE_GUTTER, vertical = 8.dp)) {
-        // The wordmark, and the year story's button right after it when there
-        // is a year to tell. Sized off the wordmark so the two keep their
-        // proportion under the system font scale.
-        Row(
-            modifier = Modifier.padding(bottom = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // VELORA's mark and wordmark, as on iOS.
-            com.music.bitchord.ui.velora.EclipseMark(logoHeight * 0.95f, disc = MaterialTheme.colorScheme.background, glow = 0.8f)
-            Spacer(Modifier.width(8.dp))
-            com.music.bitchord.ui.velora.Wordmark(15f)
-            if (replayYear != null) {
-                Spacer(Modifier.width(14.dp))
-                ReplayYearButton(replayYear, height = logoHeight * 0.68f)
-            }
+    // The wordmark, and the year story's button right after it when there is a year to tell.
+    Row(
+        modifier = modifier.padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        com.music.bitchord.ui.velora.EclipseMark(logoHeight * 0.95f, disc = MaterialTheme.colorScheme.background, glow = 0.8f)
+        Spacer(Modifier.width(8.dp))
+        com.music.bitchord.ui.velora.Wordmark(15f)
+        if (replayYear != null) {
+            Spacer(Modifier.width(14.dp))
+            ReplayYearButton(replayYear, height = logoHeight * 0.68f)
         }
-        Text(
-            text = title,
-            style = style,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-        Text(
-            text = com.music.bitchord.ui.velora.Brand.TAGLINE,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 

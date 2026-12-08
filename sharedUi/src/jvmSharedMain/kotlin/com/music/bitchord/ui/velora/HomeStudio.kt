@@ -43,6 +43,7 @@ enum class HomeSectionStyle(val raw: String, val title: String, val layout: Home
     @SerialName("radioDial") L_RADIO_DIAL("radioDial", "Radio Dial", HomeStyle.RADIO_DIAL),
     @SerialName("polaroidWall") L_POLAROID_WALL("polaroidWall", "Polaroid Wall", HomeStyle.POLAROID_WALL),
     @SerialName("nativeElegance") L_NATIVE_ELEGANCE("nativeElegance", "Native Elegance", HomeStyle.NATIVE_ELEGANCE),
+    @SerialName("dailyFeed") L_DAILY_FEED("dailyFeed", "Daily Feed", HomeStyle.DAILY_FEED),
     @SerialName("cinematic") L_CINEMATIC("cinematic", "Cinematic", HomeStyle.CINEMATIC),
     @SerialName("compactDaily") L_COMPACT_DAILY("compactDaily", "Compact Daily", HomeStyle.COMPACT_DAILY),
     @SerialName("ticketStubs") L_TICKET_STUBS("ticketStubs", "Ticket Stubs", HomeStyle.TICKET_STUBS),

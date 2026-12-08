@@ -27,4 +27,15 @@ class HomeLeadOrderTest {
         assertEquals(1, homeLeadOrdered(homeLeadOrdered(feed))[1].items.count(LikedTile::isLiked))
         assertEquals(0, homeLeadOrdered(feed.drop(1)).flatMap { it.items }.count(LikedTile::isLiked))
     }
+
+    @Test
+    fun dailyMixesFollowRecentsAndLikedSongsShowOnce() {
+        val liked = ShelfItem("Liked Music", "", null, null, "VLLM")
+        val again = shelf("Listen again").let { it.copy(items = it.items + liked) }
+        val feed = listOf(shelf("Recents"), again, shelf("Trending"), shelf("New releases"), shelf("Mixed for you"))
+        val page = homeLeadOrdered(feed)
+        assertEquals(listOf("Listen again", "Recents", "Mixed for you", "Trending", "New releases"), page.map { it.title })
+        assertEquals(1, page.flatMap { it.items }.count(LikedTile::isLiked))
+        assertEquals(1, page[1].items.count(LikedTile::isLiked))
+    }
 }

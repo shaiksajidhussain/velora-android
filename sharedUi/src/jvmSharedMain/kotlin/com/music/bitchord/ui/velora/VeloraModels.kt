@@ -48,6 +48,10 @@ enum class HomeStyle(val raw: String, val title: String, val summary: String) {
     RADIO_DIAL("radioDial", "Radio Dial", "A tuning scale with the cover under the needle large, then numbered presets."),
     POLAROID_WALL("polaroidWall", "Polaroid Wall", "Instant photos pinned at a slight tilt, captioned by hand in the white strip."),
     NATIVE_ELEGANCE("nativeElegance", "Native Elegance", "System-native: calm cards and clear hierarchy."),
+    DAILY_FEED(
+        "dailyFeed", "Daily Feed",
+        "Nine tiles to a page up top, songs four to a column with Play all, wide videos and large mixes.",
+    ),
     CINEMATIC("cinematic", "Cinematic", "A full-bleed hero and wide landscape cards, like opening titles."),
     COMPACT_DAILY("compactDaily", "Compact Daily", "The most on one screen: shortcuts and list rows, no hero."),
     TICKET_STUBS("ticketStubs", "Ticket Stubs", "Each release on a ticket: the cover, Admit One and a numbered stub to tear."),

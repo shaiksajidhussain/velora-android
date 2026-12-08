@@ -28,7 +28,7 @@ class VeloraAppearanceTest {
 
     @Test
     fun catalogueSizesMatchIos() {
-        assertEquals(34, HomeStyle.entries.size)
+        assertEquals(35, HomeStyle.entries.size)
         assertEquals(listOf(HomeStyle.COVERFLOW, HomeStyle.RADIO_DIAL, HomeStyle.POLAROID_WALL, HomeStyle.NATIVE_ELEGANCE), HomeStyle.entries.take(4))
         assertEquals(HomeStyle.SIGNATURE, HomeStyle.entries.last())
         assertEquals(HomeStyle.COVERFLOW, HomeStyle.entries.first())

@@ -184,6 +184,7 @@ internal fun HomeStyle.topPickForm(count: Int): TopPickForm? {
     val header: @Composable (String) -> Unit = { title -> StyledHeader(this, HomeShelf(title, emptyList()), count) }
     return when (this) {
         HomeStyle.NATIVE_ELEGANCE -> null
+        HomeStyle.DAILY_FEED -> TopPickForm({ 164.dp }, 1f, RoundedCornerShape(12.dp), spacing = 14.dp, captionBelow = true, header = header)
         HomeStyle.SIGNATURE -> TopPickForm({ 168.dp }, 0.75f, arch(168.dp), header = header)
         HomeStyle.CINEMATIC -> TopPickForm({ 248.dp }, 248f / 148f, RoundedCornerShape(14.dp), header = header)
         HomeStyle.MOSAIC_FLOW -> TopPickForm({ 168.dp }, 168f / 210f, RoundedCornerShape(6.dp), spacing = 4.dp, gutter = 4.dp, header = header)
@@ -245,7 +246,7 @@ internal fun LazyListScope.veloraShelves(
                 val width = maxWidth
                 when {
                     shelf.items.isEmpty() -> Unit
-                    shelf.layout == ShelfLayout.VIDEO -> Shelf(shelf, open, onItemLongPress)
+                    shelf.layout == ShelfLayout.VIDEO && style != HomeStyle.DAILY_FEED -> Shelf(shelf, open, onItemLongPress)
                     index == heroIndex && !shelf.isRecents() -> StyledHero(style, shelf, width, open, onItemLongPress)
                     else -> StyledRow(style, shelf, index, width, open, onItemLongPress)
                 }
@@ -291,6 +292,7 @@ internal fun HomeStudioSectionView(
 
 @Composable
 private fun StyledRow(style: HomeStyle, shelf: HomeShelf, index: Int, width: Dp, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
+    if (style == HomeStyle.DAILY_FEED) return DailyFeedRow(shelf, width, open, hold)
     if (style.isObject) return ObjectRow(style, shelf, index, width, open, hold)
     if (style.isPremium) return PremiumRow(style, shelf, index, width, open, hold)
     if (style.isStreaming) return StreamingRow(style, shelf, index, width, open, hold)
@@ -535,6 +537,7 @@ private fun BentoBlock(items: List<ShelfItem>, mirrored: Boolean, width: Dp, ope
 
 @Composable
 private fun StyledHero(style: HomeStyle, shelf: HomeShelf, width: Dp, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
+    if (style == HomeStyle.DAILY_FEED) return DailyFeedHero(shelf, width, open, hold)
     if (style.isObject) return ObjectHero(style, shelf, width, open, hold)
     if (style.isPremium) return PremiumHero(style, shelf, width, open, hold)
     if (style.isStreaming) return StreamingHero(style, shelf, width, open, hold)
