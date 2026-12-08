@@ -1,5 +1,6 @@
 package com.music.bitchord.playback
 
+import androidx.compose.runtime.mutableIntStateOf
 import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
@@ -50,6 +51,9 @@ object MusicOnlyPlayback {
     /** Videos the listener switched to by hand from the player, which stay videos. */
     private val kept = MutableStateFlow<Set<String>>(emptySet())
 
+    /** Read by [showsPicture], so a player on screen redraws when [kept] changes. */
+    private val keptChanges = mutableIntStateOf(0)
+
     /** Videos playing as themselves for now, because no audio version was found. */
     private val settled = MutableStateFlow<Set<String>>(emptySet())
 
@@ -58,7 +62,10 @@ object MusicOnlyPlayback {
         AppSettings.preferMusicOnly.value && !ListenTogether.state.value.inParty
 
     /** Whether [videoId], a music video, shows its picture rather than its artwork. */
-    fun showsPicture(videoId: String): Boolean = !isActive() || videoId in kept.value
+    fun showsPicture(videoId: String): Boolean {
+        keptChanges.intValue
+        return !isActive() || videoId in kept.value
+    }
 
     /** Whether this playback URI is a music video still owed its answer. */
     fun holds(uri: Uri): Boolean {
@@ -80,14 +87,21 @@ object MusicOnlyPlayback {
     fun forgetExcept(videoIds: Set<String>) = settled.update { it intersect videoIds }
 
     /** The listener switched to [videoId] by hand. */
-    fun keep(videoId: String) = kept.update { it + videoId }
+    fun keep(videoId: String) {
+        kept.update { it + videoId }
+        keptChanges.intValue++
+    }
 
     /** The listener switched away from [videoId] by hand. */
-    fun letGo(videoId: String) = kept.update { it - videoId }
+    fun letGo(videoId: String) {
+        kept.update { it - videoId }
+        keptChanges.intValue++
+    }
 
     /** The setting changed, so nothing decided under the old value stands. */
     fun reset() {
         kept.value = emptySet()
+        keptChanges.intValue++
         settled.value = emptySet()
     }
 

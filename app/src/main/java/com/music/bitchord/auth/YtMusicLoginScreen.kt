@@ -1,6 +1,7 @@
 package com.music.bitchord.auth
 
 import android.annotation.SuppressLint
+import android.net.Uri
 import android.webkit.CookieManager
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -104,12 +105,20 @@ fun YtMusicLoginScreen(
                 configureWebView(this)
 
                 webViewClient = object : WebViewClient() {
+                    private var sentToMusic = false
+
                     override fun onPageFinished(view: WebView?, url: String?) {
-                        // Reaching the Music origin only enables confirmation.
-                        // A multi-channel login can still be waiting for the
-                        // listener to choose an identity on this very page.
-                        // Capturing automatically here is the race that used to
-                        // create a fake "Personal" profile and close too soon.
+                        // Some devices finish signing in on plain YouTube, where
+                        // there is nothing to confirm: send those on to Music.
+                        if (mode == WebSessionMode.SIGN_IN && !sentToMusic &&
+                            isPlainYouTube(url) &&
+                            CookieManager.getInstance().getCookie(MUSIC_ORIGIN)
+                                ?.let(AuthStore::hasApiSid) == true
+                        ) {
+                            sentToMusic = true
+                            view?.loadUrl("$MUSIC_ORIGIN/")
+                            return
+                        }
                         currentOnPageReady(url?.startsWith(MUSIC_ORIGIN) == true)
                     }
                 }
@@ -119,6 +128,13 @@ fun YtMusicLoginScreen(
             }
         },
     )
+}
+
+/** YouTube itself rather than YouTube Music, past its own sign-in hop. */
+private fun isPlainYouTube(url: String?): Boolean {
+    val parsed = url?.let(Uri::parse) ?: return false
+    return parsed.host in setOf("youtube.com", "www.youtube.com", "m.youtube.com") &&
+        parsed.path?.startsWith("/signin") != true
 }
 
 /**

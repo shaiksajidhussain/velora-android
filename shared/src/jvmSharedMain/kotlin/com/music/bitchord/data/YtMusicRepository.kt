@@ -494,6 +494,9 @@ object YtMusicRepository {
         return song
     }
 
+    private val STILL_UPLOADS =
+        listOf("official audio", "(audio)", "[audio]", "audio only", "lyric", "visualizer", "visualiser", "+ visual")
+
     /**
      * The inverse of [resolveAudio]: finds the video/music-video version of an
      * audio-only track, used when switching back from audio to video.
@@ -510,21 +513,29 @@ object YtMusicRepository {
             return video
         }
         val target = TrackMatcher.targetOf(song)
+        // A real music video wins over any other upload, whichever query turns it up.
+        var other: Song? = null
         for (query in TrackMatcher.queries(target)) {
-            val candidates = search(query, SearchFilter.VIDEOS)
+            // "Official Audio", lyric and visualizer uploads are a still or a text card.
+            val watchable = search(query, SearchFilter.VIDEOS)
                 .getOrNull()
                 ?.filterIsInstance<SearchResult.Track>()
                 ?.map { it.song }
                 .orEmpty()
-            TrackMatcher.best(candidates, target)?.let { match ->
+                .filterNot { found -> STILL_UPLOADS.any { it in found.title.lowercase() } }
+            val official = watchable.filter { found ->
+                found.title.lowercase().let { "official" in it && "video" in it }
+            }
+            TrackMatcher.best(official, target)?.let { match ->
                 Log.d(TAG, "video switch: '${song.title}' -> '${match.title}' ($query)")
                 videoVersionCache[song.videoId] = match
                 return match
             }
+            if (other == null) other = TrackMatcher.best(watchable, target)
         }
-        Log.w(TAG, "video switch: no video match for '${song.title}' by '${song.artist}'")
-        videoVersionCache[song.videoId] = null
-        return null
+        if (other == null) Log.w(TAG, "video switch: no video match for '${song.title}' by '${song.artist}'")
+        videoVersionCache[song.videoId] = other
+        return other
     }
 
     /**

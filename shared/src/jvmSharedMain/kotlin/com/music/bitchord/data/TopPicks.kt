@@ -140,11 +140,24 @@ object TopPicks {
     /** The queue a card starts. Never called for [TopPickKind.LATEST_RELEASE], which opens a page. */
     suspend fun queue(pick: TopPick): Result<List<Song>> {
         if (pick.kind == TopPickKind.MOOD) return moodQueue(pick)
+        // VELORA: the listener's own station is what they have already played and liked. With
+        // neither (signed out), it stays the mix-and-radio station below.
+        if (pick.kind == TopPickKind.PERSONAL_STATION) {
+            val old = oldSongsStation()
+            if (old.isNotEmpty()) return Result.success(old)
+        }
         val target = pick.watch ?: return Result.failure(IllegalStateException("no queue behind ${pick.kind}"))
         if (pick.kind == TopPickKind.PERSONAL_STATION || pick.kind == TopPickKind.DISCOVERY_STATION) {
             return freshStation(pick, target)
         }
         return YtMusicRepository.watchQueue(target)
+    }
+
+    private suspend fun oldSongsStation(): List<Song> = coroutineScope {
+        val liked = async { YtMusicRepository.browseSongs(YtMusicRepository.LIKED_MUSIC).getOrNull()?.songs.orEmpty() }
+        val history = YtMusicRepository.history().getOrNull().orEmpty()
+        // Signed out there is no account history or likes to ask for.
+        (history + liked.await()).distinctBy { it.videoId }.shuffled().take(STATION_SIZE)
     }
 
     /**

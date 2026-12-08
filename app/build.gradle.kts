@@ -90,8 +90,8 @@ android {
         targetSdk = 36
         // VELORA's own version line (the upstream base is recorded in docs/velora/UPSTREAM.md).
         // Raise these for each release (release.sh reads the two literal lines below).
-        versionCode = 10
-        versionName = "1.0.10"
+        versionCode = 11
+        versionName = "1.0.11"
         // -Pvelora.versionCode / -Pvelora.versionName make throwaway test builds (two consecutive
         // versions for the update flow) without editing this file.
         providers.gradleProperty("velora.versionCode").orNull?.let { versionCode = it.toInt() }
