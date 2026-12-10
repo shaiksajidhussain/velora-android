@@ -45,6 +45,8 @@ fun rememberVeloraWindow(upstreamDark: Boolean): VeloraWindowState {
     val tuning by VeloraAppearance.tuning.collectAsStateWithLifecycle()
     val glass by VeloraAppearance.glass.collectAsStateWithLifecycle()
     val art by VeloraNowPlaying.artworkUrl.collectAsStateWithLifecycle()
+    val photo by VeloraPhoto.image.collectAsStateWithLifecycle()
+    val photoBlur by VeloraAppearance.photoBlur.collectAsStateWithLifecycle()
 
     // Keeps the scheduled theme current: wakes once at the next change of period, never on a tick.
     LaunchedEffect(schedule) {
@@ -78,6 +80,8 @@ fun rememberVeloraWindow(upstreamDark: Boolean): VeloraWindowState {
         background = background, tuning = tuning, accent = theme.accentColor, canvas = canvas, dark = dark,
         artwork = palette?.let { listOf(it.accent, it.wash, it.elevated) },
         artworkBase = palette?.let { Rgb.of(it.background).scaled(0.45).color },
+        photo = photo.takeIf { background == AppBackground.MY_PHOTO },
+        photoBlur = if (background == AppBackground.MY_PHOTO) photoBlur else 0f,
     )
     return VeloraWindowState(theme, dark, spec, tokensFor(theme, glass, dark), glass)
 }

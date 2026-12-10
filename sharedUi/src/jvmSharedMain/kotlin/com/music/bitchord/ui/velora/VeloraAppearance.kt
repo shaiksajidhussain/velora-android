@@ -47,6 +47,7 @@ object VeloraAppearance {
         const val background = "appearance.background"
         const val brightness = "appearance.backgroundBrightness"
         const val intensity = "appearance.backgroundIntensity"
+        const val photoBlur = "appearance.photoBackgroundBlur"
         const val experience = "appearance.experience"
         const val playerBackdrop = "appearance.playerBackdropIntensity"
         const val progress = "appearance.progress"
@@ -81,6 +82,7 @@ object VeloraAppearance {
     private val _layoutColors = MutableStateFlow(false)
     private val _background = MutableStateFlow(AppBackground.THEME_CANVAS)
     private val _tuning = MutableStateFlow(BackgroundTuning())
+    private val _photoBlur = MutableStateFlow(0.4f)
     private val _experience = MutableStateFlow<ExperiencePack?>(null)
     private val _playerBackdrop = MutableStateFlow(0.85f)
     private val _progress = MutableStateFlow(ProgressOptions())
@@ -112,6 +114,8 @@ object VeloraAppearance {
     val layoutColors: StateFlow<Boolean> = _layoutColors.asStateFlow()
     val background: StateFlow<AppBackground> = _background.asStateFlow()
     val tuning: StateFlow<BackgroundTuning> = _tuning.asStateFlow()
+    /** My Photo: 0 (sharp) … 1 (frosted). */
+    val photoBlur: StateFlow<Float> = _photoBlur.asStateFlow()
     val experience: StateFlow<ExperiencePack?> = _experience.asStateFlow()
     val playerBackdrop: StateFlow<Float> = _playerBackdrop.asStateFlow()
     val progress: StateFlow<ProgressOptions> = _progress.asStateFlow()
@@ -163,6 +167,7 @@ object VeloraAppearance {
         _glass.value = GlassIntensity.stored(s.get(Key.glass))
         _layoutColors.value = s.get(Key.layoutColors) == "true"
         _background.value = AppBackground.stored(s.get(Key.background))
+        _photoBlur.value = s.get(Key.photoBlur)?.toFloatOrNull()?.coerceIn(0f, 1f) ?: 0.4f
         _tuning.value = BackgroundTuning(
             brightness = s.get(Key.brightness)?.toFloatOrNull()?.coerceIn(BackgroundTuning.brightnessRange) ?: 1f,
             intensity = s.get(Key.intensity)?.toFloatOrNull()?.coerceIn(BackgroundTuning.intensityRange) ?: 0.7f,
@@ -208,6 +213,7 @@ object VeloraAppearance {
     fun setMotion(v: MotionIntensity) { _motion.value = v; storage.put(Key.motion, v.raw) }
     fun setGlass(v: GlassIntensity) { _glass.value = v; storage.put(Key.glass, v.raw); refreshPack() }
     fun setLayoutColors(v: Boolean) { _layoutColors.value = v; storage.put(Key.layoutColors, v.toString()) }
+    fun setPhotoBlur(v: Float) { _photoBlur.value = v.coerceIn(0f, 1f); storage.put(Key.photoBlur, _photoBlur.value.toString()) }
     fun setBackground(v: AppBackground) { _background.value = v; storage.put(Key.background, v.raw); refreshPack() }
     fun setTuning(v: BackgroundTuning) {
         val t = BackgroundTuning(v.brightness.coerceIn(BackgroundTuning.brightnessRange), v.intensity.coerceIn(BackgroundTuning.intensityRange))
@@ -262,7 +268,7 @@ object VeloraAppearance {
     fun applyRandom(random: kotlin.random.Random = kotlin.random.Random.Default) {
         fun <T> pick(all: List<T>, current: T): T = all.filter { it != current }.randomOrNull(random) ?: current
         val theme = pick(RANDOM_THEMES, _theme.value)
-        val background = pick(AppBackground.entries, _background.value)
+        val background = pick(AppBackground.entries.filter { it != AppBackground.MY_PHOTO || VeloraPhoto.image.value != null }, _background.value)
         val home = pick(HomeStyle.entries, _homeStyle.value)
         val player = pick(PlayerStyle.entries, _playerStyle.value)
         val library = pick(LibraryAppearance.entries, _library.value)
@@ -404,7 +410,7 @@ object VeloraAppearance {
     // MARK: Reset by category
 
     fun resetThemes() { setTheme(ThemeId.SYSTEM); setCustomAccent(AppearanceTheme.defaultAccent); setSchedule(ThemeSchedule()); setLowPowerOLED(false) }
-    fun resetBackgrounds() { setBackground(AppBackground.THEME_CANVAS); setTuning(BackgroundTuning()) }
+    fun resetBackgrounds() { setBackground(AppBackground.THEME_CANVAS); setTuning(BackgroundTuning()); setPhotoBlur(0.4f) }
     fun resetLayouts() { setHomeStyle(HomeStyle.default); setHomeStudio(HomeStudioConfig()); setLibrary(LibraryAppearance.STANDARD); setLayoutColors(false) }
     fun resetPlayerLayouts() { setPlayerStyle(PlayerStyle.default); setPlayerBackdrop(0.85f); setVinylTurns(true) }
     fun resetProgress() = setProgress(ProgressOptions())

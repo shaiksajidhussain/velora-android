@@ -44,6 +44,9 @@ data class BackgroundSpec(
     /** The playing cover's accent, wash and elevated colours, for Artwork Adaptive. */
     val artwork: List<Color>? = null,
     val artworkBase: Color? = null,
+    /** The listener's photo and how soft to draw it, for My Photo. */
+    val photo: ImageBitmap? = if (background == AppBackground.MY_PHOTO) VeloraPhoto.image.value else null,
+    val photoBlur: Float = if (background == AppBackground.MY_PHOTO) VeloraAppearance.photoBlur.value else 0f,
 )
 
 /**
@@ -120,7 +123,7 @@ internal fun BackgroundSpec.artworkColors(): List<Color> = artwork?.takeIf { it.
  * transparent beyond the edges, as iOS's `.blur(radius:)` treats them: the edges soften into the
  * canvas rather than smearing. Runs once per size and colours; the result is cached.
  */
-private fun gaussianBlurred(bitmap: ImageBitmap, sigma: Float): ImageBitmap {
+internal fun gaussianBlurred(bitmap: ImageBitmap, sigma: Float): ImageBitmap {
     val w = bitmap.width
     val h = bitmap.height
     val src = bitmap.argbPixels()
@@ -194,11 +197,28 @@ internal fun BackgroundSpec.brightnessFilter(): ColorFilter? {
 
 /** Draws [spec] to fill this scope: the canvas, then the still layer. Used by the page backdrop and the glass layer alike. */
 fun DrawScope.drawVeloraBackground(spec: BackgroundSpec) {
-    drawRect(if (spec.background == AppBackground.PURE_BLACK) Color.Black else spec.canvas)
+    drawRect(
+        when {
+            spec.background == AppBackground.PURE_BLACK || spec.background == AppBackground.MY_PHOTO -> Color.Black
+            spec.background.isDarkArt -> spec.background.artColors[0]
+            else -> spec.canvas
+        },
+    )
     val alpha = spec.layerOpacity()
     val filter = spec.brightnessFilter()
+    val whole = IntSize(size.width.roundToInt(), size.height.roundToInt())
+    fun still(bitmap: ImageBitmap) = drawImage(bitmap, dstSize = whole, alpha = alpha, colorFilter = filter, filterQuality = FilterQuality.High)
+    if (spec.background.isDarkArt) {
+        if (whole.width > 0 && whole.height > 0) still(renderedDarkArt(spec.background, whole, density))
+        return
+    }
     when (spec.background) {
         AppBackground.THEME_CANVAS, AppBackground.PURE_BLACK -> Unit
+        AppBackground.MY_PHOTO -> {
+            val photo = spec.photo
+            if (photo == null) drawPhotoPlaceholder()
+            else if (whole.width > 0 && whole.height > 0) still(renderedPhoto(photo, spec.photoBlur, whole, density))
+        }
         AppBackground.SILK, AppBackground.LIQUID_METAL, AppBackground.LIQUID, AppBackground.ARTWORK_SILK, AppBackground.ARTWORK_LIQUID -> {
             // The cover's deep colour under its silk or pools, as Artwork Adaptive lays it.
             if (spec.background.followsArtwork && spec.dark && spec.artworkBase != null) drawRect(spec.artworkBase, alpha = alpha)
@@ -228,6 +248,8 @@ fun DrawScope.drawVeloraBackground(spec: BackgroundSpec) {
             pool(c[1 % c.size], 0.45f, 0.9f, 0.45f, 380f)
             pool(c[2 % c.size], 0.4f, 0.35f, 0.95f, 360f)
         }
+        // The dark art, drawn above.
+        else -> Unit
     }
 }
 

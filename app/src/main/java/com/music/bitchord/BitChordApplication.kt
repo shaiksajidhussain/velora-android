@@ -74,6 +74,8 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         com.music.bitchord.ui.AppUi.install(com.music.bitchord.ui.AndroidAppUiHost)
         // VELORA's appearance choices, read before the first frame.
         val veloraPrefs = getSharedPreferences("velora_appearance", MODE_PRIVATE)
+        // The My Photo background's picture, decoded off the main thread.
+        kotlin.concurrent.thread { com.music.bitchord.ui.velora.VeloraPhotoStore.load(this) }
         com.music.bitchord.ui.velora.VeloraAppearance.attach(object : com.music.bitchord.ui.velora.VeloraStorage {
             override fun get(key: String): String? = veloraPrefs.getString(key, null)
             override fun put(key: String, value: String?) {

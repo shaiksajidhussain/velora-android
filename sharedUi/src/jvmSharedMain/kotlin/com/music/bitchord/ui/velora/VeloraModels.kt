@@ -172,12 +172,33 @@ enum class AppBackground(val raw: String, val title: String, val summary: String
     SOFT_SKY("softSky", "Soft Sky", "A soft gradient of pale blue and dawn pink."),
     ARTWORK_ADAPTIVE("artworkAdaptive", "Artwork Adaptive", "A still wash of the playing cover's colours, changing with the song."),
     ARTWORK_SILK("artworkSilk", "Artwork Silk", "Satin folds in the playing cover's colours, changing with the song."),
-    ARTWORK_LIQUID("artworkLiquid", "Artwork Liquid", "Glossy pools of the playing cover's colours, changing with the song.");
+    ARTWORK_LIQUID("artworkLiquid", "Artwork Liquid", "Glossy pools of the playing cover's colours, changing with the song."),
+    VIOLET_HAZE("violetHaze", "Violet Haze", "Frosted violet, blue and rose, softly blurred."),
+    TWILIGHT_BLUR("twilightBlur", "Twilight Blur", "A blur of periwinkle and plum, like evening light."),
+    LIQUID_VIOLET("liquidViolet", "Liquid Violet", "Wet violet glass, pooling on deep purple."),
+    LIQUID_OCEAN("liquidOcean", "Liquid Ocean", "Wet blue and teal glass on deep water."),
+    LIQUID_SUNSET("liquidSunset", "Liquid Sunset", "Molten orange and pink glass."),
+    MIDNIGHT("midnight", "Midnight", "Deep navy falling to black."),
+    DEEP_PURPLE("deepPurple", "Deep Purple", "Rich purple with a violet glow."),
+    SUNSET("sunset", "Sunset", "Plum into ember, the last of the light."),
+    FOREST("forest", "Forest", "Dark green with a soft glow."),
+    STARFIELD("starfield", "Stars", "A still night sky."),
+    WAVES("waves", "Waves", "Layered waves of blue and violet."),
+    GRAIN("grain", "Grain", "A dusky gradient with a film grain."),
+    BOKEH("bokeh", "Bokeh", "Soft circles of out-of-focus light."),
+    CONTOUR("contour", "Contour Lines", "Fine map lines drifting across teal dark."),
+    RETRO_GRID("retroGrid", "Retro Grid", "An eighties sunset over a neon grid."),
+    VINYL_RINGS("vinylRings", "Vinyl Rings", "The grooves of a record, catching the light."),
+    CONSTELLATION("constellation", "Constellation", "Stars joined by faint lines."),
+    SAKURA("sakura", "Sakura", "Cherry petals falling through plum dusk."),
+    HONEYCOMB("honeycomb", "Honeycomb", "A quiet lattice of amber hexagons."),
+    RAIN("rain", "Rain", "Streaks of rain on a blue night."),
+    MY_PHOTO("myPhoto", "My Photo", "A picture from your gallery, as sharp or frosted as you like.");
 
     /** Whether the background replaces the pages' own canvas. */
     val isGlobal: Boolean get() = this != THEME_CANVAS
-    /** Pure OLED Black pins the app dark, or its text would be black on black. */
-    val forcesDark: Boolean get() = this == PURE_BLACK
+    /** The dark backgrounds pin the app dark, or its text would be dark on dark. */
+    val forcesDark: Boolean get() = this == PURE_BLACK || this == MY_PHOTO || isDarkArt
     val takesTuning: Boolean get() = this != THEME_CANVAS && this != PURE_BLACK
     /** Whether it takes its colours from the playing cover. */
     val followsArtwork: Boolean get() = this == ARTWORK_ADAPTIVE || this == ARTWORK_SILK || this == ARTWORK_LIQUID

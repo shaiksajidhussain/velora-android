@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.net.toUri
 import android.widget.Toast
+import kotlinx.coroutines.launch
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
@@ -489,14 +490,27 @@ private fun Backgrounds() {
     val art by VeloraNowPlaying.artworkUrl.collectAsStateWithLifecycle()
     val palette = rememberArtworkPalette(art, dark = true)
 
+    val photo by VeloraPhoto.image.collectAsStateWithLifecycle()
+    val photoBlur by VeloraAppearance.photoBlur.collectAsStateWithLifecycle()
+    val photos = rememberPhotoChooser()
+
     Note("Every background is a still image: nothing animates, so none costs battery while you listen. The Artwork backgrounds change colour with the song.")
+    if (chosen == AppBackground.MY_PHOTO) {
+        SettingsGroup(header = "My Photo") {
+            SettingsRow(Icons.Rounded.Image, "Change Photo", onClick = photos.pick)
+            RowDivider()
+            SliderLine("Blur", photoBlur, 0f..1f) { VeloraAppearance.setPhotoBlur((it * 20).roundToInt() / 20f) }
+        }
+    }
     Grid(AppBackground.entries, columns = 2) { bg ->
         val spec = BackgroundSpec(
             bg, tuning, theme.accentColor, theme.canvasColor, bg.forcesDark || dark,
             artwork = palette?.takeIf { bg.followsArtwork }?.let { listOf(it.accent, it.wash, it.elevated) },
             artworkBase = palette?.takeIf { bg.followsArtwork }?.let { Rgb.of(it.background).scaled(0.45).color },
+            photo = photo.takeIf { bg == AppBackground.MY_PHOTO },
+            photoBlur = if (bg == AppBackground.MY_PHOTO) photoBlur else 0f,
         )
-        Column(Modifier.clickable { VeloraAppearance.setBackground(bg) }) {
+        Column(Modifier.clickable { photos.choose(bg) }) {
             Box(
                 Modifier.fillMaxWidth().aspectRatio(1.4f).clip(RoundedCornerShape(16.dp))
                     .border(if (chosen == bg) 2.dp else 0.5.dp, if (chosen == bg) theme.accentColor else MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp)),
@@ -513,6 +527,28 @@ private fun Backgrounds() {
         }
     }
     ResetGroup("Reset Backgrounds") { VeloraAppearance.resetBackgrounds() }
+}
+
+/** Choosing a background, with My Photo's own step: pick a picture first when there isn't one yet. */
+private class PhotoChooser(val pick: () -> Unit, val choose: (AppBackground) -> Unit)
+
+@Composable
+private fun rememberPhotoChooser(): PhotoChooser {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val app = context.applicationContext
+        scope.launch {
+            val kept = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { VeloraPhotoStore.use(app, uri) }
+            if (kept) VeloraAppearance.setBackground(AppBackground.MY_PHOTO)
+            else Toast.makeText(app, "That picture couldn't be used. Try another one.", Toast.LENGTH_LONG).show()
+        }
+    }
+    val pick = { picker.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+    return PhotoChooser(pick) { bg ->
+        if (bg == AppBackground.MY_PHOTO && VeloraPhoto.image.value == null) pick() else VeloraAppearance.setBackground(bg)
+    }
 }
 
 // ---- Layout galleries -------------------------------------------------------
@@ -1937,17 +1973,19 @@ fun PlayerAppearanceSheet(onDismiss: () -> Unit) {
                 ChoiceStrip(ControlDensity.entries, density, { it.title }, VeloraAppearance::setControlDensity)
             }
             SheetSection("Background") {
+                val photo by VeloraPhoto.image.collectAsStateWithLifecycle()
+                val photos = rememberPhotoChooser()
                 val bgState = androidx.compose.foundation.lazy.rememberLazyListState(
                     initialFirstVisibleItemIndex = (AppBackground.entries.indexOf(background) - 1).coerceAtLeast(0),
                 )
                 LazyRow(state = bgState, contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(AppBackground.entries) { bg ->
                         val selected = bg == background
-                        Column(Modifier.width(84.dp).clickable { VeloraAppearance.setBackground(bg) }.semantics { contentDescription = bg.title; this.selected = selected }) {
+                        Column(Modifier.width(84.dp).clickable { photos.choose(bg) }.semantics { contentDescription = bg.title; this.selected = selected }) {
                             Box(
                                 Modifier.size(84.dp, 60.dp).clip(RoundedCornerShape(12.dp))
                                     .border(if (selected) 2.dp else 0.5.dp, if (selected) theme.accentColor else tokens.cardStroke, RoundedCornerShape(12.dp)),
-                            ) { BackgroundPreview(BackgroundSpec(bg, tuning, theme.accentColor, theme.canvasColor, bg.forcesDark || dark), Modifier.size(84.dp, 60.dp)) }
+                            ) { BackgroundPreview(BackgroundSpec(bg, tuning, theme.accentColor, theme.canvasColor, bg.forcesDark || dark, photo = photo.takeIf { bg == AppBackground.MY_PHOTO }), Modifier.size(84.dp, 60.dp)) }
                             Text(bg.title, style = MaterialTheme.typography.labelSmall, maxLines = 1, color = if (selected) ink else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
                         }
                     }
