@@ -213,12 +213,15 @@ fun DrawScope.drawVeloraBackground(spec: BackgroundSpec) {
         return
     }
     if (spec.background.isGlow) {
-        // A light in the top right corner, fading out before halfway down. One plain gradient.
+        // Sound Index's light: one off the upper right and one off the bottom, so the colour
+        // reaches the whole screen. Two plain gradients.
         val light = spec.background.glowHex?.let { Rgb.of(it).color } ?: spec.artworkColors()[0]
-        drawRect(
-            Brush.radialGradient(listOf(light.copy(alpha = 0.9f), Color.Transparent), Offset(size.width, 0f), size.width * 0.95f),
+        fun lamp(strength: Float, x: Float, y: Float, radius: Float) = drawRect(
+            Brush.radialGradient(listOf(light.copy(alpha = strength), Color.Transparent), Offset(size.width * x, size.height * y), size.width * radius),
             alpha = 0.25f + 0.75f * spec.tuning.intensity, colorFilter = filter,
         )
+        lamp(0.9f, 1.05f, 0.12f, 0.95f)
+        lamp(0.68f, 0.8f, 1.05f, 0.9f)
         return
     }
     when (spec.background) {
