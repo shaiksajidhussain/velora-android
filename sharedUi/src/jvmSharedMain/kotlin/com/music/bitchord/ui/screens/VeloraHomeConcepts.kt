@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -127,6 +129,9 @@ class ConceptHome(
 )
 
 internal val LocalConceptHome = compositionLocalOf<ConceptHome?> { null }
+
+/** The listener's liked songs, for a layout that gives them a row of their own. */
+internal val LocalHomeLiked = compositionLocalOf<HomeShelf?> { null }
 
 /** The ten layouts drawn by this file. */
 val HomeStyle.isConcept: Boolean
@@ -432,13 +437,13 @@ private fun RankedSongs(items: List<ShelfItem>, width: Dp, open: (ShelfItem) -> 
 
 /** Tall cards with their place in the list set large. */
 @Composable
-private fun RankedCards(items: List<ShelfItem>, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
+private fun RankedCards(items: List<ShelfItem>, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?, numbered: Boolean = true) {
     Run(items) { position, item ->
         Box(Modifier.size(142.dp, 196.dp).clip(RoundedCornerShape(18.dp)).press(item, open, hold)) {
             Art(item.thumbnailUrl, Modifier.fillMaxSize(), 18.dp, HEADER_ART_PX)
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
                 0f to Color.Black.copy(alpha = 0.35f), 0.35f to Color.Transparent, 0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.82f))))
-            Text("${position + 1}", fontSize = 44.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, modifier = Modifier.padding(start = 12.dp))
+            if (numbered) Text("${position + 1}", fontSize = 44.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, modifier = Modifier.padding(start = 12.dp))
             Column(Modifier.align(Alignment.BottomStart).padding(12.dp)) {
                 Line(item.title, 14.sp, FontWeight.Bold, Color.White, lines = 2)
                 Line(localizeCardSubtitle(item.subtitle), 12.sp, color = Color.White.copy(alpha = 0.85f))
@@ -496,11 +501,11 @@ internal fun ConceptHero(style: HomeStyle, shelf: HomeShelf, width: Dp, open: (S
             HomeStyle.MONTHLY_PULSE -> Pulse(month, home, width, open, hold)
             HomeStyle.SOUND_INDEX -> SoundIndex()
             HomeStyle.GLASS_CONSOLE -> Console(shelf, home, open, hold)
-            HomeStyle.HELLO -> Hello(shelf.items.firstOrNull(), home, open, hold)
+            HomeStyle.HELLO -> Hello(shelf.items.take(HeroPicks), home, open, hold)
             HomeStyle.SOFT_PRESS -> SoftPress(shelf.items.firstOrNull(), home, open, hold)
             HomeStyle.AFTERGLOW -> Afterglow(shelf, open, hold)
             HomeStyle.OFFSET -> OffsetOpening(shelf, width, open, hold)
-            HomeStyle.DAYLIGHT -> Daylight(shelf.items.firstOrNull(), month, open, hold)
+            HomeStyle.DAYLIGHT -> Daylight(shelf.items.take(HeroPicks), month, open, hold)
             HomeStyle.ORBIT -> Orbit(shelf, month, width, open, hold)
             HomeStyle.STRATA -> Column(Modifier.padding(horizontal = Gutter, vertical = 16.dp)) {
                 Line("Layers of now", 30.sp, FontWeight.Bold)
@@ -511,7 +516,8 @@ internal fun ConceptHero(style: HomeStyle, shelf: HomeShelf, width: Dp, open: (S
         // What the opening didn't already show of the first shelf.
         val shown = when (style) {
             HomeStyle.GLASS_CONSOLE -> 3
-            HomeStyle.HELLO, HomeStyle.SOFT_PRESS, HomeStyle.DAYLIGHT -> 1
+            HomeStyle.HELLO, HomeStyle.DAYLIGHT -> HeroPicks
+            HomeStyle.SOFT_PRESS -> 1
             HomeStyle.AFTERGLOW -> 6
             HomeStyle.OFFSET -> 4
             else -> 0
@@ -537,7 +543,12 @@ private fun Pulse(month: ConceptMonth?, home: ConceptHome?, width: Dp, open: (Sh
     Text(headline, fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, color = quiet,
         modifier = Modifier.fillMaxWidth().clickable(enabled = home != null) { home?.onReplay?.invoke() }
             .padding(horizontal = Gutter).padding(top = 12.dp, bottom = 20.dp))
-    if (month != null && month.artists.isNotEmpty()) {
+    val liked = LocalHomeLiked.current?.items.orEmpty()
+    if (liked.isNotEmpty()) {
+        Title("Your liked songs")
+        Box(Modifier.padding(bottom = 26.dp)) { RankedCards(liked, open, hold, numbered = false) }
+    } else if (month != null && month.artists.isNotEmpty()) {
+        // Signed out, or nothing liked yet.
         Title("Your top artists")
         Box(Modifier.padding(bottom = 26.dp)) { RankedCards(month.artists, open, hold) }
     }
@@ -621,8 +632,38 @@ private fun androidx.compose.foundation.layout.RowScope.ConsoleKey(icon: ImageVe
     }
 }
 
+/** How many picks the layouts with one large card let you swipe through. */
+private const val HeroPicks = 5
+
 @Composable
-private fun Hello(lead: ShelfItem?, home: ConceptHome?, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
+private fun HeroPager(items: List<ShelfItem>, card: @Composable (Int, ShelfItem) -> Unit) {
+    val pager = rememberPagerState { items.size }
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        HorizontalPager(
+            state = pager,
+            // Edge to edge, so the next card slides in from the side of the screen.
+            modifier = Modifier.layout { measurable, constraints ->
+                val edge = Gutter.roundToPx()
+                val full = constraints.maxWidth + edge * 2
+                val placed = measurable.measure(constraints.copy(minWidth = full, maxWidth = full))
+                layout(constraints.maxWidth, placed.height) { placed.place(-edge, 0) }
+            },
+            contentPadding = PaddingValues(horizontal = Gutter),
+            pageSpacing = 10.dp,
+        ) { page -> card(page, items[page]) }
+        if (items.size > 1) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
+                repeat(items.size) { page ->
+                    val current = page == pager.currentPage
+                    Box(Modifier.size(if (current) 16.dp else 6.dp, 6.dp).clip(CircleShape).background(ink.copy(alpha = if (current) 0.85f else 0.25f)))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Hello(picks: List<ShelfItem>, home: ConceptHome?, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
     Column(Modifier.padding(horizontal = Gutter).padding(top = 8.dp, bottom = 22.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Art(home?.avatar, Modifier.size(56.dp), px = ROW_ART_PX, shape = CircleShape)
@@ -640,11 +681,11 @@ private fun Hello(lead: ShelfItem?, home: ConceptHome?, open: (ShelfItem) -> Uni
             }
         }
         Text(greeting, fontSize = 34.sp, fontWeight = FontWeight.Bold, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (lead != null) FeatureCard(lead, Modifier.press(lead, open, hold))
+        if (picks.isNotEmpty()) HeroPager(picks) { _, item -> FeatureCard(item, Modifier.press(item, open, hold)) }
     }
 }
 
-/** The one large card, always warm with dark text, whatever the theme. */
+/** The large card, always warm with dark text, whatever the theme. */
 @Composable
 private fun FeatureCard(item: ShelfItem, modifier: Modifier) {
     val dark = Color(0xFF1E1207)
@@ -747,7 +788,7 @@ private fun OffsetOpening(shelf: HomeShelf, width: Dp, open: (ShelfItem) -> Unit
 }
 
 @Composable
-private fun Daylight(lead: ShelfItem?, month: ConceptMonth?, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
+private fun Daylight(picks: List<ShelfItem>, month: ConceptMonth?, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
     val hour = hourNow()
     val hours = month?.hourOfDay.orEmpty()
     val peak = (hours.maxOrNull() ?: 0L).coerceAtLeast(1L)
@@ -767,16 +808,21 @@ private fun Daylight(lead: ShelfItem?, month: ConceptMonth?, open: (ShelfItem) -
                 Line("When you listen this month", 12.sp, color = quiet, modifier = Modifier.padding(top = 6.dp))
             }
         }
-        if (lead != null) {
-            Row(Modifier.fillMaxWidth().pane(30.dp, 0.1f).press(lead, open, hold).padding(16.dp)) {
-                Art(lead.thumbnailUrl, Modifier.size(136.dp), 20.dp, HEADER_ART_PX)
-                Column(Modifier.weight(1f).height(136.dp).padding(start = 18.dp)) {
-                    Line("Right now", 12.sp, FontWeight.SemiBold, LocalVeloraTheme.current.accentColor)
-                    Line(lead.title, 20.sp, FontWeight.Bold, lines = 2, modifier = Modifier.padding(top = 6.dp))
-                    Spacer(Modifier.weight(1f))
-                    Disc(Icons.Rounded.PlayArrow, 46.dp, ink, MaterialTheme.colorScheme.background)
-                }
-            }
+        if (picks.isNotEmpty()) {
+            HeroPager(picks) { page, item -> DaylightCard(item, if (page == 0) "Right now" else "Up next", Modifier.press(item, open, hold)) }
+        }
+    }
+}
+
+@Composable
+private fun DaylightCard(item: ShelfItem, eyebrow: String, modifier: Modifier) {
+    Row(Modifier.fillMaxWidth().pane(30.dp, 0.1f).then(modifier).padding(16.dp)) {
+        Art(item.thumbnailUrl, Modifier.size(136.dp), 20.dp, HEADER_ART_PX)
+        Column(Modifier.weight(1f).height(136.dp).padding(start = 18.dp)) {
+            Line(eyebrow, 12.sp, FontWeight.SemiBold, LocalVeloraTheme.current.accentColor)
+            Line(item.title, 20.sp, FontWeight.Bold, lines = 2, modifier = Modifier.padding(top = 6.dp))
+            Spacer(Modifier.weight(1f))
+            Disc(Icons.Rounded.PlayArrow, 46.dp, ink, MaterialTheme.colorScheme.background)
         }
     }
 }

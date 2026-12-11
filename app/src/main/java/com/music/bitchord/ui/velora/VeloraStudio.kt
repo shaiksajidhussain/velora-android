@@ -573,8 +573,10 @@ private fun HomeGallery() {
             onClick = { open(VeloraPage.HOME_STUDIO) },
         )
     }
-    Note("${HomeStyle.entries.size} ways to lay out Home.")
-    Grid(HomeStyle.entries, columns = 2) { s ->
+    // The terminal layouts are chosen from Retro Styles, so they aren't listed twice.
+    val layouts = HomeStyle.entries.filter { !it.isTerminal }
+    Note("${layouts.size} ways to lay out Home.")
+    Grid(layouts, columns = 2) { s ->
         LayoutCard(s.title, s.summary, !studio.enabled && chosen == s, { VeloraAppearance.setHomeStyle(s) }) { homeSketch(s, it) }
     }
     ResetGroup("Reset Layouts") { VeloraAppearance.resetLayouts() }

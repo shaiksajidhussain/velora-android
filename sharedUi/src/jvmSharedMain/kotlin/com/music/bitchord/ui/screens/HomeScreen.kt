@@ -178,7 +178,11 @@ fun HomeScreen(
     // The loops also hold still while the feed is being scrolled — see
     // LocalArtworkScrolling for why that is asked rather than provided.
     PausedWhileScrolling(listState) {
-    CompositionLocalProvider(LocalPlayShelf provides extras?.onPlayAll, LocalConceptHome provides extras?.concept) {
+    CompositionLocalProvider(
+        LocalPlayShelf provides extras?.onPlayAll,
+        LocalConceptHome provides extras?.concept,
+        LocalHomeLiked provides likedSongs,
+    ) {
     val terminal = com.music.bitchord.ui.velora.homeTerminalKit()
     com.music.bitchord.ui.velora.TerminalTheme(terminal) {
 
