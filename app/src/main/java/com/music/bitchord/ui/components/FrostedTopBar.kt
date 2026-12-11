@@ -383,9 +383,14 @@ private fun ArtworkPageActions(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    // A terminal Home layout boxes the pill, like its tab bar.
+    val terminal = com.music.bitchord.ui.velora.barsTerminalKit()
     ActionsRow(
         modifier = modifier
-            .then(artworkPageSurface(shape = CircleShape, hazeState = hazeState))
+            .then(
+                if (terminal != null) Modifier.background(terminal.screen).border(1.dp, terminal.ink)
+                else artworkPageSurface(shape = CircleShape, hazeState = hazeState),
+            )
             // Keep the right edge fixed while a new action opens room to its
             // left. The surface itself therefore grows instead of jumping to
             // its new width in a single frame.

@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.velora.miniStyle
+import com.music.bitchord.ui.velora.terminalLook
 import com.music.bitchord.R
 
 import androidx.compose.foundation.background
@@ -387,19 +389,25 @@ fun MiniPlayer(
     // VELORA's mini player styles: the pill (upstream), a compact capsule, an edge-to-edge bar
     // on a solid surface, or a solid bar in the playing cover's colour.
     val miniStyle by com.music.bitchord.ui.velora.VeloraAppearance.miniPlayer.collectAsStateWithLifecycle()
-    val tint = if (miniStyle == com.music.bitchord.ui.velora.MiniPlayerStyle.ARTWORK_TINTED) {
+    // A terminal style chosen for the bar wins; otherwise a terminal Home lends it its look.
+    val barsKit = com.music.bitchord.ui.velora.barsTerminalKit()
+    val terminal = miniStyle.terminalLook?.let { com.music.bitchord.ui.velora.terminalKit(it) } ?: barsKit
+    val terminalStyle = terminal?.let { miniStyle.takeIf { chosen -> chosen.terminalLook != null } ?: it.look.miniStyle }
+    val tint = if (terminal == null && miniStyle == com.music.bitchord.ui.velora.MiniPlayerStyle.ARTWORK_TINTED) {
         com.music.bitchord.ui.theme.rememberArtworkPalette(song.thumbnailUrl, dark = true).background
     } else null
-    val shape = when (miniStyle) {
+    val shape = if (terminal != null) RoundedCornerShape(0.dp) else when (miniStyle) {
         com.music.bitchord.ui.velora.MiniPlayerStyle.EDGE_TO_EDGE -> RoundedCornerShape(0.dp)
         com.music.bitchord.ui.velora.MiniPlayerStyle.ARTWORK_TINTED -> RoundedCornerShape(18.dp)
         else -> RoundedCornerShape(percent = 50)
     }
-    val gutter = when (miniStyle) {
+    val gutter = if (terminal != null) BAR_GUTTER else when (miniStyle) {
         com.music.bitchord.ui.velora.MiniPlayerStyle.EDGE_TO_EDGE -> 0.dp
         com.music.bitchord.ui.velora.MiniPlayerStyle.CAPSULE -> BAR_GUTTER + 56.dp
         else -> BAR_GUTTER
     }
+    val artCorner = if (terminal != null) 0.dp else ART_CORNER
+    com.music.bitchord.ui.velora.TerminalTheme(terminal) {
     Box(
         modifier = modifier
             .padding(horizontal = gutter)
@@ -419,7 +427,9 @@ fun MiniPlayer(
             )
             .clip(shape)
             .then(
-                if (tint != null) {
+                if (terminal != null) {
+                    Modifier.background(terminal.paper)
+                } else if (tint != null) {
                     Modifier.background(tint)
                 } else if (reduceDynamicBlur || miniStyle == com.music.bitchord.ui.velora.MiniPlayerStyle.EDGE_TO_EDGE) {
                     Modifier.background(MaterialTheme.colorScheme.surface)
@@ -430,7 +440,11 @@ fun MiniPlayer(
                     )
                 },
             )
-            .border(0.5.dp, Color.White.copy(alpha = 0.10f), shape)
+            .border(
+                if (terminalStyle == com.music.bitchord.ui.velora.MiniPlayerStyle.TITLE_BAR) 2.dp else if (terminal != null) 1.dp else 0.5.dp,
+                terminal?.ink ?: Color.White.copy(alpha = 0.10f),
+                shape,
+            )
             // Deliberately silent: the whole bar is the target, so it catches
             // stray taps meant for the page behind it, and the sheet rising is
             // its own confirmation. The glyphs on it still buzz.
@@ -455,9 +469,9 @@ fun MiniPlayer(
             Box(
                 modifier = Modifier
                     .size(width = artWidth, height = 40.dp)
-                    .playerDockArt(dock, ART_CORNER)
-                    .clip(RoundedCornerShape(ART_CORNER))
-                    .thumbnailBorder(RoundedCornerShape(ART_CORNER))
+                    .playerDockArt(dock, artCorner)
+                    .clip(RoundedCornerShape(artCorner))
+                    .thumbnailBorder(RoundedCornerShape(artCorner))
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             ) {
                 MiniPlayerArtwork(song, autoMixArtwork)
@@ -475,6 +489,16 @@ fun MiniPlayer(
                 }
             }
             Spacer(Modifier.width(10.dp))
+            val prompt = when (terminalStyle) {
+                com.music.bitchord.ui.velora.MiniPlayerStyle.PROMPT_LINE -> ">"
+                com.music.bitchord.ui.velora.MiniPlayerStyle.SEGMENT_BAR -> "▮▮▯"
+                com.music.bitchord.ui.velora.MiniPlayerStyle.STATUS_LINE -> "♪"
+                else -> null
+            }
+            if (prompt != null && terminal != null) {
+                androidx.compose.material3.Text(prompt, style = terminal.text(color = terminal.accent), maxLines = 1)
+                Spacer(Modifier.width(8.dp))
+            }
             Column(Modifier.weight(1f)) {
                 // The badge in the artist line's colour and a long line faded
                 // out at its end, as on the glass bar's mini player.
@@ -539,6 +563,7 @@ fun MiniPlayer(
                 )
             }
         }
+    }
     }
 }
 

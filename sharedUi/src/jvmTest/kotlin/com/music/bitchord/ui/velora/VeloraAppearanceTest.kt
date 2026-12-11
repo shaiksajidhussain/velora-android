@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.velora
 
+import com.music.bitchord.ui.screens.isConcept
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -28,21 +29,22 @@ class VeloraAppearanceTest {
 
     @Test
     fun catalogueSizesMatchIos() {
-        assertEquals(35, HomeStyle.entries.size)
-        assertEquals(listOf(HomeStyle.COVERFLOW, HomeStyle.RADIO_DIAL, HomeStyle.POLAROID_WALL, HomeStyle.NATIVE_ELEGANCE), HomeStyle.entries.take(4))
+        assertEquals(51, HomeStyle.entries.size)
+        assertEquals(listOf(HomeStyle.COVERFLOW) + HomeStyle.entries.filter { it.isTerminal } + HomeStyle.entries.filter { it.isConcept }, HomeStyle.entries.take(17))
+        assertEquals(listOf(HomeStyle.RADIO_DIAL, HomeStyle.POLAROID_WALL, HomeStyle.NATIVE_ELEGANCE), HomeStyle.entries.drop(17).take(3))
         assertEquals(HomeStyle.SIGNATURE, HomeStyle.entries.last())
         assertEquals(HomeStyle.COVERFLOW, HomeStyle.entries.first())
         assertEquals(HomeStyle.COVERFLOW, HomeStyle.default)
-        assertEquals(13, PlayerStyle.entries.size)
-        assertEquals(6, LibraryAppearance.entries.size)
+        assertEquals(17, PlayerStyle.entries.size)
+        assertEquals(9, LibraryAppearance.entries.size)
         assertEquals(9, ProgressStyle.entries.size)
-        assertEquals(4, MiniPlayerStyle.entries.size)
-        assertEquals(33, AppBackground.entries.size)
-        assertEquals(listOf(AppBackground.ARTWORK_ADAPTIVE, AppBackground.ARTWORK_SILK, AppBackground.ARTWORK_LIQUID), AppBackground.entries.filter { it.followsArtwork })
+        assertEquals(8, MiniPlayerStyle.entries.size)
+        assertEquals(39, AppBackground.entries.size)
+        assertEquals(listOf(AppBackground.ARTWORK_GLOW, AppBackground.ARTWORK_ADAPTIVE, AppBackground.ARTWORK_SILK, AppBackground.ARTWORK_LIQUID), AppBackground.entries.filter { it.followsArtwork })
         assertEquals(14, ExperiencePack.entries.size)
         assertEquals(8, CustomTheme.templates.size)
         // Twenty selectable themes plus the studio slot.
-        assertEquals(20, ThemeId.entries.count { it != ThemeId.STUDIO })
+        assertEquals(28, ThemeId.entries.count { it != ThemeId.STUDIO })
     }
 
     @Test
@@ -336,6 +338,19 @@ class VeloraAppearanceTest {
             VeloraAppearance.applyRandom()
             assertEquals(fonts, VeloraAppearance.fonts.value)
             assertEquals(lyrics, VeloraAppearance.lyrics.value)
+        }
+    }
+
+    /** Each Retro Style sets one whole terminal look, and reads as chosen afterwards. */
+    @Test
+    fun aRetroStyleSetsTheWholeLook() {
+        assertEquals(HomeStyle.entries.filter { it.isTerminal }, RetroStyle.entries.map { it.home })
+        for (style in RetroStyle.entries) {
+            VeloraAppearance.apply(style)
+            assertEquals(style.home, VeloraAppearance.homeStyle.value)
+            assertEquals(style.player, VeloraAppearance.playerStyle.value)
+            assertEquals(style.library, VeloraAppearance.library.value)
+            assertEquals(style.theme, VeloraAppearance.theme.value)
         }
     }
 }

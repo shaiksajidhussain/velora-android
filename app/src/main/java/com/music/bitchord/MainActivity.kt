@@ -1,5 +1,6 @@
 package com.music.bitchord
 
+import com.music.bitchord.ui.velora.conceptHome
 import com.music.bitchord.ui.velora.rememberHomeExtras
 import android.Manifest
 import android.content.Context
@@ -3634,7 +3635,10 @@ private fun BitChordApp(
                                     }
                                 },
                                 onItemLongPress = onShelfLongPress,
-                                extras = rememberHomeExtras(viewModel) { items, title ->
+                                extras = rememberHomeExtras(
+                                    viewModel,
+                                    conceptHome(viewModel, controller, player.song, player.isPlaying, { selectedTab = it }, { navigator.push(it) }, toggleLikeOf),
+                                ) { items, title ->
                                     playFrom(items.mapNotNull(shelfSong), 0, QueueSource(title, PlaybackSourceType.HOME))
                                 },
                                 onRetry = viewModel::loadHome,
@@ -6633,10 +6637,10 @@ private object PlayerSheetShape : Shape {
 }
 
 private const val TAB_HOME = 0
-private const val TAB_EXPLORE = 1
+internal const val TAB_EXPLORE = 1
 private const val TAB_RADIO = 2
-private const val TAB_LIBRARY = 3
-private const val TAB_SEARCH = 4
+internal const val TAB_LIBRARY = 3
+internal const val TAB_SEARCH = 4
 
 /**
  * Smoothly scroll a LazyList back to the top with eased deceleration.

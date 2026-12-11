@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.velora.terminalLook
 import com.music.bitchord.sharedui.resources.*
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -125,11 +126,15 @@ fun LibraryScreen(
     // Aurora Glass lays a still band of aurora light behind the page (drawn once, never animated).
     val veloraLibrary by com.music.bitchord.ui.velora.VeloraAppearance.library.collectAsStateWithLifecycle()
     val auroraAccent = com.music.bitchord.ui.velora.LocalVeloraTheme.current.accentColor
+    // A terminal layout draws the whole page its own way: colours, type and title.
+    val terminal = veloraLibrary.terminalLook?.let { com.music.bitchord.ui.velora.pairedTerminalKit(it) }
+    com.music.bitchord.ui.velora.TerminalTheme(terminal) {
     PullToRefresh(
         refreshing = refreshing,
         onRefresh = onRefresh,
         state = pullState,
-        modifier = if (veloraLibrary == com.music.bitchord.ui.velora.LibraryAppearance.AURORA_GLASS) modifier.drawBehind {
+        modifier = if (terminal != null) modifier.drawBehind { drawRect(terminal.screen) }
+        else if (veloraLibrary == com.music.bitchord.ui.velora.LibraryAppearance.AURORA_GLASS) modifier.drawBehind {
             drawRect(androidx.compose.ui.graphics.Brush.radialGradient(
                 listOf(auroraAccent.copy(alpha = 0.32f), androidx.compose.ui.graphics.Color.Transparent),
                 androidx.compose.ui.geometry.Offset(size.width * 0.2f, 0f), size.width * 1.1f,
@@ -148,8 +153,8 @@ fun LibraryScreen(
             if (showTitle) {
                 item {
                     Text(
-                        text = stringResource(Res.string.library),
-                        style = MaterialTheme.typography.displayLarge,
+                        text = stringResource(Res.string.library).let { if (terminal != null) ">_ " + it.uppercase() else it },
+                        style = if (terminal != null) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displayLarge,
                         color = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
                     )
@@ -241,6 +246,7 @@ fun LibraryScreen(
                 }
             }
         }
+    }
     }
 }
 

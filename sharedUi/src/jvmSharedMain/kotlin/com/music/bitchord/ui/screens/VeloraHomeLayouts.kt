@@ -62,6 +62,8 @@ import com.music.bitchord.data.model.artworkAt
 import com.music.bitchord.ui.components.longPressMenuClickable
 import com.music.bitchord.ui.velora.Eyebrow
 import com.music.bitchord.ui.velora.HomeStyle
+import com.music.bitchord.ui.velora.isTerminal
+import com.music.bitchord.ui.velora.terminalLook
 import com.music.bitchord.ui.velora.LocalVeloraTheme
 import com.music.bitchord.ui.velora.LocalVeloraTokens
 import com.music.bitchord.ui.velora.displayStyle
@@ -184,6 +186,11 @@ internal fun HomeStyle.topPickForm(count: Int): TopPickForm? {
     val header: @Composable (String) -> Unit = { title -> StyledHeader(this, HomeShelf(title, emptyList()), count) }
     return when (this) {
         HomeStyle.NATIVE_ELEGANCE -> null
+        // The concept layouts open with something of their own; HomeScreen shows them no Top Picks row.
+        HomeStyle.MONTHLY_PULSE, HomeStyle.SOUND_INDEX, HomeStyle.GLASS_CONSOLE, HomeStyle.HELLO, HomeStyle.SOFT_PRESS,
+        HomeStyle.AFTERGLOW, HomeStyle.OFFSET, HomeStyle.DAYLIGHT, HomeStyle.ORBIT, HomeStyle.STRATA -> null
+        HomeStyle.MATRIX_TERMINAL, HomeStyle.AMBER_CRT, HomeStyle.CYBER_TERMINAL, HomeStyle.UNIX_MINIMAL,
+        HomeStyle.RETRO_SYSTEM, HomeStyle.DOS_CLASSIC -> null
         HomeStyle.DAILY_FEED -> TopPickForm({ 164.dp }, 1f, RoundedCornerShape(12.dp), spacing = 14.dp, captionBelow = true, header = header)
         HomeStyle.SIGNATURE -> TopPickForm({ 168.dp }, 0.75f, arch(168.dp), header = header)
         HomeStyle.CINEMATIC -> TopPickForm({ 248.dp }, 248f / 148f, RoundedCornerShape(14.dp), header = header)
@@ -292,6 +299,8 @@ internal fun HomeStudioSectionView(
 
 @Composable
 private fun StyledRow(style: HomeStyle, shelf: HomeShelf, index: Int, width: Dp, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
+    if (style.isConcept) return ConceptRow(style, shelf, index, width, open, hold)
+    if (style.isTerminal) return TerminalShelfSection(style, shelf, width, open, hold)
     if (style == HomeStyle.DAILY_FEED) return DailyFeedRow(shelf, width, open, hold)
     if (style.isObject) return ObjectRow(style, shelf, index, width, open, hold)
     if (style.isPremium) return PremiumRow(style, shelf, index, width, open, hold)
@@ -537,6 +546,8 @@ private fun BentoBlock(items: List<ShelfItem>, mirrored: Boolean, width: Dp, ope
 
 @Composable
 private fun StyledHero(style: HomeStyle, shelf: HomeShelf, width: Dp, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
+    if (style.isConcept) return ConceptHero(style, shelf, width, open, hold)
+    if (style.isTerminal) return TerminalHero(style, shelf, width, open, hold)
     if (style == HomeStyle.DAILY_FEED) return DailyFeedHero(shelf, width, open, hold)
     if (style.isObject) return ObjectHero(style, shelf, width, open, hold)
     if (style.isPremium) return PremiumHero(style, shelf, width, open, hold)
@@ -755,6 +766,7 @@ internal fun VeloraLibraryRow(
     hold: (ShelfItem) -> Unit,
     leading: (@Composable () -> Unit)?,
 ) {
+    if (style.terminalLook != null) return TerminalLibraryShelf(style, items, open, hold, leading)
     val tokens = LocalVeloraTokens.current
     when (style) {
         com.music.bitchord.ui.velora.LibraryAppearance.INDEX -> Column {

@@ -68,6 +68,7 @@ object VeloraAppearance {
         const val lyrics = "appearance.lyrics"
         const val homeStudio = "appearance.homeStudio"
         const val lockScreen = "appearance.lockScreen"
+        const val terminal = "appearance.terminal"
     }
 
     private var storage: VeloraStorage = MemoryStorage()
@@ -103,6 +104,7 @@ object VeloraAppearance {
     private val _lyrics = MutableStateFlow(LyricsOptions())
     private val _homeStudio = MutableStateFlow(HomeStudioConfig())
     private val _lockScreen = MutableStateFlow(LockScreenOptions())
+    private val _terminal = MutableStateFlow(TerminalOptions())
 
     val theme: StateFlow<ThemeId> = _theme.asStateFlow()
     val customAccent: StateFlow<Rgb> = _customAccent.asStateFlow()
@@ -142,6 +144,8 @@ object VeloraAppearance {
     val homeStudio: StateFlow<HomeStudioConfig> = _homeStudio.asStateFlow()
     /** Lock Screen Studio: the look of the media notification's artwork, apart from the player's. */
     val lockScreen: StateFlow<LockScreenOptions> = _lockScreen.asStateFlow()
+    /** Terminal Studio: how every terminal layout looks. */
+    val terminal: StateFlow<TerminalOptions> = _terminal.asStateFlow()
 
     /** Battery Saver, kept current by the phone app. Pure OLED Black follows it when asked. */
     val powerSave = MutableStateFlow(false)
@@ -193,6 +197,7 @@ object VeloraAppearance {
         _lyrics.value = decode(s.get(Key.lyrics), LyricsOptions()).sanitised()
         _homeStudio.value = HomeStudioConfig.decode(json, s.get(Key.homeStudio))
         _lockScreen.value = decode(s.get(Key.lockScreen), LockScreenOptions()).sanitised()
+        _terminal.value = decode(s.get(Key.terminal), TerminalOptions())
     }
 
     private inline fun <reified T> decode(text: String?, fallback: T): T =
@@ -235,6 +240,25 @@ object VeloraAppearance {
     fun setFonts(v: FontOptions) { val o = v.sanitised(); _fonts.value = o; storage.put(Key.fonts, encode(o)) }
     fun setLyrics(v: LyricsOptions) { val o = v.sanitised(); _lyrics.value = o; storage.put(Key.lyrics, encode(o)) }
     fun setLockScreen(v: LockScreenOptions) { val o = v.sanitised(); _lockScreen.value = o; storage.put(Key.lockScreen, encode(o)) }
+
+    fun setTerminal(v: TerminalOptions) { _terminal.value = v; storage.put(Key.terminal, encode(v)) }
+
+    fun RetroStyle.matchesStore(): Boolean =
+        _homeStyle.value == home && _playerStyle.value == player && _library.value == library && _theme.value == theme
+
+    /** A whole retro look. The player, Library and bars take the Home layout's colours. */
+    fun apply(style: RetroStyle) {
+        setTheme(style.theme)
+        setBackground(AppBackground.THEME_CANVAS)
+        setHomeStyle(style.home)
+        setPlayerStyle(style.player)
+        setLibrary(style.library)
+        setMiniPlayer(MiniPlayerStyle.LIQUID_GLASS)
+        setTerminal(_terminal.value.copy(phosphor = TerminalPhosphor.LAYOUT, matchesBars = true))
+        setLayoutColors(false)
+        setExperience(null)
+        setCustomPackId(null)
+    }
 
     private fun setExperience(v: ExperiencePack?) { _experience.value = v; storage.put(Key.experience, v?.raw ?: "") }
 
@@ -424,6 +448,7 @@ object VeloraAppearance {
         resetThemes(); resetBackgrounds(); resetLayouts(); resetPlayerLayouts(); resetProgress(); resetControls()
         setMotion(MotionIntensity.BALANCED); setGlass(GlassIntensity.STANDARD); setMiniPlayer(MiniPlayerStyle.LIQUID_GLASS)
         resetFonts(); resetLyrics(); resetLockScreen()
+        setTerminal(TerminalOptions())
         setExperience(null); setCustomPackId(null)
     }
 }

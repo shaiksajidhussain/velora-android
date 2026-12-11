@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
@@ -184,6 +187,12 @@ fun FloatingBottomBar(
     /** Called when the user taps the currently active tab (scroll-to-top). */
     onActiveTabTap: () -> Unit = {},
 ) {
+    // A terminal Home layout brings its own bar.
+    val terminal = com.music.bitchord.ui.velora.barsTerminalKit()
+    if (terminal != null) {
+        TerminalBottomBar(terminal, tabs, selectedIndex, onTabSelected, onActiveTabTap, modifier)
+        return
+    }
     val pillShape = RoundedCornerShape(percent = 50)
     val container = MaterialTheme.colorScheme.surface
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
@@ -355,6 +364,54 @@ fun FloatingBottomBar(
                     onClick = { onTabSelected(index) },
                     onActiveTabTap = onActiveTabTap,
                     modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+/** The tab bar in a terminal look: a square strip, the chosen tab a solid block. */
+@Composable
+private fun TerminalBottomBar(
+    kit: com.music.bitchord.ui.velora.TerminalKit,
+    tabs: List<BottomTab>,
+    selectedIndex: Int,
+    onTabSelected: (Int) -> Unit,
+    onActiveTabTap: () -> Unit,
+    modifier: Modifier,
+) {
+    val haptics = rememberHaptics()
+    Row(
+        modifier = modifier
+            .windowInsetsPadding(floatingBarInsets)
+            .padding(horizontal = NAV_BAR_GUTTER)
+            .padding(bottom = NAV_BAR_LIFT)
+            .fillMaxWidth()
+            .background(kit.screen)
+            .border(if (kit.isLight) 2.dp else 1.dp, kit.ink)
+            .padding(PILL_INSET),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        tabs.forEachIndexed { index, tab ->
+            val selected = index == selectedIndex
+            val tint = if (selected) kit.screen else kit.dim
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .weight(1f)
+                    .background(if (selected) kit.accent else Color.Transparent)
+                    .selectable(selected = selected, role = Role.Tab) {
+                        if (selected) onActiveTabTap() else haptics.play(Haptic.Select)
+                        onTabSelected(index)
+                    }
+                    .padding(vertical = TAB_VERTICAL_PADDING),
+            ) {
+                Icon(imageVector = tab.icon, contentDescription = null, tint = tint, modifier = Modifier.size(TAB_ICON_SIZE))
+                Text(
+                    tab.label.uppercase(),
+                    style = kit.text(10.sp, FontWeight.Bold, tint),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

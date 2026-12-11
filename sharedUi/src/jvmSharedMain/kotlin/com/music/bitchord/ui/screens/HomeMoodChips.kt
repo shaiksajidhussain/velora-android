@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.screens
 
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,6 +41,8 @@ class HomeExtras(
     val onRetry: () -> Unit,
     /** Daily Feed's Play all: the shelf's tracks and its title. */
     val onPlayAll: (List<ShelfItem>, String) -> Unit,
+    /** What the concept layouts' openings need; null where the app offers none. */
+    val concept: ConceptHome? = null,
 )
 
 internal val LocalPlayShelf = staticCompositionLocalOf<((List<ShelfItem>, String) -> Unit)?> { null }
@@ -59,8 +63,10 @@ fun homeMoodChips(sections: List<MoodGenreSection>): List<MoodGenre> {
 
 @Composable
 internal fun HomeMoodChips(moods: List<MoodGenre>, selected: MoodGenre?, onPick: (MoodGenre) -> Unit) {
-    val accent = LocalVeloraTheme.current.accentColor
+    val accent = com.music.bitchord.ui.velora.homeTerminalKit()?.accent ?: LocalVeloraTheme.current.accentColor
     val ink = MaterialTheme.colorScheme.onBackground
+    // A terminal Home's chips are square keys.
+    val terminal = com.music.bitchord.ui.velora.homeTerminalKit()
     LazyRow(
         modifier = Modifier.padding(vertical = 8.dp),
         contentPadding = PaddingValues(horizontal = 20.dp),
@@ -71,17 +77,18 @@ internal fun HomeMoodChips(moods: List<MoodGenre>, selected: MoodGenre?, onPick:
             Box(
                 Modifier
                     .height(34.dp)
-                    .clip(CircleShape)
-                    .background(if (on) accent else ink.copy(alpha = 0.1f))
+                    .clip(if (terminal != null) RectangleShape else CircleShape)
+                    .background(if (on) accent else if (terminal != null) Color.Transparent else ink.copy(alpha = 0.1f))
+                    .then(if (terminal != null && !on) Modifier.border(1.dp, terminal.dim) else Modifier)
                     .selectable(selected = on) { onPick(mood) }
                     .padding(horizontal = 14.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    mood.title,
+                    if (terminal != null) mood.title.uppercase() else mood.title,
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
-                    color = if (on) Color.White else ink,
+                    color = if (!on) ink else terminal?.screen ?: Color.White,
                 )
             }
         }

@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.ui.velora.isTerminal
 import com.music.bitchord.ui.velora.songTitle
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.unit.constrainHeight
@@ -4795,6 +4796,18 @@ fun NowPlayingScreen(
             }
         }
             // VELORA: Hide Controls (iOS's immersive player): only the artwork, until a tap.
+        // VELORA's terminal players cover the artwork page; lyrics and the queue stay the app's own.
+        if (velora.style.isTerminal && !lyricsOpen && !queueOpen && !videoFullscreen) {
+            TerminalPlayer(
+                velora.style,
+                TerminalPlayerState(
+                    song, isPlaying, position, durationMs, queue, queueIndex, repeatMode, shuffleEnabled,
+                    likeStatus == LikeStatus.LIKE, controlsLocked, onToggleLike, onPlayPause, onNext, onPrevious,
+                    onSeekFraction, onToggleShuffle, onCycleRepeat, openLyrics, toggleQueue, onJumpTo, onOpenMenu,
+                    onOpenAppearance,
+                ),
+            )
+        }
         if (velora.hideControls && !videoFullscreen) VeloraImmersiveArtwork(remoteArt)
     }
 }

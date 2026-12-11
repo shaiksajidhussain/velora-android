@@ -87,7 +87,10 @@ class ReplayYearBadge(
 fun ReplayYearButton(badge: ReplayYearBadge, height: Dp, modifier: Modifier = Modifier) {
     val reduceMotion by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val glyphs = remember(badge.year) { "REPLAY'" + (badge.year % 100).toString().padStart(2, '0') }
-    val fill = pillColor(rememberArtworkColors(badge.artworkUrl).colors)
+    val artworkFill = pillColor(rememberArtworkColors(badge.artworkUrl).colors)
+    // A terminal Home's pill is a square block of its accent.
+    val terminal = com.music.bitchord.ui.velora.homeTerminalKit()
+    val fill = terminal?.accent ?: artworkFill
 
     // Time into the roll-in and the roll-out, in ms.
     val rollIn = remember { Animatable(0f) }
@@ -116,7 +119,10 @@ fun ReplayYearButton(badge: ReplayYearBadge, height: Dp, modifier: Modifier = Mo
     val press by animateFloatAsState(if (pressed) 0.96f else 1f, tween(120), label = "replay-year-press")
     val haptics = LocalHapticFeedback.current
     val fontSize = with(LocalDensity.current) { (height * 0.5f).toSp() }
-    val style = TextStyle(fontSize = fontSize, fontWeight = FontWeight.W900, color = Color.White, lineHeight = fontSize)
+    val style = TextStyle(
+        fontSize = fontSize, fontWeight = FontWeight.W900, color = terminal?.screen ?: Color.White, lineHeight = fontSize,
+        fontFamily = terminal?.let { androidx.compose.ui.text.font.FontFamily.Monospace },
+    )
 
     Row(
         modifier = modifier
@@ -125,7 +131,7 @@ fun ReplayYearButton(badge: ReplayYearBadge, height: Dp, modifier: Modifier = Mo
                 scaleY = press
             }
             .height(height)
-            .clip(RoundedCornerShape(height / 2))
+            .clip(RoundedCornerShape(if (terminal != null) 0.dp else height / 2))
             .background(fill)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button) {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)

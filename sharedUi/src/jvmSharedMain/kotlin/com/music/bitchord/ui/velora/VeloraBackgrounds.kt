@@ -199,7 +199,7 @@ internal fun BackgroundSpec.brightnessFilter(): ColorFilter? {
 fun DrawScope.drawVeloraBackground(spec: BackgroundSpec) {
     drawRect(
         when {
-            spec.background == AppBackground.PURE_BLACK || spec.background == AppBackground.MY_PHOTO -> Color.Black
+            spec.background == AppBackground.PURE_BLACK || spec.background == AppBackground.MY_PHOTO || spec.background.isGlow -> Color.Black
             spec.background.isDarkArt -> spec.background.artColors[0]
             else -> spec.canvas
         },
@@ -210,6 +210,15 @@ fun DrawScope.drawVeloraBackground(spec: BackgroundSpec) {
     fun still(bitmap: ImageBitmap) = drawImage(bitmap, dstSize = whole, alpha = alpha, colorFilter = filter, filterQuality = FilterQuality.High)
     if (spec.background.isDarkArt) {
         if (whole.width > 0 && whole.height > 0) still(renderedDarkArt(spec.background, whole, density))
+        return
+    }
+    if (spec.background.isGlow) {
+        // A light in the top right corner, fading out before halfway down. One plain gradient.
+        val light = spec.background.glowHex?.let { Rgb.of(it).color } ?: spec.artworkColors()[0]
+        drawRect(
+            Brush.radialGradient(listOf(light.copy(alpha = 0.9f), Color.Transparent), Offset(size.width, 0f), size.width * 0.95f),
+            alpha = 0.25f + 0.75f * spec.tuning.intensity, colorFilter = filter,
+        )
         return
     }
     when (spec.background) {

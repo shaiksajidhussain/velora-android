@@ -147,6 +147,7 @@ enum class VeloraPage(val title: String) {
     BACKGROUNDS("Backgrounds"),
     HOME("Home Layout"),
     HOME_STUDIO("Home Studio"),
+    TERMINAL("Terminal Studio"),
     PLAYER("Player Layout"),
     LIBRARY("Library Layout"),
     PROGRESS("Progress Bar Studio"),
@@ -182,6 +183,7 @@ fun VeloraStudioPage(page: VeloraPage, contentPadding: PaddingValues, onBack: ()
                 VeloraPage.BACKGROUNDS -> Backgrounds()
                 VeloraPage.HOME -> HomeGallery()
                 VeloraPage.HOME_STUDIO -> HomeStudioPage()
+                VeloraPage.TERMINAL -> TerminalStudio()
                 VeloraPage.PLAYER -> PlayerGallery()
                 VeloraPage.LIBRARY -> LibraryGallery()
                 VeloraPage.PROGRESS -> ProgressStudio()
@@ -252,6 +254,11 @@ private fun Hub() {
         SettingsRow(Icons.Rounded.Brush, "Custom Theme Studio", onClick = { open(VeloraPage.STUDIO) })
         RowDivider()
         SettingsRow(Icons.Rounded.Wallpaper, "Background", value = bg.title, onClick = { open(VeloraPage.BACKGROUNDS) })
+        RowDivider()
+        SettingsRow(
+            Icons.Rounded.Tune, "Retro Styles",
+            value = RetroStyle.entries.firstOrNull { it.home == home }?.title, onClick = { open(VeloraPage.TERMINAL) },
+        )
     }
     SettingsGroup(header = "Layouts") {
         SettingsRow(Icons.Rounded.Home, "Home", value = if (VeloraAppearance.homeStudio.collectAsStateWithLifecycle().value.enabled) "Home Studio" else home.title, onClick = { open(VeloraPage.HOME) })
@@ -578,7 +585,7 @@ private fun PlayerGallery() {
     val chosen by VeloraAppearance.playerStyle.collectAsStateWithLifecycle()
     val turns by VeloraAppearance.vinylTurns.collectAsStateWithLifecycle()
     val backdrop by VeloraAppearance.playerBackdrop.collectAsStateWithLifecycle()
-    Note("Thirteen Now Playing layouts.")
+    Note("${PlayerStyle.entries.size} Now Playing layouts.")
     Grid(PlayerStyle.entries, columns = 2) { s ->
         LayoutCard(s.title, s.summary, chosen == s, { VeloraAppearance.setPlayerStyle(s) }) { playerSketch(s, it) }
     }
@@ -593,7 +600,7 @@ private fun PlayerGallery() {
 @Composable
 private fun LibraryGallery() {
     val chosen by VeloraAppearance.library.collectAsStateWithLifecycle()
-    Note("Six ways to show what you've saved.")
+    Note("${LibraryAppearance.entries.size} ways to show what you've saved.")
     Grid(LibraryAppearance.entries, columns = 2) { s ->
         LayoutCard(s.title, s.summary, chosen == s, { VeloraAppearance.setLibrary(s) }) { librarySketch(s, it) }
     }
@@ -1284,7 +1291,7 @@ private fun Swatch(title: String, canvas: Color, card: Color, accent: Color, sel
 }
 
 @Composable
-private fun <T> Picker(title: String, options: List<T>, selected: T, label: (T) -> String, onPick: (T) -> Unit) {
+internal fun <T> Picker(title: String, options: List<T>, selected: T, label: (T) -> String, onPick: (T) -> Unit) {
     var open by remember { mutableStateOf(false) }
     SettingsRow(title = title, value = label(selected), onClick = { open = true })
     if (open) {
@@ -1308,7 +1315,7 @@ private fun <T> Picker(title: String, options: List<T>, selected: T, label: (T) 
 }
 
 @Composable
-private fun ToggleRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun ToggleRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     SettingsRow(title = title, onClick = { onChange(!checked) }, trailing = { Switch(checked = checked, onCheckedChange = onChange) })
 }
 
@@ -1394,7 +1401,7 @@ private fun FlowChips(items: List<String>) {
  * Invalid HEX is ignored until it parses.
  */
 @Composable
-private fun ColorField(title: String, hex: String, onColor: (Rgb) -> Unit) {
+internal fun ColorField(title: String, hex: String, onColor: (Rgb) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val rgb = Rgb.parse(hex) ?: Rgb(0.5, 0.5, 0.5)
     SettingsRow(
@@ -1473,9 +1480,87 @@ private fun DrawScope.lines(s: Color, x: Float, y: Float, n: Int, w: Float = 0.6
     repeat(n) { box(s, x, y + it * gap, w * (if (it % 2 == 0) 1f else 0.7f), 0.025f, 0.01f) }
 }
 
+/** A terminal layout's thumbnail: its own screen, lines of text and a segmented bar. */
+private fun DrawScope.terminalSketch(look: TerminalLook) {
+    val screen = Rgb.of(look.screen).color
+    val ink = Rgb.of(look.ink).color
+    val accent = Rgb.of(look.accent).color
+    drawRect(screen)
+    box(accent, 0.08f, 0.12f, 0.44f, 0.06f, 0f)
+    box(ink.copy(alpha = 0.18f), 0.08f, 0.26f, 0.84f, 0.38f, 0f)
+    box(ink, 0.14f, 0.32f, 0.22f, 0.22f, 0f); lines(ink, 0.4f, 0.35f, 2, 0.45f, 0.08f)
+    repeat(10) { box(if (it < 6) accent else ink.copy(alpha = 0.3f), 0.08f + it * 0.086f, 0.72f, 0.06f, 0.05f, 0f) }
+    repeat(6) { i -> val y = 0.9f + i * 0.11f; box(accent, 0.08f, y, 0.06f, 0.035f, 0f); box(ink.copy(alpha = 0.75f), 0.2f, y, if (i % 2 == 0) 0.7f else 0.5f, 0.035f, 0f) }
+}
+
 private fun DrawScope.homeSketch(st: HomeStyle, k: Sketch) {
+    st.terminalLook?.let { return terminalSketch(it) }
     val (a, t, s) = Triple(k.accent, k.tile, k.strong)
     when (st) {
+        // Drawn above, as a screen of their own.
+        HomeStyle.MATRIX_TERMINAL, HomeStyle.AMBER_CRT, HomeStyle.CYBER_TERMINAL, HomeStyle.UNIX_MINIMAL,
+        HomeStyle.RETRO_SYSTEM, HomeStyle.DOS_CLASSIC -> Unit
+        HomeStyle.MONTHLY_PULSE -> {
+            lines(s, 0.08f, 0.12f, 2, 0.8f, 0.07f)
+            repeat(3) { box(if (it == 0) a.copy(alpha = 0.85f) else t, 0.08f + it * 0.3f, 0.34f, 0.26f, 0.4f) }
+            repeat(4) { i -> val y = 0.86f + i * 0.15f; box(t, 0.08f, y, 0.11f, 0.11f, 0.02f); dot(a, 0.25f, y + 0.055f, 0.018f); lines(s, 0.31f, y + 0.02f, 2, 0.5f, 0.05f) }
+        }
+        HomeStyle.SOUND_INDEX -> {
+            box(s, 0.08f, 0.12f, 0.8f, 0.16f, 0.01f)
+            box(a, 0.08f, 0.35f, 0.16f, 0.015f, 0f); lines(s, 0.08f, 0.42f, 1, 0.45f)
+            repeat(4) { i -> val y = 0.56f + i * 0.22f; box(t, 0.08f, y, 0.26f, 0.17f, 0.03f); lines(s, 0.39f, y + 0.05f, 2, 0.45f, 0.06f) }
+        }
+        HomeStyle.GLASS_CONSOLE -> {
+            box(t, 0.08f, 0.1f, 0.84f, 0.88f, 0.14f)
+            dot(s.copy(alpha = 0.18f), 0.5f, 0.52f, 0.28f); dot(a, 0.5f, 0.52f, 0.12f)
+            repeat(4) { dot(s.copy(alpha = 0.4f), 0.23f + it * 0.18f, 0.88f, 0.04f) }
+            repeat(2) { box(t, 0.08f + it * 0.43f, 1.06f, 0.41f, 0.36f, 0.09f) }
+        }
+        HomeStyle.HELLO -> {
+            dot(t, 0.15f, 0.17f, 0.07f); dot(t, 0.85f, 0.17f, 0.05f)
+            box(s, 0.08f, 0.31f, 0.5f, 0.08f, 0.01f)
+            box(a.copy(alpha = 0.85f), 0.08f, 0.48f, 0.84f, 0.42f, 0.1f)
+            repeat(3) { i -> val y = 1.0f + i * 0.17f; box(t, 0.08f, y, 0.13f, 0.13f, 0.05f); lines(s, 0.26f, y + 0.03f, 2, 0.45f, 0.05f); dot(t, 0.86f, y + 0.065f, 0.05f) }
+        }
+        HomeStyle.SOFT_PRESS -> {
+            lines(s, 0.08f, 0.12f, 1, 0.5f)
+            dot(t, 0.5f, 0.58f, 0.34f); dot(s.copy(alpha = 0.12f), 0.5f, 0.58f, 0.28f); dot(a.copy(alpha = 0.8f), 0.5f, 0.58f, 0.22f)
+            dot(t, 0.24f, 1.08f, 0.07f); dot(a, 0.5f, 1.08f, 0.1f); dot(t, 0.76f, 1.08f, 0.07f)
+            repeat(2) { box(t, 0.08f + it * 0.44f, 1.28f, 0.4f, 0.26f, 0.08f) }
+        }
+        HomeStyle.AFTERGLOW -> {
+            dot(a.copy(alpha = 0.22f), 0.5f, 0.52f, 0.46f)
+            box(a.copy(alpha = 0.85f), 0.21f, 0.23f, 0.58f, 0.58f, 0.07f)
+            box(s, 0.3f, 0.9f, 0.4f, 0.04f, 0.01f)
+            dot(s, 0.5f, 1.1f, 0.09f)
+            repeat(5) { box(t, 0.1f + it * 0.17f, 1.31f, 0.12f, 0.12f, 0.03f) }
+        }
+        HomeStyle.OFFSET -> {
+            box(s, 0.08f, 0.1f, 0.4f, 0.07f, 0.005f)
+            box(a.copy(alpha = 0.85f), 0.08f, 0.28f, 0.5f, 0.64f, 0.01f); box(t, 0.62f, 0.46f, 0.3f, 0.3f, 0.01f)
+            box(t, 0.08f, 1.12f, 0.3f, 0.3f, 0.01f); box(t, 0.42f, 1.0f, 0.5f, 0.55f, 0.01f)
+        }
+        HomeStyle.DAYLIGHT -> {
+            drawRect(Brush.verticalGradient(listOf(a.copy(alpha = 0.45f), Color.Transparent), 0f, size.height * 0.6f))
+            box(s, 0.08f, 0.14f, 0.46f, 0.1f, 0.01f)
+            repeat(12) { i -> val h = 0.06f + ((i * 5) % 7) * 0.035f; box(s.copy(alpha = if (i == 7) 1f else 0.35f), 0.08f + i * 0.071f, 0.66f - h, 0.04f, h, 0.02f) }
+            box(t, 0.08f, 0.78f, 0.84f, 0.4f, 0.08f); box(a.copy(alpha = 0.85f), 0.13f, 0.83f, 0.3f, 0.3f, 0.05f)
+            repeat(2) { box(t, 0.08f, 1.27f + it * 0.17f, 0.84f, 0.13f, 0.065f) }
+        }
+        HomeStyle.ORBIT -> {
+            lines(s, 0.08f, 0.12f, 1, 0.45f)
+            dot(a.copy(alpha = 0.85f), 0.46f, 0.7f, 0.25f); dot(t, 0.8f, 0.42f, 0.13f); dot(t, 0.2f, 1.04f, 0.15f)
+            dot(t, 0.74f, 1.02f, 0.17f); dot(t, 0.17f, 0.42f, 0.1f); dot(t, 0.47f, 1.14f, 0.09f)
+            repeat(4) { dot(t, 0.17f + it * 0.22f, 1.43f, 0.09f) }
+        }
+        HomeStyle.STRATA -> {
+            lines(s, 0.08f, 0.12f, 1, 0.5f)
+            repeat(4) { i ->
+                val y = 0.28f + i * 0.34f
+                box(a.copy(alpha = 0.55f - i * 0.12f), 0f, y, 1f, 0.5f, 0.12f)
+                repeat(3) { box(t, 0.08f + it * 0.3f, y + 0.09f, 0.25f, 0.18f, 0.05f) }
+            }
+        }
         HomeStyle.SIGNATURE -> {
             drawCircle(Brush.radialGradient(listOf(a.copy(alpha = 0.45f), Color.Transparent), Offset(size.width / 2, 0f), size.width * 0.8f), size.width * 0.8f, Offset(size.width / 2, 0f))
             val u = size.width
@@ -1795,6 +1880,7 @@ private fun DrawScope.homeSketch(st: HomeStyle, k: Sketch) {
 }
 
 private fun DrawScope.playerSketch(st: PlayerStyle, k: Sketch) {
+    st.terminalLook?.let { return terminalSketch(it) }
     val (a, t, s) = Triple(k.accent, k.tile, k.strong)
     val u = size.width
     fun controls(y: Float, ink: Color = s) {
@@ -1851,10 +1937,12 @@ private fun DrawScope.playerSketch(st: PlayerStyle, k: Sketch) {
             lines(s, 0.1f, 1.06f, 2, 0.5f)
             repeat(3) { box(t, 0.12f + it * 0.27f, 1.34f, 0.22f, 0.16f, 0.06f) }
         }
+        PlayerStyle.PROCESS_MONITOR, PlayerStyle.SCOPE, PlayerStyle.MAN_PAGE, PlayerStyle.MEDIA_WINDOW -> Unit
     }
 }
 
 private fun DrawScope.librarySketch(st: LibraryAppearance, k: Sketch) {
+    st.terminalLook?.let { return terminalSketch(it) }
     val (a, t, s) = Triple(k.accent, k.tile, k.strong)
     when (st) {
         LibraryAppearance.STANDARD -> {
@@ -1885,6 +1973,7 @@ private fun DrawScope.librarySketch(st: LibraryAppearance, k: Sketch) {
                 box(s, 0.28f, 0.11f + i * 0.12f, 0.6f, 0.025f, 0.01f)
             }
         }
+        LibraryAppearance.DIRECTORY_TREE, LibraryAppearance.SORTABLE_TABLE, LibraryAppearance.DESKTOP_FOLDERS -> Unit
     }
 }
 
@@ -2093,6 +2182,7 @@ fun AppearanceSheet(onDismiss: () -> Unit, onOpen: (VeloraPage) -> Unit) {
                     items(ExperiencePack.entries) { p -> MiniPackCard(p, selected = p == pack) { VeloraAppearance.apply(p) } }
                 }
             }
+            SheetSection("Retro Styles") { RetroStyleStrip() }
             Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     SheetTile("Theme", themeId.title, Modifier.weight(1f).tourTarget(AppearanceTargets.THEME), { go(VeloraPage.THEMES) }) {

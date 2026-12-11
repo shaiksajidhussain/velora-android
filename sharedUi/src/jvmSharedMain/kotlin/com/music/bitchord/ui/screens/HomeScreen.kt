@@ -1,5 +1,10 @@
 package com.music.bitchord.ui.screens
 
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.music.bitchord.ui.velora.terminalScanlines
 import com.music.bitchord.ui.components.trackArtSize
 import com.music.bitchord.ui.components.contextClick
 import com.music.bitchord.ui.AppUi
@@ -173,19 +178,27 @@ fun HomeScreen(
     // The loops also hold still while the feed is being scrolled — see
     // LocalArtworkScrolling for why that is asked rather than provided.
     PausedWhileScrolling(listState) {
-    CompositionLocalProvider(LocalPlayShelf provides extras?.onPlayAll) {
+    CompositionLocalProvider(LocalPlayShelf provides extras?.onPlayAll, LocalConceptHome provides extras?.concept) {
+    val terminal = com.music.bitchord.ui.velora.homeTerminalKit()
+    com.music.bitchord.ui.velora.TerminalTheme(terminal) {
 
     val homeStyle by com.music.bitchord.ui.velora.VeloraAppearance.homeStyle.collectAsStateWithLifecycle()
     val homeStudio by com.music.bitchord.ui.velora.VeloraAppearance.homeStudio.collectAsStateWithLifecycle()
     val glow = com.music.bitchord.ui.velora.LocalVeloraTheme.current.accentColor
     val lightPage = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    val canvas = MaterialTheme.colorScheme.background
+    val ownBackground = com.music.bitchord.ui.velora.LocalGlobalBackground.current
     PullToRefresh(
         refreshing = refreshing,
         onRefresh = onRefresh,
         state = pullState,
         // VELORA Signature's warm glow: a still wash of the theme's accent from the top of the
         // page, running up under the top bar so the bar and the page read as one surface.
-        modifier = modifier.drawBehind {
+        modifier = modifier.terminalScanlines(terminal?.options?.scanlines == true).drawBehind {
+            // A terminal layout is its own screen, whatever background is chosen.
+            if (terminal != null) drawRect(terminal.screen)
+            // A concept layout's own light, unless the listener chose a background.
+            if (homeStyle.isConcept && !ownBackground) conceptBackdrop(homeStyle, canvas)
             if (homeStyle == com.music.bitchord.ui.velora.HomeStyle.SIGNATURE) {
                 drawRect(
                     Brush.radialGradient(
@@ -234,7 +247,7 @@ fun HomeScreen(
                     )
                 }
             }
-            if (mood == null && onTopPickClick != null) {
+            if (mood == null && onTopPickClick != null && !homeStyle.isConcept && terminal == null) {
                 when {
                     !topPicks.isNullOrEmpty() -> item(key = "top-picks") {
                         TopPicksShelf(
@@ -321,6 +334,7 @@ fun HomeScreen(
         }
     }
 
+    }
     }
     }
     }
@@ -591,9 +605,18 @@ private fun HomeTitle(
         modifier = modifier.padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        com.music.bitchord.ui.velora.EclipseMark(logoHeight * 0.95f, disc = MaterialTheme.colorScheme.background, glow = 0.8f)
-        Spacer(Modifier.width(8.dp))
-        com.music.bitchord.ui.velora.Wordmark(15f)
+        val terminal = com.music.bitchord.ui.velora.homeTerminalKit()
+        if (terminal != null) {
+            Text(
+                ">_ VELORA",
+                style = terminal.text(18.sp, FontWeight.Bold, terminal.accent),
+                modifier = Modifier.semantics { contentDescription = "VELORA" },
+            )
+        } else {
+            com.music.bitchord.ui.velora.EclipseMark(logoHeight * 0.95f, disc = MaterialTheme.colorScheme.background, glow = 0.8f)
+            Spacer(Modifier.width(8.dp))
+            com.music.bitchord.ui.velora.Wordmark(15f)
+        }
         if (replayYear != null) {
             Spacer(Modifier.width(14.dp))
             ReplayYearButton(replayYear, height = logoHeight * 0.68f)

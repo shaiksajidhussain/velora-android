@@ -20,6 +20,10 @@ enum class ThemeId(val raw: String, val title: String) {
     PORCELAIN("porcelain", "Porcelain"), CARBON("carbon", "Carbon"), SOFT_SAGE("softSage", "Soft Sage"),
     SANDSTONE("sandstone", "Sandstone"), NORDIC("nordic", "Nordic"), MIDNIGHT_INK("midnightInk", "Midnight Ink"),
     ROSE_QUARTZ("roseQuartz", "Rose Quartz"), ESPRESSO("espresso", "Espresso"), TITANIUM("titanium", "Titanium"),
+    TERMINAL_GREEN("terminalGreen", "Phosphor Green"), TERMINAL_AMBER("terminalAmber", "Amber CRT"),
+    TERMINAL_CYAN("terminalCyan", "Ice Cyan"), TERMINAL_PAPER("terminalPaper", "Paper White"),
+    TERMINAL_BEIGE("terminalBeige", "Beige Box"), TERMINAL_DOS("terminalDOS", "DOS Blue"),
+    TERMINAL_MAGENTA("terminalMagenta", "Hot Magenta"), TERMINAL_GREEN_BAR("terminalGreenBar", "Green Bar"),
     STUDIO("studio", "My Theme");
 
     companion object {
@@ -45,6 +49,22 @@ enum class ThemeId(val raw: String, val title: String) {
 enum class HomeStyle(val raw: String, val title: String, val summary: String) {
     // The gallery's order, as on iOS (stored values are the raw names, so reordering moves nothing anyone chose).
     COVERFLOW("coverflow", "Coverflow", "A swipeable cover stage with depth while you swipe, then compact shelves."),
+    MATRIX_TERMINAL("matrixTerminal", "Matrix Terminal", "A shell session: your shelves as directory listings in green."),
+    AMBER_CRT("amberCRT", "Amber CRT", "Amber instrument panels with double borders and preset keys."),
+    CYBER_TERMINAL("cyberTerminal", "Cyber Terminal", "A sci-fi readout: notched panels, hex-numbered rows, cyan light."),
+    UNIX_MINIMAL("unixMinimal", "Unix Minimal", "Plain text on near-black. No boxes, no pictures, just the list."),
+    RETRO_SYSTEM("retroSystem", "Retro System", "An early desktop: windows with striped title bars and folders."),
+    DOS_CLASSIC("dosClassic", "DOS Classic", "White on blue, double lines and file names in capitals."),
+    MONTHLY_PULSE("monthlyPulse", "Monthly Pulse", "Your month first: minutes listened, your top artists ranked large, your top songs."),
+    SOUND_INDEX("soundIndex", "Sound Index", "A huge headline in a warm light, then wide rows you read like a table of contents."),
+    GLASS_CONSOLE("glassConsole", "Glass Console", "A frosted control panel: resume, a round dial of controls and two quick picks."),
+    HELLO("hello", "Hello", "A greeting with your name, one big card to start with, then playlists with play buttons."),
+    SOFT_PRESS("softPress", "Soft Press", "Soft raised and pressed-in surfaces around a round cover you can feel."),
+    AFTERGLOW("afterglow", "Afterglow", "One pick in the glow of its own cover, and almost nothing else."),
+    OFFSET("offset", "Offset", "Covers of different sizes set off the grid, with room to breathe."),
+    DAYLIGHT("daylight", "Daylight", "The sky of this hour, when you usually listen, and what to play right now."),
+    ORBIT("orbit", "Orbit", "Your artists as circles, each as big as the time you give them."),
+    STRATA("strata", "Strata", "Every shelf a coloured sheet, laid over the one above."),
     RADIO_DIAL("radioDial", "Radio Dial", "A tuning scale with the cover under the needle large, then numbered presets."),
     POLAROID_WALL("polaroidWall", "Polaroid Wall", "Instant photos pinned at a slight tilt, captioned by hand in the white strip."),
     NATIVE_ELEGANCE("nativeElegance", "Native Elegance", "System-native: calm cards and clear hierarchy."),
@@ -110,7 +130,11 @@ enum class PlayerStyle(val raw: String, val title: String, val summary: String) 
     QUEUE_FOCUS("queueFocus", "Queue Focus", "The song as a header card and the queue filling the screen."),
     ORBIT_GLASS("orbitGlass", "Orbit Glass", "A round cover in a glass ring of progress, the next and last songs either side."),
     PORTRAIT_CINEMA("portraitCinema", "Portrait Cinema", "A tall poster of the cover, a round play key and the current lyric beneath."),
-    SOFT_TOUCH("softTouch", "Soft Touch", "Sculpted, soft-shadowed surfaces in pastel or your theme's colours.");
+    SOFT_TOUCH("softTouch", "Soft Touch", "Sculpted, soft-shadowed surfaces in pastel or your theme's colours."),
+    PROCESS_MONITOR("processMonitor", "Process Monitor", "The song as a running process, with the queue as a process list."),
+    SCOPE("scope", "Scope", "An amber oscilloscope trace over the controls. The trace is a still drawing."),
+    MAN_PAGE("manPage", "Man Page", "The song written up like a manual page."),
+    MEDIA_WINDOW("mediaWindow", "Media Window", "A desktop media player in a window, with Up Next in another.");
 
     companion object {
         val default = CINEMATIC
@@ -134,7 +158,10 @@ enum class LibraryAppearance(val raw: String, val title: String, val summary: St
     MOSAIC_FLOW("mosaicFlow", "Mosaic Flow", "Artwork first, edge to edge."),
     LIQUID_GLASS("liquidGlass", "Liquid Glass", "Glass cards with a soft reflection on each."),
     POSTER_WALL("posterWall", "Poster Wall", "Tall one-sheet posters, like a cinema lobby."),
-    INDEX("index", "Index", "A dense, numbered list: titles first, small artwork.");
+    INDEX("index", "Index", "A dense, numbered list: titles first, small artwork."),
+    DIRECTORY_TREE("directoryTree", "Directory Tree", "Your shelves as folders in a tree, one line each."),
+    SORTABLE_TABLE("sortableTable", "Sortable Table", "A plain table. Tap Name to sort."),
+    DESKTOP_FOLDERS("desktopFolders", "Desktop Folders", "Folders on an old desktop.");
 
     companion object {
         fun stored(raw: String?) = entries.firstOrNull { it.raw == raw } ?: STANDARD
@@ -163,6 +190,12 @@ enum class MotionIntensity(val raw: String, val title: String, val amount: Float
 enum class AppBackground(val raw: String, val title: String, val summary: String) {
     THEME_CANVAS("themeCanvas", "Theme Default", "Your theme's own canvas."),
     PURE_BLACK("pureBlack", "Pure OLED Black", "True black everywhere. Lightest on OLED and battery."),
+    CRIMSON_GLOW("crimsonGlow", "Crimson Glow", "A red light in the top corner, fading to black."),
+    VIOLET_GLOW("violetGlow", "Violet Glow", "A violet light in the top corner, fading to black."),
+    OCEAN_GLOW("oceanGlow", "Ocean Glow", "A blue light in the top corner, fading to black."),
+    EMERALD_GLOW("emeraldGlow", "Emerald Glow", "A green light in the top corner, fading to black."),
+    AMBER_GLOW("amberGlow", "Amber Glow", "A warm gold light in the top corner, fading to black."),
+    ARTWORK_GLOW("artworkGlow", "Artwork Glow", "The corner light in the playing cover's colour, on black."),
     SILK("silk", "Silk", "Soft satin folds in your accent, held still."),
     LIQUID_METAL("liquidMetal", "Liquid Metal", "A brushed, polished steel surface."),
     LIQUID("liquid", "Liquid", "Glossy pools of your accent, flowing into each other."),
@@ -198,10 +231,21 @@ enum class AppBackground(val raw: String, val title: String, val summary: String
     /** Whether the background replaces the pages' own canvas. */
     val isGlobal: Boolean get() = this != THEME_CANVAS
     /** The dark backgrounds pin the app dark, or its text would be dark on dark. */
-    val forcesDark: Boolean get() = this == PURE_BLACK || this == MY_PHOTO || isDarkArt
+    val forcesDark: Boolean get() = this == PURE_BLACK || this == MY_PHOTO || isDarkArt || isGlow
+    /** The colour of a glow's light; null for the rest, and for Artwork Glow, which takes the cover's. */
+    val glowHex: Long?
+        get() = when (this) {
+            CRIMSON_GLOW -> 0xB02E32
+            VIOLET_GLOW -> 0x6D3BD1
+            OCEAN_GLOW -> 0x1F6FC4
+            EMERALD_GLOW -> 0x138A5E
+            AMBER_GLOW -> 0xB87414
+            else -> null
+        }
+    val isGlow: Boolean get() = glowHex != null || this == ARTWORK_GLOW
     val takesTuning: Boolean get() = this != THEME_CANVAS && this != PURE_BLACK
     /** Whether it takes its colours from the playing cover. */
-    val followsArtwork: Boolean get() = this == ARTWORK_ADAPTIVE || this == ARTWORK_SILK || this == ARTWORK_LIQUID
+    val followsArtwork: Boolean get() = this == ARTWORK_GLOW || this == ARTWORK_ADAPTIVE || this == ARTWORK_SILK || this == ARTWORK_LIQUID
 
     companion object {
         fun stored(raw: String?): AppBackground = when (raw) {
@@ -305,7 +349,11 @@ enum class MiniPlayerStyle(val raw: String, val title: String, val summary: Stri
     LIQUID_GLASS("liquidGlass", "Native Liquid Glass", "The glass bar above the tabs."),
     CAPSULE("capsule", "Compact Capsule", "A small floating pill with the cover and play button."),
     EDGE_TO_EDGE("edgeToEdge", "Edge to Edge", "A full-width bar on a solid surface."),
-    ARTWORK_TINTED("artworkTinted", "Artwork Tinted", "A solid bar in the playing cover's colour.");
+    ARTWORK_TINTED("artworkTinted", "Artwork Tinted", "A solid bar in the playing cover's colour."),
+    PROMPT_LINE("promptLine", "Prompt Line", "A green command line in a thin box."),
+    SEGMENT_BAR("segmentBar", "Segment Bar", "An amber panel with a double border."),
+    STATUS_LINE("statusLine", "Status Line", "One quiet line of plain text, like an editor's status bar."),
+    TITLE_BAR("titleBar", "Title-bar Window", "A small desktop window with a hard shadow.");
 
     companion object {
         fun stored(raw: String?) = entries.firstOrNull { it.raw == raw } ?: LIQUID_GLASS
