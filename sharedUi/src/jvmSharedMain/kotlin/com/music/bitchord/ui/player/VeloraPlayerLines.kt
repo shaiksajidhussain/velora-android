@@ -87,6 +87,23 @@ import com.music.bitchord.ui.velora.lineSurface
 // its own, driving the same player; lyrics and the queue stay the app's own pages. Nothing is drawn from
 // the audio, and nothing moves but the progress.
 
+/** A line player's page in the theme's colours: behind the artwork, the lyrics and the queue. */
+@Composable
+internal fun Modifier.lineBackdrop(line: DesignLine): Modifier {
+    val theme = LocalVeloraTheme.current
+    val follows = theme.id == ThemeId.SYSTEM
+    val canvas = if (follows) Color.Black else theme.colorScheme(theme.isDark, darkColorScheme(), lightColorScheme()).background
+    return background(canvas).drawBehind {
+        drawLineBackdrop(line, follows || theme.isDark, 1f)
+        // The top stays dark for the white status bar.
+        val top = 124.dp.toPx()
+        drawRect(
+            Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.8f), 0.7f to Color.Black.copy(alpha = 0.6f), 1f to Color.Transparent, endY = top),
+            size = size.copy(height = top),
+        )
+    }
+}
+
 @Composable
 internal fun LinePlayer(line: DesignLine, state: TerminalPlayerState) {
     val theme = LocalVeloraTheme.current
@@ -99,16 +116,7 @@ internal fun LinePlayer(line: DesignLine, state: TerminalPlayerState) {
         CompositionLocalProvider(LocalContentColor provides ink) {
             BoxWithConstraints(
                 Modifier.fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background)
-                    .drawBehind {
-                        drawLineBackdrop(line, follows || theme.isDark, 1f)
-                        // The top stays dark for the white status bar.
-                        val top = 124.dp.toPx()
-                        drawRect(
-                            Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.8f), 0.7f to Color.Black.copy(alpha = 0.6f), 1f to Color.Transparent, endY = top),
-                            size = size.copy(height = top),
-                        )
-                    }
+                    .lineBackdrop(line)
                     // The artwork page underneath must not take taps through this one.
                     .pointerInput(Unit) { detectTapGestures { } },
                 contentAlignment = Alignment.TopCenter,

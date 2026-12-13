@@ -95,10 +95,10 @@ fun ThinSlider(
     transitionWindow: ClosedFloatingPointRange<Float>? = null,
     idleHeight: Dp = 7.dp,
     activeHeight: Dp = 12.dp,
-    activeColor: Color = Color.White.copy(alpha = 0.92f),
-    inactiveColor: Color = Color.White.copy(alpha = 0.26f),
+    activeColor: Color = PlayerInk.color.copy(alpha = 0.92f),
+    inactiveColor: Color = PlayerInk.color.copy(alpha = 0.26f),
     /** Halfway between the two track colours: visible against unplayed, invisible under played. */
-    markerColor: Color = Color.White.copy(alpha = 0.5f),
+    markerColor: Color = PlayerInk.color.copy(alpha = 0.5f),
     /**
      * Colour-dodges the bar into what is behind it, as the player's glyphs
      * are — see [vibrantChrome]. The colours are then the dodge's ink.
@@ -277,7 +277,7 @@ fun ThinSlider(
             exit = fadeOut(tween(durationMillis = MORPH_MS, easing = FastOutSlowInEasing)),
         ) {
             // Outside the dodge, so in plain white rather than its grey ink.
-            MixSheen(height = height, color = if (vibrant) Color.White.copy(alpha = 0.92f) else activeColor)
+            MixSheen(height = height, color = if (vibrant) PlayerInk.color.copy(alpha = 0.92f) else activeColor)
         }
     }
 }

@@ -240,6 +240,7 @@ fun HomeScreen(
             }
             val concept = extras?.concept
             if (homeStyle.line == com.music.bitchord.ui.velora.DesignLine.DOT && !homeStudio.enabled && concept != null) {
+                item(key = "dot-greeting") { DotGreeting() }
                 item(key = "dot-chips") { DotHomeChips(concept, extras.moods, mood, extras.onPick) }
             } else if (extras != null && extras.moods.isNotEmpty()) {
                 item(key = "mood-chips") { HomeMoodChips(extras.moods, mood, extras.onPick) }
@@ -624,6 +625,8 @@ private fun HomeTitle(
             com.music.bitchord.ui.velora.DesignLine.DOT
         ) {
             com.music.bitchord.ui.velora.DotText("VELORA", 20.dp)
+            Spacer(Modifier.width(5.dp))
+            Box(Modifier.size(6.dp).clip(androidx.compose.foundation.shape.CircleShape).background(MaterialTheme.colorScheme.primary))
         } else {
             com.music.bitchord.ui.velora.EclipseMark(logoHeight * 0.95f, disc = MaterialTheme.colorScheme.background, glow = 0.8f)
             Spacer(Modifier.width(8.dp))

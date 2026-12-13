@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.ui.velora.line
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -176,6 +177,10 @@ internal fun rememberVinylTurn(turning: Boolean): () -> Float {
 /** What the layout draws over the artwork mesh. Nothing for the mesh-first layouts. */
 @Composable
 internal fun VeloraPlayerBackdrop(style: PlayerStyle, artworkUrl: String?, modifier: Modifier = Modifier) {
+    style.line?.let {
+        Box(modifier.fillMaxSize().lineBackdrop(it))
+        return
+    }
     when (style) {
         PlayerStyle.ESSENTIAL_OLED, PlayerStyle.TYPOGRAPHY_FIRST -> Box(modifier.fillMaxSize().background(Color.Black))
         PlayerStyle.VINYL, PlayerStyle.LYRICS_FIRST, PlayerStyle.QUEUE_FOCUS, PlayerStyle.ORBIT_GLASS ->

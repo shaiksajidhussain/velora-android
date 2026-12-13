@@ -97,25 +97,36 @@ private fun <T> pickerOrder(all: List<T>, first: T, line: (T) -> DesignLine?): L
 val homePickerOrder: List<HomeStyle> get() = pickerOrder(HomeStyle.entries.filter { !it.isTerminal }, HomeStyle.default) { it.line }
 val playerPickerOrder: List<PlayerStyle> get() = pickerOrder(PlayerStyle.entries.filter { !it.isTerminal }, PlayerStyle.default) { it.line }
 val libraryPickerOrder: List<LibraryAppearance> get() = pickerOrder(LibraryAppearance.entries, LibraryAppearance.entries.first()) { it.line }
+/** Packs built around one Home design and its own light; they sit beside Essential. */
+val homePacks: List<ExperiencePack> get() = listOf(ExperiencePack.MONTHLY_PULSE, ExperiencePack.SOUND_INDEX, ExperiencePack.DAYLIGHT)
+
 val packPickerOrder: List<ExperiencePack>
-    get() = pickerOrder(ExperiencePack.entries, ExperiencePack.entries.first()) { pack -> DesignLine.entries.firstOrNull { it.home == pack.home } }
+    get() {
+        val order = pickerOrder(ExperiencePack.entries.filter { it !in homePacks }, ExperiencePack.entries.first()) { pack ->
+            DesignLine.entries.firstOrNull { it.home == pack.home }
+        }
+        return order.take(1) + homePacks + order.drop(1)
+    }
 
 /** The Neo Brutalism block colours, dark ink on each. */
 val BrutalBlocks = listOf(Color(0xFF8AB4FF), Color(0xFFC6FF3D), Color(0xFFFF8FD0))
 
-private val Glyphs: Map<Char, IntArray> = mapOf('A' to intArrayOf(14, 17, 17, 31, 17, 17, 17), 'B' to intArrayOf(30, 17, 17, 30, 17, 17, 30), 'C' to intArrayOf(14, 17, 16, 16, 16, 17, 14), 'D' to intArrayOf(30, 17, 17, 17, 17, 17, 30), 'E' to intArrayOf(31, 16, 16, 30, 16, 16, 31), 'F' to intArrayOf(31, 16, 16, 30, 16, 16, 16), 'G' to intArrayOf(14, 17, 16, 23, 17, 17, 15), 'H' to intArrayOf(17, 17, 17, 31, 17, 17, 17), 'I' to intArrayOf(14, 4, 4, 4, 4, 4, 14), 'J' to intArrayOf(7, 2, 2, 2, 2, 18, 12), 'K' to intArrayOf(17, 18, 20, 24, 20, 18, 17), 'L' to intArrayOf(16, 16, 16, 16, 16, 16, 31), 'M' to intArrayOf(17, 27, 21, 21, 17, 17, 17), 'N' to intArrayOf(17, 25, 21, 19, 17, 17, 17), 'O' to intArrayOf(14, 17, 17, 17, 17, 17, 14), 'P' to intArrayOf(30, 17, 17, 30, 16, 16, 16), 'Q' to intArrayOf(14, 17, 17, 17, 21, 18, 13), 'R' to intArrayOf(30, 17, 17, 30, 20, 18, 17), 'S' to intArrayOf(15, 16, 16, 14, 1, 1, 30), 'T' to intArrayOf(31, 4, 4, 4, 4, 4, 4), 'U' to intArrayOf(17, 17, 17, 17, 17, 17, 14), 'V' to intArrayOf(17, 17, 17, 17, 17, 10, 4), 'W' to intArrayOf(17, 17, 17, 21, 21, 21, 10), 'X' to intArrayOf(17, 17, 10, 4, 10, 17, 17), 'Y' to intArrayOf(17, 17, 10, 4, 4, 4, 4), 'Z' to intArrayOf(31, 1, 2, 4, 8, 16, 31), '0' to intArrayOf(14, 17, 19, 21, 25, 17, 14), '1' to intArrayOf(4, 12, 4, 4, 4, 4, 14), '2' to intArrayOf(14, 17, 1, 2, 4, 8, 31), '3' to intArrayOf(31, 2, 4, 2, 1, 17, 14), '4' to intArrayOf(2, 6, 10, 18, 31, 2, 2), '5' to intArrayOf(31, 16, 30, 1, 1, 17, 14), '6' to intArrayOf(6, 8, 16, 30, 17, 17, 14), '7' to intArrayOf(31, 1, 2, 4, 8, 8, 8), '8' to intArrayOf(14, 17, 17, 14, 17, 17, 14), '9' to intArrayOf(14, 17, 17, 15, 1, 2, 12), ':' to intArrayOf(0, 4, 4, 0, 4, 4, 0), ' ' to intArrayOf(0, 0, 0, 0, 0, 0, 0), '-' to intArrayOf(0, 0, 0, 31, 0, 0, 0), '.' to intArrayOf(0, 0, 0, 0, 0, 12, 12))
+private val Glyphs: Map<Char, IntArray> = mapOf('A' to intArrayOf(14, 17, 17, 31, 17, 17, 17), 'B' to intArrayOf(30, 17, 17, 30, 17, 17, 30), 'C' to intArrayOf(14, 17, 16, 16, 16, 17, 14), 'D' to intArrayOf(30, 17, 17, 17, 17, 17, 30), 'E' to intArrayOf(31, 16, 16, 30, 16, 16, 31), 'F' to intArrayOf(31, 16, 16, 30, 16, 16, 16), 'G' to intArrayOf(14, 17, 16, 23, 17, 17, 15), 'H' to intArrayOf(17, 17, 17, 31, 17, 17, 17), 'I' to intArrayOf(14, 4, 4, 4, 4, 4, 14), 'J' to intArrayOf(7, 2, 2, 2, 2, 18, 12), 'K' to intArrayOf(17, 18, 20, 24, 20, 18, 17), 'L' to intArrayOf(16, 16, 16, 16, 16, 16, 31), 'M' to intArrayOf(17, 27, 21, 21, 17, 17, 17), 'N' to intArrayOf(17, 25, 21, 19, 17, 17, 17), 'O' to intArrayOf(14, 17, 17, 17, 17, 17, 14), 'P' to intArrayOf(30, 17, 17, 30, 16, 16, 16), 'Q' to intArrayOf(14, 17, 17, 17, 21, 18, 13), 'R' to intArrayOf(30, 17, 17, 30, 20, 18, 17), 'S' to intArrayOf(15, 16, 16, 14, 1, 1, 30), 'T' to intArrayOf(31, 4, 4, 4, 4, 4, 4), 'U' to intArrayOf(17, 17, 17, 17, 17, 17, 14), 'V' to intArrayOf(17, 17, 17, 17, 17, 10, 4), 'W' to intArrayOf(17, 17, 17, 21, 21, 21, 10), 'X' to intArrayOf(17, 17, 10, 4, 10, 17, 17), 'Y' to intArrayOf(17, 17, 10, 4, 4, 4, 4), 'Z' to intArrayOf(31, 1, 2, 4, 8, 16, 31), '0' to intArrayOf(14, 17, 19, 21, 25, 17, 14), '1' to intArrayOf(4, 12, 4, 4, 4, 4, 14), '2' to intArrayOf(14, 17, 1, 2, 4, 8, 31), '3' to intArrayOf(31, 2, 4, 2, 1, 17, 14), '4' to intArrayOf(2, 6, 10, 18, 31, 2, 2), '5' to intArrayOf(31, 16, 30, 1, 1, 17, 14), '6' to intArrayOf(6, 8, 16, 30, 17, 17, 14), '7' to intArrayOf(31, 1, 2, 4, 8, 8, 8), '8' to intArrayOf(14, 17, 17, 14, 17, 17, 14), '9' to intArrayOf(14, 17, 17, 15, 1, 2, 12), ':' to intArrayOf(0, 4, 4, 0, 4, 4, 0), ' ' to intArrayOf(0, 0, 0, 0, 0, 0, 0), '-' to intArrayOf(0, 0, 0, 31, 0, 0, 0), '.' to intArrayOf(0, 0, 0, 0, 0, 12, 12), 'a' to intArrayOf(0, 0, 14, 1, 15, 17, 15), 'b' to intArrayOf(16, 16, 22, 25, 17, 17, 30), 'c' to intArrayOf(0, 0, 14, 16, 16, 17, 14), 'd' to intArrayOf(1, 1, 13, 19, 17, 17, 15), 'e' to intArrayOf(0, 0, 14, 17, 31, 16, 14), 'f' to intArrayOf(6, 9, 8, 28, 8, 8, 8), 'g' to intArrayOf(0, 15, 17, 17, 15, 1, 14), 'h' to intArrayOf(16, 16, 22, 25, 17, 17, 17), 'i' to intArrayOf(4, 0, 12, 4, 4, 4, 14), 'j' to intArrayOf(2, 0, 6, 2, 2, 18, 12), 'k' to intArrayOf(16, 16, 18, 20, 24, 20, 18), 'l' to intArrayOf(12, 4, 4, 4, 4, 4, 14), 'm' to intArrayOf(0, 0, 26, 21, 21, 17, 17), 'n' to intArrayOf(0, 0, 22, 25, 17, 17, 17), 'o' to intArrayOf(0, 0, 14, 17, 17, 17, 14), 'p' to intArrayOf(0, 0, 30, 17, 30, 16, 16), 'q' to intArrayOf(0, 0, 13, 19, 15, 1, 1), 'r' to intArrayOf(0, 0, 22, 25, 16, 16, 16), 's' to intArrayOf(0, 0, 14, 16, 14, 1, 30), 't' to intArrayOf(8, 8, 28, 8, 8, 9, 6), 'u' to intArrayOf(0, 0, 17, 17, 17, 19, 13), 'v' to intArrayOf(0, 0, 17, 17, 17, 10, 4), 'w' to intArrayOf(0, 0, 17, 17, 21, 21, 10), 'x' to intArrayOf(0, 0, 17, 10, 4, 10, 17), 'y' to intArrayOf(0, 0, 17, 17, 15, 1, 14), 'z' to intArrayOf(0, 0, 31, 2, 4, 8, 31), '♡' to intArrayOf(0, 10, 21, 17, 10, 4, 0), '&' to intArrayOf(12, 18, 20, 8, 21, 18, 13))
 
-fun canDrawDots(text: String) = text.uppercase().all { it in Glyphs }
+/** Capitals and small letters each have their own shapes; anything else the grid lacks falls back to the capital. */
+private fun glyph(character: Char) = Glyphs[character] ?: Glyphs[character.uppercaseChar()]
 
-/** Capitals and figures drawn as a 5 × 7 dot grid, VELORA's own lettering for Dot Matrix. */
+fun canDrawDots(text: String) = text.all { glyph(it) != null }
+
+/** Letters and figures drawn as a 5 × 7 dot grid, VELORA's own lettering for Dot Matrix. */
 @Composable
 fun DotText(text: String, height: Dp, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onBackground) {
-    val characters = text.uppercase()
+    val characters = text
     val columns = (characters.length * 6 - 1).coerceAtLeast(1)
     Canvas(modifier.size(height * columns / 7f, height).semantics { contentDescription = text }) {
         val step = minOf(size.width / columns, size.height / 7f)
         characters.forEachIndexed { index, character ->
-            Glyphs[character]?.forEachIndexed { row, bits ->
+            glyph(character)?.forEachIndexed { row, bits ->
                 for (column in 0 until 5) if (bits and (16 shr column) != 0) {
                     drawCircle(color, step * 0.45f, Offset((index * 6 + column + 0.5f) * step, (row + 0.5f) * step))
                 }

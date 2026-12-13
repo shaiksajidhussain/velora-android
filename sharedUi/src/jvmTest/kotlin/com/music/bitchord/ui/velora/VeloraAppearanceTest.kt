@@ -41,7 +41,7 @@ class VeloraAppearanceTest {
         assertEquals(10, MiniPlayerStyle.entries.size)
         assertEquals(41, AppBackground.entries.size)
         assertEquals(listOf(AppBackground.ARTWORK_GLOW, AppBackground.ARTWORK_ADAPTIVE, AppBackground.ARTWORK_SILK, AppBackground.ARTWORK_LIQUID), AppBackground.entries.filter { it.followsArtwork })
-        assertEquals(16, ExperiencePack.entries.size)
+        assertEquals(19, ExperiencePack.entries.size)
         assertEquals(8, CustomTheme.templates.size)
         // Twenty selectable themes plus the studio slot.
         assertEquals(36, ThemeId.entries.count { it != ThemeId.STUDIO })

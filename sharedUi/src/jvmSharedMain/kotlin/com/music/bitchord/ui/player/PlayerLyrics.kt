@@ -826,7 +826,7 @@ private fun SweptLyricLine(
     laneLocked: Boolean = false,
     translationProgress: State<Float>? = null,
     /** What the words are set in — see [PanelVoice] for which lines differ. */
-    color: Color = Color.White,
+    color: Color = PlayerInk.color,
 ) {
     var layout by remember(line) { mutableStateOf<TextLayoutResult?>(null) }
 
@@ -1067,7 +1067,7 @@ private fun ContentDrawScope.glowGrown(
                 // brightness down and leaves its neighbours — which have their
                 // own, a beat behind — where they are.
                 drawRect(
-                    color = Color.White.copy(alpha = growth.bloom),
+                    color = PlayerInk.color.copy(alpha = growth.bloom),
                     blendMode = BlendMode.DstIn,
                 )
             }
@@ -1469,7 +1469,7 @@ private fun ContentDrawScope.sweepTo(
         clipRect(top = top, bottom = bottom) {
             drawRect(
                 brush = Brush.horizontalGradient(
-                    0f to Color.White,
+                    0f to PlayerInk.color,
                     1f to Color.Transparent,
                     startX = safeCharPos,
                     endX = if (rtl) safeCharPos - featherPx else safeCharPos + featherPx,
@@ -1497,7 +1497,7 @@ internal fun TranslationToggleButton(
     val chrome = LocalPlayerChrome.current
     val tint = when {
         !enabled || state is LyricsTranslationUiState.SameLanguage -> chromeWhite(0.42f)
-        active -> Color.White.copy(alpha = if (chrome) CHROME_FULL_ALPHA else 1f)
+        active -> PlayerInk.color.copy(alpha = if (chrome) CHROME_FULL_ALPHA else 1f)
         else -> chromeWhite(0.78f)
     }
     val discAlpha by animateFloatAsState(
@@ -1509,7 +1509,7 @@ internal fun TranslationToggleButton(
             .size(34.dp)
             .clip(CircleShape)
             .additiveChrome(chrome)
-            .background(Color.White.copy(alpha = discAlpha))
+            .background(PlayerInk.color.copy(alpha = discAlpha))
             .clickable(
                 enabled = enabled,
                 interactionSource = remember { MutableInteractionSource() },
@@ -1551,7 +1551,7 @@ internal fun LyricsStyleButton(enabled: Boolean = true) {
             .size(34.dp)
             .clip(CircleShape)
             .additiveChrome(chrome)
-            .background(Color.White.copy(alpha = 0.18f))
+            .background(PlayerInk.color.copy(alpha = 0.18f))
             .clickable(
                 enabled = enabled,
                 interactionSource = remember { MutableInteractionSource() },
@@ -1588,7 +1588,7 @@ internal fun RomanizationToggleButton(
     val chrome = LocalPlayerChrome.current
     val tint = when {
         !enabled || state is LyricsTranslationUiState.SameLanguage -> chromeWhite(0.42f)
-        active -> Color.White.copy(alpha = if (chrome) CHROME_FULL_ALPHA else 1f)
+        active -> PlayerInk.color.copy(alpha = if (chrome) CHROME_FULL_ALPHA else 1f)
         else -> chromeWhite(0.78f)
     }
     val discAlpha by animateFloatAsState(
@@ -1600,7 +1600,7 @@ internal fun RomanizationToggleButton(
             .size(34.dp)
             .clip(CircleShape)
             .additiveChrome(chrome)
-            .background(Color.White.copy(alpha = discAlpha))
+            .background(PlayerInk.color.copy(alpha = discAlpha))
             .clickable(
                 enabled = enabled,
                 interactionSource = remember { MutableInteractionSource() },
@@ -1707,8 +1707,8 @@ private fun Modifier.lyricParticles(
                     )
                     // Two inexpensive circles give a soft halo without another
                     // blur layer; opacity rises and falls without a flash.
-                    drawCircle(Color.White, particle.radius * 2.7f, center, alpha = envelope * 0.07f)
-                    drawCircle(Color.White, particle.radius, center, alpha = envelope * 0.58f)
+                    drawCircle(PlayerInk.color, particle.radius * 2.7f, center, alpha = envelope * 0.07f)
+                    drawCircle(PlayerInk.color, particle.radius, center, alpha = envelope * 0.58f)
                 }
             }
         }
@@ -1763,9 +1763,9 @@ private fun LyricsSkeleton(modifier: Modifier = Modifier) {
                                     val startX = -band + sweep.value * (full + band * 2)
                                     val brush = Brush.horizontalGradient(
                                         colors = listOf(
-                                            Color.White.copy(alpha = 0.10f),
-                                            Color.White.copy(alpha = 0.26f),
-                                            Color.White.copy(alpha = 0.10f),
+                                            PlayerInk.color.copy(alpha = 0.10f),
+                                            PlayerInk.color.copy(alpha = 0.26f),
+                                            PlayerInk.color.copy(alpha = 0.10f),
                                         ),
                                         startX = startX,
                                         endX = startX + band,
@@ -2105,7 +2105,7 @@ internal fun LyricsPanel(
                 Text(
                     text = stringResource(Res.string.no_lyrics_for_track),
                     style = MaterialTheme.typography.titleMedium,
-                    color = Color.White.copy(alpha = 0.6f),
+                    color = PlayerInk.color.copy(alpha = 0.6f),
                 )
             }
         }
@@ -2155,7 +2155,7 @@ internal fun LyricsPanel(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .background(Color.White.copy(alpha = 0.14f))
+                            .background(PlayerInk.color.copy(alpha = 0.14f))
                             .padding(horizontal = 11.dp, vertical = 4.dp),
                     ) {
                         Text(
@@ -2165,7 +2165,7 @@ internal fun LyricsPanel(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 11.5.sp,
                             ),
-                            color = Color.White.copy(alpha = 0.9f),
+                            color = PlayerInk.color.copy(alpha = 0.9f),
                         )
                     }
                 }
@@ -2285,7 +2285,7 @@ internal fun LyricsPanel(
                                 // fills across it, so they light left to right.
                                 val lit = (through * GAP_DOTS - dot).coerceIn(0f, 1f)
                                 drawCircle(
-                                    color = Color.White.copy(
+                                    color = PlayerInk.color.copy(
                                         alpha = GAP_DOT_REST + (1f - GAP_DOT_REST) * lit,
                                     ),
                                     radius = radius,
@@ -2408,10 +2408,10 @@ internal fun LyricsPanel(
                     // is picked is read against what isn't.
                     .background(
                         when {
-                            index in picked -> Color.White.copy(alpha = 0.16f)
-                            picking -> Color.White.copy(alpha = 0.05f)
+                            index in picked -> PlayerInk.color.copy(alpha = 0.16f)
+                            picking -> PlayerInk.color.copy(alpha = 0.05f)
                             // Floating Glass: the sung line rides on a pane.
-                            isActive && lyricOpts.layout == com.music.bitchord.ui.velora.LyricsLayout.FLOATING_GLASS -> Color.White.copy(alpha = 0.14f)
+                            isActive && lyricOpts.layout == com.music.bitchord.ui.velora.LyricsLayout.FLOATING_GLASS -> PlayerInk.color.copy(alpha = 0.14f)
                             else -> Color.Transparent
                         },
                     )
@@ -2508,7 +2508,7 @@ internal fun LyricsPanel(
                         clock = clock,
                         style = voiceStyle(style, line.text, alignEnd, duet, centred),
                         isActive = isActive,
-                        litColor = if (lyricOpts.highlight == com.music.bitchord.ui.velora.LyricsHighlight.ACCENT) lyricAccent else Color.White,
+                        litColor = if (lyricOpts.highlight == com.music.bitchord.ui.velora.LyricsHighlight.ACCENT) lyricAccent else PlayerInk.color,
                         sung = sung,
                         synced = isSynced,
                         browsing = browsing,
@@ -2656,7 +2656,7 @@ private fun PanelVoice(
      */
     rise: Boolean = true,
     /** Lyrics Style Studio's accent: the line being sung is set in it. */
-    litColor: Color = Color.White,
+    litColor: Color = PlayerInk.color,
     modifier: Modifier = Modifier,
 ) {
     // Vazirmatn for Persian/Arabic-script lines; Latin lines keep the player's font.
@@ -2692,7 +2692,7 @@ private fun PanelVoice(
             alignEnd = alignEnd,
             laneLocked = laneLocked,
             translationProgress = translationProgress,
-            color = if (isActive) litColor else Color.White,
+            color = if (isActive) litColor else PlayerInk.color,
         )
     } else if (line.isWordSynced) {
         // Browsing: keep the sweep so sung lines stay fully lit and unsung
@@ -2716,7 +2716,7 @@ private fun PanelVoice(
             alignEnd = alignEnd,
             laneLocked = laneLocked,
             translationProgress = translationProgress,
-            color = if (isActive) litColor else Color.White,
+            color = if (isActive) litColor else PlayerInk.color,
         )
     } else {
         // No word timings, so there is no sweep to light the words as they are
@@ -2736,7 +2736,7 @@ private fun PanelVoice(
         Text(
             text = line.text,
             style = lyricStyle,
-            color = (if (isActive) litColor else Color.White).copy(alpha = lit),
+            color = (if (isActive) litColor else PlayerInk.color).copy(alpha = lit),
             onTextLayout = { layout = it },
             modifier = modifier.lyricParticles(layout, translationProgress, room).padding(room),
         )
@@ -2905,14 +2905,14 @@ private fun CurrentLyricLine(
             Icon(
                 imageVector = BitChordIcons.Instrumental,
                 contentDescription = null,
-                tint = Color.White,
+                tint = PlayerInk.color,
                 modifier = Modifier.size(16.dp),
             )
             Spacer(Modifier.width(6.dp))
             Text(
                 text = stringResource(Res.string.open_lyrics),
                 style = stripStyle,
-                color = Color.White,
+                color = PlayerInk.color,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
@@ -2921,7 +2921,7 @@ private fun CurrentLyricLine(
             Icon(
                 imageVector = BitChordIcons.ChevronRight,
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.5f),
+                tint = PlayerInk.color.copy(alpha = 0.5f),
                 modifier = Modifier.size(14.dp),
             )
         }
@@ -2987,7 +2987,7 @@ private fun CurrentLyricLine(
             Icon(
                 imageVector = BitChordIcons.Instrumental,
                 contentDescription = null,
-                tint = Color.White,
+                tint = PlayerInk.color,
                 modifier = Modifier.size(16.dp),
             )
             Spacer(Modifier.width(6.dp))
@@ -3060,7 +3060,7 @@ private fun CurrentLyricLine(
                     text = lineText,
                     style = voiceStyle(
                         stripStyle.copy(
-                            color = if (itemInstrumental) Color.White.copy(alpha = 0.5f) else Color.White
+                            color = if (itemInstrumental) PlayerInk.color.copy(alpha = 0.5f) else PlayerInk.color
                         ),
                         lineText,
                         alignEnd = false,
@@ -3078,7 +3078,7 @@ private fun CurrentLyricLine(
             Icon(
                 imageVector = BitChordIcons.ChevronRight,
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.5f),
+                tint = PlayerInk.color.copy(alpha = 0.5f),
                 modifier = Modifier.size(14.dp),
             )
         } else {
@@ -3086,7 +3086,7 @@ private fun CurrentLyricLine(
             Icon(
                 imageVector = BitChordIcons.ChevronRight,
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.5f),
+                tint = PlayerInk.color.copy(alpha = 0.5f),
                 modifier = Modifier
                     .size(14.dp)
                     .graphicsLayer { scaleX = -1f },
@@ -3115,7 +3115,7 @@ private fun LyricsUnavailableLine(trackKey: Any, modifier: Modifier = Modifier) 
     Text(
         text = stringResource(Res.string.lyrics_not_available),
         style = MaterialTheme.typography.titleMedium,
-        color = Color.White,
+        color = PlayerInk.color,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier
@@ -3130,7 +3130,7 @@ private fun LyricsLoadingLine(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         style = MaterialTheme.typography.titleMedium,
-        color = Color.White.copy(alpha = 0.55f),
+        color = PlayerInk.color.copy(alpha = 0.55f),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier.padding(vertical = 4.dp),
@@ -3392,7 +3392,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawLyricsBackdrop(
         com.music.bitchord.ui.velora.LyricsBackdrop.DIM -> drawRect(Color.Black.copy(alpha = 0.34f))
         com.music.bitchord.ui.velora.LyricsBackdrop.SOLID -> drawRect(Color.Black.copy(alpha = 0.9f))
         com.music.bitchord.ui.velora.LyricsBackdrop.GLASS -> drawRoundRect(
-            Color.White.copy(alpha = 0.10f),
+            PlayerInk.color.copy(alpha = 0.10f),
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(28.dp.toPx()),
         )
         com.music.bitchord.ui.velora.LyricsBackdrop.LETTERBOX -> {

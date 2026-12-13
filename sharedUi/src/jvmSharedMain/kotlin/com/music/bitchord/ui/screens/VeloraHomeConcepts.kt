@@ -132,6 +132,7 @@ class ConceptHome(
     // What the Dot Matrix opening adds: its doors, the counts on them and the way into the player.
     val onMixes: () -> Unit = {},
     val onArtists: () -> Unit = {},
+    val onPlaylists: () -> Unit = {},
     val onAlbums: () -> Unit = {},
     val onDownloads: () -> Unit = {},
     val onJam: () -> Unit = {},

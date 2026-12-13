@@ -1,5 +1,11 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.draw.drawBehind
 import com.music.bitchord.ui.velora.line
 import com.music.bitchord.ui.velora.lineSurface
 import com.music.bitchord.ui.velora.miniStyle
@@ -533,6 +539,24 @@ fun MiniPlayer(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            // Dot Matrix has all three controls, play ringed in dots.
+            val dotted = line == com.music.bitchord.ui.velora.DesignLine.DOT
+            if (dotted) {
+                IconButton(
+                    onClick = {
+                        haptics.play(Haptic.SkipPrevious)
+                        onPrevious()
+                    },
+                    enabled = !controlsLocked,
+                    modifier = Modifier.size(GLYPH_SLOT),
+                ) {
+                    Icon(
+                        Icons.Rounded.SkipPrevious, "Previous",
+                        tint = MaterialTheme.colorScheme.onBackground.copy(alpha = if (controlsLocked) 0.3f else 1f),
+                    )
+                }
+                Spacer(Modifier.width(TRANSPORT_GAP))
+            }
             if (isLoading) {
                 Box(Modifier.size(GLYPH_SLOT), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(
@@ -548,7 +572,7 @@ fun MiniPlayer(
                         playPauseMotion.onTap()
                         onPlayPause()
                     },
-                    modifier = Modifier.size(GLYPH_SLOT),
+                    modifier = Modifier.size(GLYPH_SLOT).then(if (dotted) Modifier.dottedRing(MaterialTheme.colorScheme.onBackground) else Modifier),
                 ) {
                     PlayerPlayPauseGlyph(
                         motion = playPauseMotion,
@@ -583,6 +607,13 @@ fun MiniPlayer(
         }
     }
     }
+}
+
+private fun Modifier.dottedRing(ink: Color) = drawBehind {
+    drawCircle(
+        ink, size.minDimension / 2 - 1.dp.toPx(),
+        style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(1f, 5.dp.toPx()))),
+    )
 }
 
 @Composable

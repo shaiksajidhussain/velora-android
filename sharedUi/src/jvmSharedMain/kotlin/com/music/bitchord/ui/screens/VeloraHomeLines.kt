@@ -1,5 +1,13 @@
 package com.music.bitchord.ui.screens
 
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -195,13 +203,6 @@ internal fun LineLibraryShelf(line: DesignLine, items: List<ShelfItem>, open: (S
     }
 }
 
-/** How much of the first shelf an opening shows. */
-private val DesignLine.shown: Int
-    get() = when (this) {
-        DesignLine.DOT -> DOT_HERO_COUNT
-        DesignLine.BRUTAL -> 3
-    }
-
 @Composable
 internal fun LineHomeHero(line: DesignLine, shelf: HomeShelf, width: Dp, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
     val inner = (width - Gutter * 2).coerceAtLeast(200.dp)
@@ -209,46 +210,81 @@ internal fun LineHomeHero(line: DesignLine, shelf: HomeShelf, width: Dp, open: (
         if (line == DesignLine.DOT) {
             DotHomeOpening(shelf, open, hold)
         } else {
-            Column(Modifier.padding(start = Gutter, end = Gutter, top = 8.dp, bottom = 22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(Modifier.padding(top = 8.dp, bottom = 22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 BrutalOpening(shelf, inner, open, hold)
             }
         }
-        val rest = shelf.items.drop(line.shown)
-        if (rest.isNotEmpty()) LineShelfRow(line, shelf.copy(items = rest), open, hold)
     }
 }
-
-@Composable
-private fun PlayKey(line: DesignLine, item: ShelfItem?, size: Dp, open: (ShelfItem) -> Unit, modifier: Modifier = Modifier) =
-    LineKey(line, Icons.Rounded.PlayArrow, item?.let { "Play ${it.title}" } ?: "Play", modifier, size, primary = true) { item?.let(open) }
 
 @Composable
 private fun ColumnScope.BrutalOpening(shelf: HomeShelf, inner: Dp, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
     val line = DesignLine.BRUTAL
     val lead = shelf.items.firstOrNull()
-    val onAccent = MaterialTheme.colorScheme.onPrimary
-    LineHeading(line, "VELORA*", 36f)
-    Column(Modifier.fillMaxWidth().lineSurface(line, fill = accent).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Line1("PRESS PLAY\nON TODAY", 36.sp, color = onAccent, weight = FontWeight.Black, line = line, lines = 2)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Line1("${shelf.items.size} fresh picks", 15.sp, Modifier.weight(1f), onAccent, FontWeight.Bold, line)
-            // On the accent block the key takes the page's colours, so it stays visible.
-            LineKey(line, Icons.Rounded.PlayArrow, lead?.let { "Play ${it.title}" } ?: "Play", size = 56.dp) { lead?.let(open) }
+    val mixes = LocalHomeMix.current
+    val liked = LocalHomeLiked.current
+    val concept = LocalConceptHome.current
+    // The width of one swipeable page, leaving the next one peeking in from the right.
+    val page = inner - 28.dp
+    LineHeading(line, "VELORA*", 36f, Modifier.padding(horizontal = Gutter))
+    // Today's picks, then each daily mix, Liked Songs and Downloads, sideways.
+    val slabs = rememberLazyListState()
+    LazyRow(
+        state = slabs, contentPadding = PaddingValues(start = Gutter, end = Gutter, bottom = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp), flingBehavior = rememberSnapFlingBehavior(slabs),
+    ) {
+        item {
+            BrutalSlab("PRESS PLAY\nON TODAY", "${shelf.items.size} fresh picks", accent, MaterialTheme.colorScheme.onPrimary, page,
+                lead?.let { "Play ${it.title}" } ?: "Play") { lead?.let(open) }
+        }
+        itemsIndexed(mixes?.items.orEmpty().take(8)) { index, mix ->
+            BrutalSlab(mix.title.uppercase(), mixes?.let { localizeShelfTitle(it.title) }.orEmpty(), BrutalBlocks[index % BrutalBlocks.size], Ink,
+                page, "Play ${mix.title}") { open(mix) }
+        }
+        item {
+            val count = liked?.items?.size?.let { if (it >= 20) "20+ tracks" else "$it tracks" }
+            BrutalSlab("LIKED\nSONGS", count.orEmpty(), BrutalBlocks[2], Ink, page, "Liked Songs", Icons.Rounded.Favorite) { open(LikedTile.item) }
+        }
+        if (concept != null) item {
+            BrutalSlab("YOUR\nDOWNLOADS", "${concept.downloads} tracks", BrutalBlocks[1], Ink, page, "Downloads", Icons.Rounded.ArrowDownward) { concept.onDownloads() }
         }
     }
-    Row(Modifier.padding(end = 5.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        lead?.let {
-            Column(Modifier.width(inner * 0.56f).lineSurface(line).item(it, open, hold).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    // The whole shelf: one cover and two blocks to a page.
+    SidewaysPages(shelf.items, 3, page, 18.dp) { _, items -> BrutalCovers(items, page, open, hold) }
+}
+
+@Composable
+private fun BrutalSlab(
+    title: String, detail: String, fill: Color, tint: Color, width: Dp, label: String, icon: ImageVector = Icons.Rounded.PlayArrow, action: () -> Unit,
+) {
+    val line = DesignLine.BRUTAL
+    Column(Modifier.width(width).lineSurface(line, fill = fill).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.fillMaxWidth().height(88.dp)) {
+            Line1(title, 34.sp, color = tint, weight = FontWeight.Black, line = line, lines = 2)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Line1(detail, 15.sp, Modifier.weight(1f), tint, FontWeight.Bold, line)
+            // On a colour block the key takes the page's colours, so it stays visible.
+            LineKey(line, icon, label, size = 56.dp, onClick = action)
+        }
+    }
+}
+
+@Composable
+private fun BrutalCovers(items: List<ShelfItem>, page: Dp, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
+    val line = DesignLine.BRUTAL
+    Row(Modifier.padding(end = 5.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        items.firstOrNull()?.let {
+            Column(Modifier.width(page * 0.56f).lineSurface(line).item(it, open, hold).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 LineCover(line, it.thumbnailUrl, Modifier.fillMaxWidth().aspectRatio(1f))
                 Line1(it.title, 14.sp, weight = FontWeight.Black, line = line)
             }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            for (index in 1 until 3) {
-                val item = shelf.items.getOrNull(index) ?: continue
+            items.drop(1).forEachIndexed { index, item ->
                 Box(
-                    Modifier.fillMaxWidth().heightIn(min = inner * 0.27f).rotate(if (index == 1) 2f else -2f)
-                        .lineSurface(line, fill = BrutalBlocks[if (index == 1) 0 else 2]).item(item, open, hold).padding(10.dp),
+                    Modifier.fillMaxWidth().heightIn(min = page * 0.28f).rotate(if (index == 0) 2f else -2f)
+                        .lineSurface(line, fill = BrutalBlocks[if (index == 0) 0 else 2]).item(item, open, hold).padding(10.dp),
                 ) { Line1(item.title.uppercase(), 15.sp, color = Ink, weight = FontWeight.Black, line = line, lines = 3) }
             }
         }

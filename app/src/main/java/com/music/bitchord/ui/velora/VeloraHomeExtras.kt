@@ -74,6 +74,7 @@ fun conceptHome(
         loadMonth = ::thisMonth,
         onMixes = { onTab(TAB_RADIO) },
         onArtists = { openShelf("Artists") },
+        onPlaylists = { openShelf("Playlists") },
         onAlbums = { openShelf("Albums") },
         onDownloads = { onRoute(AppRoute.Downloads) },
         onJam = { onRoute(AppRoute.ListenTogether) },

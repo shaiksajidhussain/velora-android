@@ -2089,6 +2089,13 @@ fun NowPlayingScreen(
     // A design line's page draws its cover its own way (a grey record, a framed square): a plain
     // copy flown up from the mini player visibly swapped on landing, so those sheets just slide.
     val plainSheet = velora.style.line != null
+    // A light theme behind a line player's lyrics and queue needs dark ink.
+    val lineTheme = com.music.bitchord.ui.velora.LocalVeloraTheme.current
+    val darkInk = plainSheet && lineTheme.id != com.music.bitchord.ui.velora.ThemeId.SYSTEM && !lineTheme.isDark
+    DisposableEffect(darkInk) {
+        PlayerInk.color = if (darkInk) Color.Black else Color.White
+        onDispose { PlayerInk.color = Color.White }
+    }
     if (dock != null) SideEffect { if (plainSheet) dock.attached = false }
     val dockFrame = remember { DockFrame() }
     // 1 with the player fully open, falling to 0 as the sheet reaches the mini
@@ -3255,12 +3262,12 @@ fun NowPlayingScreen(
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Box(
-                                        Modifier.size(30.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color.White.copy(alpha = 0.18f)),
+                                        Modifier.size(30.dp).clip(androidx.compose.foundation.shape.CircleShape).background(PlayerInk.color.copy(alpha = 0.18f)),
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         Icon(
                                             Icons.Rounded.Palette, contentDescription = "Player Appearance",
-                                            tint = Color.White, modifier = Modifier.size(17.dp),
+                                            tint = PlayerInk.color, modifier = Modifier.size(17.dp),
                                         )
                                     }
                                 }
@@ -3942,7 +3949,7 @@ fun NowPlayingScreen(
                                     Icon(
                                         imageVector = BitChordIcons.MusicNote,
                                         contentDescription = null,
-                                        tint = Color.White.copy(alpha = 0.35f),
+                                        tint = PlayerInk.color.copy(alpha = 0.35f),
                                         modifier = Modifier
                                             .size(40.dp)
                                             .graphicsLayer {
@@ -4318,7 +4325,7 @@ fun NowPlayingScreen(
                                             style = MaterialTheme.typography.titleLarge.copy(
                                                 fontSize = 20.sp,
                                             ).songTitle(),
-                                            color = Color.White,
+                                            color = PlayerInk.color,
                                             enabled = scrolling,
                                             // Before the title, in the artist line's
                                             // colour.

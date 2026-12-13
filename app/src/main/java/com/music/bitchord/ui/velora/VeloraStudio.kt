@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.velora
 
+import androidx.compose.material.icons.outlined.WbTwilight
+import androidx.compose.material.icons.outlined.TextFields
+import androidx.compose.material.icons.outlined.GraphicEq
 import com.music.bitchord.ui.velora.homePickerOrder
 import com.music.bitchord.ui.velora.libraryPickerOrder
 import com.music.bitchord.ui.velora.packPickerOrder
@@ -2322,6 +2325,9 @@ private fun MiniPackCard(pack: ExperiencePack, selected: Boolean, onClick: () ->
 /** iOS ExperiencePack.symbol, in Material's nearest glyphs. */
 private fun ExperiencePack.symbol(): ImageVector = when (this) {
     ExperiencePack.ESSENTIAL -> Icons.Outlined.Eco
+    ExperiencePack.MONTHLY_PULSE -> Icons.Outlined.GraphicEq
+    ExperiencePack.SOUND_INDEX -> Icons.Outlined.TextFields
+    ExperiencePack.DAYLIGHT -> Icons.Outlined.WbTwilight
     ExperiencePack.OLED -> Icons.Rounded.Circle
     ExperiencePack.EDITORIAL -> Icons.Outlined.Newspaper
     ExperiencePack.CINEMA -> Icons.Outlined.Movie

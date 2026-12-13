@@ -249,11 +249,15 @@ internal fun LazyListScope.veloraShelves(
         return
     }
     val dot = style.line == com.music.bitchord.ui.velora.DesignLine.DOT
+    val line = style.line
     val recents = if (dot) shelves.firstOrNull { it.isRecents() } else null
+    // The design lines' openings draw the daily mixes themselves.
+    val mixes = if (line != null) shelves.drop(1).firstOrNull(::isDailyMixes) else null
     shelves.forEachIndexed { index, shelf ->
         if (index == 1 && onMoodSlot != null) onMoodSlot()
         // Dot Matrix draws Recents inside its opening.
         if (dot && index > 0 && shelf.isRecents()) return@forEachIndexed
+        if (index > 0 && shelf === mixes) return@forEachIndexed
         item(key = "velora-" + shelf.title + index, contentType = style.raw + (if (index == heroIndex) "-hero" else "-row")) {
             val open: (ShelfItem) -> Unit = { onItemClick(it, shelf.title) }
             BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -261,7 +265,7 @@ internal fun LazyListScope.veloraShelves(
                 when {
                     shelf.items.isEmpty() -> Unit
                     shelf.layout == ShelfLayout.VIDEO && style != HomeStyle.DAILY_FEED -> Shelf(shelf, open, onItemLongPress)
-                    index == heroIndex && !shelf.isRecents() -> androidx.compose.runtime.CompositionLocalProvider(LocalHomeRecent provides recents) {
+                    index == heroIndex && !shelf.isRecents() -> androidx.compose.runtime.CompositionLocalProvider(LocalHomeRecent provides recents, LocalHomeMix provides mixes) {
                         StyledHero(style, shelf, width, open, onItemLongPress)
                     }
                     else -> StyledRow(style, shelf, index, width, open, onItemLongPress)
