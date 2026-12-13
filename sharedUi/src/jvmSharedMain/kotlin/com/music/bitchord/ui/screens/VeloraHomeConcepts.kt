@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.LibraryMusic
@@ -126,6 +127,18 @@ class ConceptHome(
     val loadMonth: suspend () -> ConceptMonth?,
     /** The playing song's position and length in milliseconds, for the layouts that show them. */
     val progress: () -> Pair<Long, Long> = { 0L to 0L },
+    /** Whether the playing song is liked, for the hearts these layouts draw. */
+    val liked: Boolean = false,
+    // What the Dot Matrix opening adds: its doors, the counts on them and the way into the player.
+    val onMixes: () -> Unit = {},
+    val onArtists: () -> Unit = {},
+    val onAlbums: () -> Unit = {},
+    val onDownloads: () -> Unit = {},
+    val onJam: () -> Unit = {},
+    val onOpenPlayer: () -> Unit = {},
+    val downloads: Int = 0,
+    /** Who is in the Jam, or null outside one. */
+    val jamMembers: Int? = null,
 )
 
 internal val LocalConceptHome = compositionLocalOf<ConceptHome?> { null }
@@ -282,6 +295,16 @@ private fun RoundKey(
     Box(modifier.size(size).clip(CircleShape).background(fill).clickable(onClickLabel = label, onClick = onClick), contentAlignment = Alignment.Center) {
         Icon(icon, label, tint = tint, modifier = Modifier.size(size * 0.46f))
     }
+}
+
+/** The layouts' heart: filled while the playing song is liked. */
+@Composable
+private fun LikeKey(home: ConceptHome?, size: Dp, modifier: Modifier) {
+    val liked = home?.liked == true
+    RoundKey(
+        if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (liked) "Remove like" else "Like", size, modifier,
+        fill = Color.Transparent, tint = if (liked) Color(0xFFFF4D6D) else ink,
+    ) { home?.onLike?.invoke() }
 }
 
 /** A disc with an icon that is only decoration: the card around it takes the tap. */
@@ -586,7 +609,7 @@ private fun Console(shelf: HomeShelf, home: ConceptHome?, open: (ShelfItem) -> U
                 contentAlignment = Alignment.Center) {
                 RoundKey(if (home?.isPlaying == true) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (home?.isPlaying == true) "Pause" else "Play",
                     90.dp, fill = ink, tint = page) { if (playing != null) home.onPlayPause() else if (lead != null) open(lead) }
-                RoundKey(Icons.Rounded.FavoriteBorder, "Like", 44.dp, Modifier.offset(y = (-72).dp), fill = Color.Transparent) { home?.onLike?.invoke() }
+                LikeKey(home, 44.dp, Modifier.offset(y = (-72).dp))
                 RoundKey(Icons.Rounded.SkipNext, "Next", 44.dp, Modifier.offset(x = 72.dp), fill = Color.Transparent) { home?.onNext?.invoke() }
                 RoundKey(Icons.Rounded.Shuffle, "Shuffle", 44.dp, Modifier.offset(y = 72.dp), fill = Color.Transparent) { home?.onShuffle?.invoke() }
                 RoundKey(Icons.Rounded.SkipPrevious, "Previous", 44.dp, Modifier.offset(x = (-72).dp), fill = Color.Transparent) { home?.onPrevious?.invoke() }
@@ -724,7 +747,7 @@ private fun SoftPress(lead: ShelfItem?, home: ConceptHome?, open: (ShelfItem) ->
             RoundKey(Icons.Rounded.Shuffle, "Shuffle", 54.dp, Modifier.soft(27.dp), fill = Color.Transparent) { home?.onShuffle?.invoke() }
             RoundKey(if (home?.isPlaying == true) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (home?.isPlaying == true) "Pause" else "Play",
                 72.dp, fill = LocalVeloraTheme.current.accentColor, tint = Color.White) { if (playing != null) home.onPlayPause() else open(lead) }
-            RoundKey(Icons.Rounded.FavoriteBorder, "Like", 54.dp, Modifier.soft(27.dp), fill = Color.Transparent) { home?.onLike?.invoke() }
+            LikeKey(home, 54.dp, Modifier.soft(27.dp))
         }
     }
 }

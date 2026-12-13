@@ -108,10 +108,10 @@
     <string name="dolby_atmos_open_failed">No se pudieron abrir los ajustes de Dolby Atmos</string>
     <string name="update_available">Actualización disponible: v%1$s</string>
     <string name="software_update">Actualización de software</string>
-    <string name="update_available_body">bitchord %1$s está disponible para descargar.</string>
-    <string name="update_downloading_body">Descargando bitchord %1$s…</string>
-    <string name="update_ready_body">bitchord %1$s está listo para instalar.</string>
-    <string name="update_failed_body">No se pudo descargar bitchord %1$s.</string>
+    <string name="update_available_body">VELORA %1$s está disponible para descargar.</string>
+    <string name="update_downloading_body">Descargando VELORA %1$s…</string>
+    <string name="update_ready_body">VELORA %1$s está listo para instalar.</string>
+    <string name="update_failed_body">No se pudo descargar VELORA %1$s.</string>
     <string name="download_now">Descargar ahora</string>
     <string name="install_now">Instalar ahora</string>
     <string name="later">Más tarde</string>
@@ -804,7 +804,7 @@
     <string name="listen_together_custom_server_dialog_message">Esta fiesta está alojada en un servidor externo:\n\n%1$s\n\n¿Quieres cambiar tu servidor de fiestas y unirte a la fiesta %2$s?</string>
     <string name="listen_together_custom_server_switch_and_join">Cambiar y unirse</string>
     <string name="listen_together_official_server_dialog_title">¿Cambiar al servidor oficial?</string>
-    <string name="listen_together_official_server_dialog_message">Esta fiesta está alojada en el servidor oficial de BitChord.\n\n¿Quieres volver al servidor oficial y unirte a la fiesta %1$s?</string>
+    <string name="listen_together_official_server_dialog_message">Esta fiesta está alojada en el servidor oficial de VELORA Music.\n\n¿Quieres volver al servidor oficial y unirte a la fiesta %1$s?</string>
     <string name="listen_together_switch_failed_stayed_in_party">No se pudo unir a la fiesta: %1$s. Sigues en la fiesta %2$s.</string>
     <string name="listen_together_switch_failed">No se pudo unir a la fiesta: %1$s.</string>
     <string name="listen_together_ping">%1$d ms</string>
@@ -1343,7 +1343,7 @@
     <string name="onboarding_sign_in_google">Iniciar sesión con Google</string>
     <string name="onboarding_skip_sign_in">Omitir inicio de sesión</string>
     <string name="onboarding_back">Atrás</string>
-    <string name="wear_os_section">BitChord para Wear OS</string>
+    <string name="wear_os_section">VELORA para Wear OS</string>
     <string name="wear_os_page_title">Wear OS</string>
     <string name="wear_os_your_watches">Tus relojes</string>
     <string name="wear_os_value_none">Sin reloj</string>
@@ -1353,7 +1353,7 @@
     <string name="wear_os_no_watch">Ningún reloj conectado</string>
     <string name="wear_os_no_watch_subtitle">Primero vincula un reloj Wear OS con este teléfono desde su app complementaria.</string>
     <string name="wear_os_checking">Comprobando…</string>
-    <string name="wear_os_not_installed">BitChord no está en este reloj</string>
+    <string name="wear_os_not_installed">VELORA no está en este reloj</string>
     <string name="wear_os_up_to_date">Actualizado · %1$s</string>
     <string name="wear_os_update_available">Actualización disponible</string>
     <string name="wear_os_unknown">Instalado · no se pudo comprobar la versión</string>
@@ -1370,7 +1370,7 @@
     <string name="wear_os_searching">Buscando tu reloj en la red Wi-Fi…</string>
     <string name="wear_os_found">Reloj encontrado</string>
     <string name="wear_os_pairing">Vinculando…</string>
-    <string name="wear_os_installing">Instalando BitChord en tu reloj…</string>
+    <string name="wear_os_installing">Instalando VELORA en tu reloj…</string>
     <string name="wear_os_installed">Instalado. Ya puedes desactivar de nuevo la depuración inalámbrica.</string>
     <string name="wear_os_failed">No ha funcionado (%1$s). Comprueba el código e inténtalo de nuevo.</string>
     <string name="wear_os_unsupported">Instalar en un reloj requiere Android 11 o posterior en este teléfono.</string>

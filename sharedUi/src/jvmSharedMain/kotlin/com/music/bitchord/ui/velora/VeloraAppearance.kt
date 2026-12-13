@@ -279,6 +279,7 @@ object VeloraAppearance {
         _playerStyle.value = pack.player; storage.put(Key.playerStyle, pack.player.raw)
         _library.value = pack.library; storage.put(Key.library, pack.library.raw)
         _glass.value = pack.glass; storage.put(Key.glass, pack.glass.raw)
+        DesignLine.entries.firstOrNull { it.home == pack.home }?.let { setMiniPlayer(it.miniPlayer) }
         setLayoutColors(false)
         setExperience(pack)
         setCustomPackId(null)

@@ -1,6 +1,7 @@
 package com.music.bitchord.ui.player
 
 import com.music.bitchord.ui.velora.isTerminal
+import com.music.bitchord.ui.velora.line
 import com.music.bitchord.ui.velora.songTitle
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.unit.constrainHeight
@@ -2085,6 +2086,10 @@ fun NowPlayingScreen(
             onDispose { dock.attached = false }
         }
     }
+    // A design line's page draws its cover its own way (a grey record, a framed square): a plain
+    // copy flown up from the mini player visibly swapped on landing, so those sheets just slide.
+    val plainSheet = velora.style.line != null
+    if (dock != null) SideEffect { if (plainSheet) dock.attached = false }
     val dockFrame = remember { DockFrame() }
     // 1 with the player fully open, falling to 0 as the sheet reaches the mini
     // player. Held at 1 — the player exactly as it always was — with no dock,
@@ -2100,7 +2105,7 @@ fun NowPlayingScreen(
             1f
         } else {
             val open = dock.openFraction()
-            if (dockFrame.anchor != null && dock.hasMiniArt()) open else 1f
+            if (!plainSheet && dockFrame.anchor != null && dock.hasMiniArt()) open else 1f
         }
     }
     val docking: () -> Boolean = { dockT() < 1f }
@@ -2241,7 +2246,7 @@ fun NowPlayingScreen(
                     val offset = dock.offset() ?: return@onGloballyPositioned
                     dockFrame.anchorFor = coordinates.size
                     dockFrame.anchor = coordinates.positionOnScreen() - Offset(0f, offset.toInt().toFloat())
-                    if (!dock.attached) dock.attached = true
+                    if (!plainSheet && !dock.attached) dock.attached = true
                 }
             } else {
                 Modifier
@@ -4797,16 +4802,25 @@ fun NowPlayingScreen(
         }
             // VELORA: Hide Controls (iOS's immersive player): only the artwork, until a tap.
         // VELORA's terminal players cover the artwork page; lyrics and the queue stay the app's own.
-        if (velora.style.isTerminal && !lyricsOpen && !queueOpen && !videoFullscreen) {
-            TerminalPlayer(
-                velora.style,
-                TerminalPlayerState(
-                    song, isPlaying, position, durationMs, queue, queueIndex, repeatMode, shuffleEnabled,
-                    likeStatus == LikeStatus.LIKE, controlsLocked, onToggleLike, onPlayPause, onNext, onPrevious,
-                    onSeekFraction, onToggleShuffle, onCycleRepeat, openLyrics, toggleQueue, onJumpTo, onOpenMenu,
-                    onOpenAppearance,
-                ),
+        val designLine = velora.style.line
+        if (velora.style.isTerminal || designLine != null) {
+            val state = TerminalPlayerState(
+                song, isPlaying, position, durationMs, queue, queueIndex, repeatMode, shuffleEnabled,
+                likeStatus == LikeStatus.LIKE, controlsLocked, onToggleLike, onPlayPause, onNext, onPrevious,
+                onSeekFraction, onToggleShuffle, onCycleRepeat, openLyrics, toggleQueue, onJumpTo, onOpenMenu,
+                onOpenAppearance,
             )
+            val covering = !lyricsOpen && !queueOpen && !videoFullscreen
+            if (designLine != null) {
+                // Fades away over the player's own collapse into lyrics or the queue, and back.
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = covering,
+                    enter = fadeIn(tween(320, delayMillis = 80)),
+                    exit = fadeOut(tween(240)),
+                ) { LinePlayer(designLine, state) }
+            } else if (covering) {
+                TerminalPlayer(velora.style, state)
+            }
         }
         if (velora.hideControls && !videoFullscreen) VeloraImmersiveArtwork(remoteArt)
     }

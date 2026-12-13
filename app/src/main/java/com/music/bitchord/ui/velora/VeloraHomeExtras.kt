@@ -1,11 +1,17 @@
 package com.music.bitchord.ui.velora
 
+import com.music.bitchord.data.model.LikeStatus
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.session.MediaController
 import com.music.bitchord.TAB_EXPLORE
 import com.music.bitchord.TAB_LIBRARY
+import com.music.bitchord.TAB_RADIO
+import com.music.bitchord.download.Downloads
+import com.music.bitchord.playback.PlayerDeepLink
+import com.music.bitchord.data.model.UiState
+import com.music.bitchord.data.listentogether.ListenTogether
 import com.music.bitchord.TAB_SEARCH
 import com.music.bitchord.ui.navigation.AppRoute
 import com.music.bitchord.data.model.ShelfItem
@@ -38,8 +44,17 @@ fun conceptHome(
     onTab: (Int) -> Unit,
     onRoute: (AppRoute) -> Unit,
     onLike: (Song) -> Unit,
+    likeStatusOf: (Song) -> LikeStatus,
 ): ConceptHome {
     val account = viewModel.account.collectAsStateWithLifecycle().value
+    val saved = Downloads.saved.collectAsStateWithLifecycle().value
+    val party = ListenTogether.state.collectAsStateWithLifecycle().value
+    val library = viewModel.library.collectAsStateWithLifecycle().value
+    // Artists and Albums open that Library shelf in full, or the Library while it isn't in yet.
+    fun openShelf(title: String) {
+        val shelf = (library as? UiState.Success)?.data?.shelves?.firstOrNull { it.title == title }
+        if (shelf != null) onRoute(AppRoute.LibraryShowAll(shelf)) else onTab(TAB_LIBRARY)
+    }
     return ConceptHome(
         name = account?.name,
         avatar = account?.thumbnailUrl,
@@ -50,12 +65,21 @@ fun conceptHome(
         onPrevious = { controller?.seekToPrevious() },
         onShuffle = { controller?.toggleShuffle() },
         onLike = { song?.let(onLike) },
+        liked = song != null && likeStatusOf(song) == LikeStatus.LIKE,
         onLibrary = { onTab(TAB_LIBRARY) },
         onExplore = { onTab(TAB_EXPLORE) },
         onSearch = { onTab(TAB_SEARCH) },
         onHistory = { onRoute(AppRoute.History) },
         onReplay = { onRoute(AppRoute.Replay) },
         loadMonth = ::thisMonth,
+        onMixes = { onTab(TAB_RADIO) },
+        onArtists = { openShelf("Artists") },
+        onAlbums = { openShelf("Albums") },
+        onDownloads = { onRoute(AppRoute.Downloads) },
+        onJam = { onRoute(AppRoute.ListenTogether) },
+        onOpenPlayer = PlayerDeepLink::request,
+        downloads = saved.size,
+        jamMembers = party.members.size.takeIf { party.inParty },
         progress = {
             (controller?.currentPosition ?: 0L).coerceAtLeast(0L) to (controller?.duration ?: 0L).coerceAtLeast(0L)
         },

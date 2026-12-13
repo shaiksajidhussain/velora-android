@@ -29,22 +29,39 @@ class VeloraAppearanceTest {
 
     @Test
     fun catalogueSizesMatchIos() {
-        assertEquals(51, HomeStyle.entries.size)
+        assertEquals(53, HomeStyle.entries.size)
         assertEquals(listOf(HomeStyle.COVERFLOW) + HomeStyle.entries.filter { it.isTerminal } + HomeStyle.entries.filter { it.isConcept }, HomeStyle.entries.take(17))
         assertEquals(listOf(HomeStyle.RADIO_DIAL, HomeStyle.POLAROID_WALL, HomeStyle.NATIVE_ELEGANCE), HomeStyle.entries.drop(17).take(3))
         assertEquals(HomeStyle.SIGNATURE, HomeStyle.entries.last())
         assertEquals(HomeStyle.COVERFLOW, HomeStyle.entries.first())
-        assertEquals(HomeStyle.COVERFLOW, HomeStyle.default)
-        assertEquals(17, PlayerStyle.entries.size)
-        assertEquals(9, LibraryAppearance.entries.size)
+        assertEquals(HomeStyle.MONTHLY_PULSE, HomeStyle.default)
+        assertEquals(19, PlayerStyle.entries.size)
+        assertEquals(11, LibraryAppearance.entries.size)
         assertEquals(9, ProgressStyle.entries.size)
-        assertEquals(8, MiniPlayerStyle.entries.size)
-        assertEquals(39, AppBackground.entries.size)
+        assertEquals(10, MiniPlayerStyle.entries.size)
+        assertEquals(41, AppBackground.entries.size)
         assertEquals(listOf(AppBackground.ARTWORK_GLOW, AppBackground.ARTWORK_ADAPTIVE, AppBackground.ARTWORK_SILK, AppBackground.ARTWORK_LIQUID), AppBackground.entries.filter { it.followsArtwork })
-        assertEquals(14, ExperiencePack.entries.size)
+        assertEquals(16, ExperiencePack.entries.size)
         assertEquals(8, CustomTheme.templates.size)
         // Twenty selectable themes plus the studio slot.
-        assertEquals(28, ThemeId.entries.count { it != ThemeId.STUDIO })
+        assertEquals(36, ThemeId.entries.count { it != ThemeId.STUDIO })
+    }
+
+    @Test
+    fun everyDesignLineHasItsOwnParts() {
+        DesignLine.entries.forEach { line ->
+            assertEquals(line, line.home.line)
+            assertEquals(line, line.player.line)
+            assertEquals(line, line.library.line)
+            assertEquals(line, line.miniPlayer.line)
+            assertEquals(line, line.background.line)
+            val pack = ExperiencePack.entries.single { it.home == line.home }
+            VeloraAppearance.apply(pack)
+            assertEquals(line.miniPlayer, VeloraAppearance.miniPlayer.value)
+            assertEquals(line.player, pack.player)
+            assertEquals(line.library, pack.library)
+            assertEquals(line.background, pack.background)
+        }
     }
 
     @Test

@@ -5,6 +5,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.music.bitchord.ui.velora.terminalScanlines
+import com.music.bitchord.ui.velora.line
 import com.music.bitchord.ui.components.trackArtSize
 import com.music.bitchord.ui.components.contextClick
 import com.music.bitchord.ui.AppUi
@@ -237,7 +238,10 @@ fun HomeScreen(
             if (title != null) {
                 item { HomeTitle(replayYear) }
             }
-            if (extras != null && extras.moods.isNotEmpty()) {
+            val concept = extras?.concept
+            if (homeStyle.line == com.music.bitchord.ui.velora.DesignLine.DOT && !homeStudio.enabled && concept != null) {
+                item(key = "dot-chips") { DotHomeChips(concept, extras.moods, mood, extras.onPick) }
+            } else if (extras != null && extras.moods.isNotEmpty()) {
                 item(key = "mood-chips") { HomeMoodChips(extras.moods, mood, extras.onPick) }
             }
             if (!signedIn && onSignIn != null) {
@@ -251,7 +255,7 @@ fun HomeScreen(
                     )
                 }
             }
-            if (mood == null && onTopPickClick != null && !homeStyle.isConcept && terminal == null) {
+            if (mood == null && onTopPickClick != null && !homeStyle.isConcept && homeStyle.line == null && terminal == null) {
                 when {
                     !topPicks.isNullOrEmpty() -> item(key = "top-picks") {
                         TopPicksShelf(
@@ -616,6 +620,10 @@ private fun HomeTitle(
                 style = terminal.text(18.sp, FontWeight.Bold, terminal.accent),
                 modifier = Modifier.semantics { contentDescription = "VELORA" },
             )
+        } else if (com.music.bitchord.ui.velora.VeloraAppearance.homeStyle.collectAsStateWithLifecycle().value.line ==
+            com.music.bitchord.ui.velora.DesignLine.DOT
+        ) {
+            com.music.bitchord.ui.velora.DotText("VELORA", 20.dp)
         } else {
             com.music.bitchord.ui.velora.EclipseMark(logoHeight * 0.95f, disc = MaterialTheme.colorScheme.background, glow = 0.8f)
             Spacer(Modifier.width(8.dp))

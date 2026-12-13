@@ -1,5 +1,20 @@
 package com.music.bitchord.ui.velora
 
+import com.music.bitchord.ui.velora.homePickerOrder
+import com.music.bitchord.ui.velora.libraryPickerOrder
+import com.music.bitchord.ui.velora.packPickerOrder
+import com.music.bitchord.ui.velora.playerPickerOrder
+import androidx.compose.material.icons.outlined.Grid4x4
+import androidx.compose.material.icons.outlined.Album
+import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Book
+import androidx.compose.material.icons.outlined.FlightTakeoff
+import com.music.bitchord.ui.velora.BrutalBlocks
+import com.music.bitchord.ui.velora.DesignLine
+import com.music.bitchord.ui.velora.drawLineBackdrop
+import com.music.bitchord.ui.velora.line
+import androidx.compose.ui.graphics.luminance
 import android.content.Context
 import android.content.Intent
 import androidx.core.net.toUri
@@ -312,7 +327,7 @@ private fun Packs() {
 
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         RandomPackCard()
-        ExperiencePack.entries.forEach { pack ->
+        packPickerOrder.forEach { pack ->
             PackCard(pack, selected = current == pack) { VeloraAppearance.apply(pack) }
         }
     }
@@ -574,7 +589,7 @@ private fun HomeGallery() {
         )
     }
     // The terminal layouts are chosen from Retro Styles, so they aren't listed twice.
-    val layouts = HomeStyle.entries.filter { !it.isTerminal }
+    val layouts = homePickerOrder
     Note("${layouts.size} ways to lay out Home.")
     Grid(layouts, columns = 2) { s ->
         LayoutCard(s.title, s.summary, !studio.enabled && chosen == s, { VeloraAppearance.setHomeStyle(s) }) { homeSketch(s, it) }
@@ -587,8 +602,10 @@ private fun PlayerGallery() {
     val chosen by VeloraAppearance.playerStyle.collectAsStateWithLifecycle()
     val turns by VeloraAppearance.vinylTurns.collectAsStateWithLifecycle()
     val backdrop by VeloraAppearance.playerBackdrop.collectAsStateWithLifecycle()
-    Note("${PlayerStyle.entries.size} Now Playing layouts.")
-    Grid(PlayerStyle.entries, columns = 2) { s ->
+    // The terminal looks are chosen from Retro Styles, so they aren't listed twice.
+    val layouts = playerPickerOrder
+    Note("${layouts.size} Now Playing layouts.")
+    Grid(layouts, columns = 2) { s ->
         LayoutCard(s.title, s.summary, chosen == s, { VeloraAppearance.setPlayerStyle(s) }) { playerSketch(s, it) }
     }
     SettingsGroup(header = "Options") {
@@ -603,7 +620,7 @@ private fun PlayerGallery() {
 private fun LibraryGallery() {
     val chosen by VeloraAppearance.library.collectAsStateWithLifecycle()
     Note("${LibraryAppearance.entries.size} ways to show what you've saved.")
-    Grid(LibraryAppearance.entries, columns = 2) { s ->
+    Grid(libraryPickerOrder, columns = 2) { s ->
         LayoutCard(s.title, s.summary, chosen == s, { VeloraAppearance.setLibrary(s) }) { librarySketch(s, it) }
     }
 }
@@ -1495,13 +1512,56 @@ private fun DrawScope.terminalSketch(look: TerminalLook) {
     repeat(6) { i -> val y = 0.9f + i * 0.11f; box(accent, 0.08f, y, 0.06f, 0.035f, 0f); box(ink.copy(alpha = 0.75f), 0.2f, y, if (i % 2 == 0) 0.7f else 0.5f, 0.035f, 0f) }
 }
 
+/** A design line's thumbnail: its backdrop, its card and the shape of the page (0 Home, 1 player, 2 Library). */
+private fun DrawScope.lineSketch(line: DesignLine, page: Int, k: Sketch) {
+    drawLineBackdrop(line, k.canvas.luminance() < 0.5f, 1f)
+    val round = when (line) {
+        DesignLine.DOT -> 0.09f
+        else -> 0f
+    }
+    fun card(x: Float, y: Float, w: Float, h: Float, color: Color = k.tile) {
+        if (line == DesignLine.BRUTAL) box(k.strong.copy(alpha = 0.9f), x + 0.025f, y + 0.025f, w, h, 0f)
+        box(if (line == DesignLine.BRUTAL && color == k.tile) k.accent else color, x, y, w, h, round)
+    }
+    fun rows(from: Float, count: Int) = repeat(count) { i ->
+        val y = from + i * 0.16f
+        when (line) {
+            DesignLine.DOT -> { dot(if (i == 0) k.accent else k.strong, 0.13f, y + 0.055f, 0.02f); dot(k.tile, 0.27f, y + 0.055f, 0.06f); lines(k.strong, 0.38f, y + 0.02f, 2, 0.45f, 0.05f) }
+            else -> { card(0.08f, y, 0.84f, 0.13f); box(k.strong, 0.12f, y + 0.02f, 0.09f, 0.09f, round / 2); lines(k.strong, 0.26f, y + 0.03f, 2, 0.45f, 0.05f) }
+        }
+    }
+    when {
+        page == 2 -> { box(k.strong, 0.08f, 0.1f, 0.45f, 0.06f, 0.01f); rows(0.26f, 7) }
+        page == 1 -> {
+            when (line) {
+                DesignLine.DOT -> { dot(Color(0xFF171717), 0.5f, 0.55f, 0.36f); dot(k.accent, 0.5f, 0.55f, 0.13f); box(k.strong, 0.8f, 0.2f, 0.025f, 0.4f, 0.01f) }
+                DesignLine.BRUTAL -> card(0.1f, 0.14f, 0.78f, 0.74f, k.strong)
+            }
+            lines(k.strong, 0.12f, 1.02f, 2, 0.55f, 0.06f)
+            box(k.tile, 0.12f, 1.2f, 0.76f, 0.02f, 0.01f); box(k.accent, 0.12f, 1.2f, 0.34f, 0.02f, 0.01f)
+            if (line == DesignLine.BRUTAL) repeat(3) { card(0.1f + it * 0.28f, 1.32f, 0.22f, 0.17f, if (it == 1) k.accent else k.tile) }
+            else { dot(k.tile, 0.26f, 1.4f, 0.06f); dot(k.accent, 0.5f, 1.4f, 0.1f); dot(k.tile, 0.74f, 1.4f, 0.06f) }
+        }
+        else -> when (line) {
+            DesignLine.DOT -> {
+                repeat(4) { d -> repeat(5) { r -> dot(k.strong, 0.22f + d * 0.19f, 0.12f + r * 0.045f, 0.018f) } }
+                dot(k.tile, 0.29f, 0.6f, 0.2f); box(k.strong, 0.53f, 0.4f, 0.39f, 0.39f, 0.1f)
+                card(0.08f, 0.86f, 0.4f, 0.3f); dot(k.accent, 0.72f, 1.01f, 0.15f); rows(1.26f, 2)
+            }
+            DesignLine.BRUTAL -> { card(0.08f, 0.14f, 0.82f, 0.46f, k.accent); box(k.canvas, 0.14f, 0.2f, 0.5f, 0.07f, 0f); box(k.canvas, 0.14f, 0.31f, 0.38f, 0.07f, 0f); card(0.08f, 0.7f, 0.46f, 0.54f); card(0.6f, 0.7f, 0.3f, 0.24f, BrutalBlocks[0]); card(0.6f, 1.0f, 0.3f, 0.24f, BrutalBlocks[2]); rows(1.34f, 1) }
+        }
+    }
+}
+
 private fun DrawScope.homeSketch(st: HomeStyle, k: Sketch) {
     st.terminalLook?.let { return terminalSketch(it) }
+    st.line?.let { return lineSketch(it, 0, k) }
     val (a, t, s) = Triple(k.accent, k.tile, k.strong)
     when (st) {
         // Drawn above, as a screen of their own.
         HomeStyle.MATRIX_TERMINAL, HomeStyle.AMBER_CRT, HomeStyle.CYBER_TERMINAL, HomeStyle.UNIX_MINIMAL,
         HomeStyle.RETRO_SYSTEM, HomeStyle.DOS_CLASSIC -> Unit
+        HomeStyle.DOT_WIDGETS, HomeStyle.BRUTAL_POSTER -> Unit
         HomeStyle.MONTHLY_PULSE -> {
             lines(s, 0.08f, 0.12f, 2, 0.8f, 0.07f)
             repeat(3) { box(if (it == 0) a.copy(alpha = 0.85f) else t, 0.08f + it * 0.3f, 0.34f, 0.26f, 0.4f) }
@@ -1883,6 +1943,7 @@ private fun DrawScope.homeSketch(st: HomeStyle, k: Sketch) {
 
 private fun DrawScope.playerSketch(st: PlayerStyle, k: Sketch) {
     st.terminalLook?.let { return terminalSketch(it) }
+    st.line?.let { return lineSketch(it, 1, k) }
     val (a, t, s) = Triple(k.accent, k.tile, k.strong)
     val u = size.width
     fun controls(y: Float, ink: Color = s) {
@@ -1940,11 +2001,13 @@ private fun DrawScope.playerSketch(st: PlayerStyle, k: Sketch) {
             repeat(3) { box(t, 0.12f + it * 0.27f, 1.34f, 0.22f, 0.16f, 0.06f) }
         }
         PlayerStyle.PROCESS_MONITOR, PlayerStyle.SCOPE, PlayerStyle.MAN_PAGE, PlayerStyle.MEDIA_WINDOW -> Unit
+        PlayerStyle.DOT_TURNTABLE, PlayerStyle.BRUTAL_SLAB -> Unit
     }
 }
 
 private fun DrawScope.librarySketch(st: LibraryAppearance, k: Sketch) {
     st.terminalLook?.let { return terminalSketch(it) }
+    st.line?.let { return lineSketch(it, 2, k) }
     val (a, t, s) = Triple(k.accent, k.tile, k.strong)
     when (st) {
         LibraryAppearance.STANDARD -> {
@@ -1976,6 +2039,7 @@ private fun DrawScope.librarySketch(st: LibraryAppearance, k: Sketch) {
             }
         }
         LibraryAppearance.DIRECTORY_TREE, LibraryAppearance.SORTABLE_TABLE, LibraryAppearance.DESKTOP_FOLDERS -> Unit
+        LibraryAppearance.DOT_INDEX, LibraryAppearance.CARD_STACKS -> Unit
     }
 }
 
@@ -2019,10 +2083,10 @@ fun PlayerAppearanceSheet(onDismiss: () -> Unit) {
             )
             SheetSection("Layout") {
                 val rowState = androidx.compose.foundation.lazy.rememberLazyListState(
-                    initialFirstVisibleItemIndex = (PlayerStyle.entries.indexOf(player) - 1).coerceAtLeast(0),
+                    initialFirstVisibleItemIndex = (playerPickerOrder.indexOf(player) - 1).coerceAtLeast(0),
                 )
                 LazyRow(state = rowState, contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(PlayerStyle.entries) { s ->
+                    items(playerPickerOrder) { s ->
                         val selected = s == player
                         Column(
                             Modifier.width(96.dp).clickable { VeloraAppearance.setPlayerStyle(s) }
@@ -2177,11 +2241,11 @@ fun AppearanceSheet(onDismiss: () -> Unit, onOpen: (VeloraPage) -> Unit) {
         ) {
             SheetSection("Experience Packs") {
                 val packState = androidx.compose.foundation.lazy.rememberLazyListState(
-                    initialFirstVisibleItemIndex = (ExperiencePack.entries.indexOf(pack) - 1).coerceAtLeast(0),
+                    initialFirstVisibleItemIndex = (packPickerOrder.indexOf(pack) - 1).coerceAtLeast(0),
                 )
                 LazyRow(state = packState, modifier = Modifier.tourTarget(AppearanceTargets.PACKS), contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     item { MiniRandomCard() }
-                    items(ExperiencePack.entries) { p -> MiniPackCard(p, selected = p == pack) { VeloraAppearance.apply(p) } }
+                    items(packPickerOrder) { p -> MiniPackCard(p, selected = p == pack) { VeloraAppearance.apply(p) } }
                 }
             }
             SheetSection("Retro Styles") { RetroStyleStrip() }
@@ -2271,6 +2335,8 @@ private fun ExperiencePack.symbol(): ImageVector = when (this) {
     ExperiencePack.NORDIC -> Icons.Outlined.AcUnit
     ExperiencePack.CHROME -> Icons.Outlined.Hexagon
     ExperiencePack.STAGE -> Icons.Outlined.Mic
+    ExperiencePack.DOT_PACK -> Icons.Outlined.Grid4x4
+    ExperiencePack.BRUTAL_PACK -> Icons.Outlined.ContentCopy
 }
 
 @Composable

@@ -775,7 +775,7 @@
     <string name="listen_together_custom_server_dialog_message">Cette session est hébergée sur un serveur externe :\n\n%1$s\n\nVoulez-vous changer de serveur de session et rejoindre la session %2$s ?</string>
     <string name="listen_together_custom_server_switch_and_join">Changer et rejoindre</string>
     <string name="listen_together_official_server_dialog_title">Passer au serveur officiel ?</string>
-    <string name="listen_together_official_server_dialog_message">Cette session est hébergée sur le serveur officiel de BitChord.\n\nVoulez-vous revenir au serveur officiel et rejoindre la session %1$s ?</string>
+    <string name="listen_together_official_server_dialog_message">Cette session est hébergée sur le serveur officiel de VELORA Music.\n\nVoulez-vous revenir au serveur officiel et rejoindre la session %1$s ?</string>
     <string name="listen_together_switch_failed_stayed_in_party">Impossible de rejoindre la session : %1$s. Vous restez dans la session %2$s.</string>
     <string name="listen_together_switch_failed">Impossible de rejoindre la session : %1$s.</string>
     <string name="listen_together_ping">%1$d ms</string>
@@ -1372,7 +1372,7 @@
     <string name="onboarding_sign_in_google">Se connecter avec Google</string>
     <string name="onboarding_skip_sign_in">Passer la connexion</string>
     <string name="onboarding_back">Retour</string>
-    <string name="wear_os_section">BitChord pour Wear OS</string>
+    <string name="wear_os_section">VELORA pour Wear OS</string>
     <string name="wear_os_page_title">Wear OS</string>
     <string name="wear_os_your_watches">Vos montres</string>
     <string name="wear_os_value_none">Aucune montre</string>
@@ -1382,7 +1382,7 @@
     <string name="wear_os_no_watch">Aucune montre connectée</string>
     <string name="wear_os_no_watch_subtitle">Associez d\'abord une montre Wear OS à ce téléphone dans son application compagnon.</string>
     <string name="wear_os_checking">Vérification…</string>
-    <string name="wear_os_not_installed">BitChord n\'est pas sur cette montre</string>
+    <string name="wear_os_not_installed">VELORA n\'est pas sur cette montre</string>
     <string name="wear_os_up_to_date">À jour · %1$s</string>
     <string name="wear_os_update_available">Mise à jour disponible</string>
     <string name="wear_os_unknown">Installé · version impossible à vérifier</string>
@@ -1399,7 +1399,7 @@
     <string name="wear_os_searching">Recherche de votre montre sur le Wi-Fi…</string>
     <string name="wear_os_found">Montre trouvée</string>
     <string name="wear_os_pairing">Association…</string>
-    <string name="wear_os_installing">Installation de BitChord sur votre montre…</string>
+    <string name="wear_os_installing">Installation de VELORA sur votre montre…</string>
     <string name="wear_os_installed">Installé. Vous pouvez désactiver à nouveau le débogage sans fil.</string>
     <string name="wear_os_failed">Ça n\'a pas fonctionné (%1$s). Vérifiez le code et réessayez.</string>
     <string name="wear_os_unsupported">L\'installation sur une montre nécessite Android 11 ou version ultérieure sur ce téléphone.</string>

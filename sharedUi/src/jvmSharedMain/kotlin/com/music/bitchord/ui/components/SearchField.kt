@@ -20,12 +20,14 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,6 +55,9 @@ val LocalSearchFieldOnSurface = staticCompositionLocalOf { false }
  * else the app needs the same "search this" affordance, such as filtering the
  * settings list.
  */
+/** Asks the device for spoken words and hands them back; null where it has no voice input. */
+val LocalVoiceSearch = staticCompositionLocalOf<(((String) -> Unit) -> Unit)?> { null }
+
 @Composable
 fun SearchField(
     query: String,
@@ -62,6 +67,8 @@ fun SearchField(
     /** What the empty field says it is for — the one part that changes per screen. */
     placeholder: String = stringResource(Res.string.search_hint),
     modifier: Modifier = Modifier,
+    /** Voice search, where the screen offers it. */
+    onVoice: (() -> Unit)? = null,
 ) {
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -130,6 +137,14 @@ fun SearchField(
                 modifier = Modifier
                     .fillMaxWidth()
                     .focusRequester(focusRequester),
+            )
+        }
+        if (onVoice != null && query.isEmpty()) {
+            Icon(
+                Icons.Rounded.Mic,
+                contentDescription = "Search by voice",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(32.dp).clip(CircleShape).clickable(onClick = onVoice).padding(6.dp),
             )
         }
         // Emptying the field is also how the recent searches are got back to,

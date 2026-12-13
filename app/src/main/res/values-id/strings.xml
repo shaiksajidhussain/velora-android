@@ -102,10 +102,10 @@
     <string name="dolby_atmos_open_failed">Tidak dapat membuka pengaturan Dolby Atmos</string>
     <string name="update_available">Pembaruan tersedia: v%1$s</string>
     <string name="software_update">Pembaruan Perangkat Lunak</string>
-    <string name="update_available_body">bitchord %1$s tersedia untuk diunduh.</string>
-    <string name="update_downloading_body">Mengunduh bitchord %1$s…</string>
-    <string name="update_ready_body">bitchord %1$s siap dipasang.</string>
-    <string name="update_failed_body">Gagal mengunduh bitchord %1$s.</string>
+    <string name="update_available_body">VELORA %1$s tersedia untuk diunduh.</string>
+    <string name="update_downloading_body">Mengunduh VELORA %1$s…</string>
+    <string name="update_ready_body">VELORA %1$s siap dipasang.</string>
+    <string name="update_failed_body">Gagal mengunduh VELORA %1$s.</string>
     <string name="download_now">Unduh Sekarang</string>
     <string name="install_now">Pasang Sekarang</string>
     <string name="later">Nanti</string>
@@ -754,7 +754,7 @@
     <string name="listen_together_custom_server_dialog_message">Pesta ini di-host di server eksternal:\n\n%1$s\n\nMau mengganti server pesta dan ikut pesta %2$s?</string>
     <string name="listen_together_custom_server_switch_and_join">Ganti &amp; Ikut</string>
     <string name="listen_together_official_server_dialog_title">Beralih ke server resmi?</string>
-    <string name="listen_together_official_server_dialog_message">Pesta ini di-host di server resmi BitChord.\n\nMau kembali ke server resmi dan ikut pesta %1$s?</string>
+    <string name="listen_together_official_server_dialog_message">Pesta ini di-host di server resmi VELORA Music.\n\nMau kembali ke server resmi dan ikut pesta %1$s?</string>
     <string name="listen_together_switch_failed_stayed_in_party">Gagal ikut pesta: %1$s. Tetap di pesta %2$s.</string>
     <string name="listen_together_switch_failed">Gagal ikut pesta: %1$s.</string>
     <string name="listen_together_ping">%1$d ms</string>
@@ -1348,7 +1348,7 @@
     <string name="onboarding_sign_in_google">Masuk dengan Google</string>
     <string name="onboarding_skip_sign_in">Lewati masuk</string>
     <string name="onboarding_back">Kembali</string>
-    <string name="wear_os_section">BitChord untuk Wear OS</string>
+    <string name="wear_os_section">VELORA untuk Wear OS</string>
     <string name="wear_os_page_title">Wear OS</string>
     <string name="wear_os_your_watches">Jam tangan Anda</string>
     <string name="wear_os_value_none">Tidak ada jam tangan</string>
@@ -1358,7 +1358,7 @@
     <string name="wear_os_no_watch">Tidak ada jam tangan yang terhubung</string>
     <string name="wear_os_no_watch_subtitle">Pasangkan dulu jam tangan Wear OS dengan ponsel ini lewat aplikasi pendampingnya.</string>
     <string name="wear_os_checking">Memeriksa…</string>
-    <string name="wear_os_not_installed">BitChord tidak ada di jam tangan ini</string>
+    <string name="wear_os_not_installed">VELORA tidak ada di jam tangan ini</string>
     <string name="wear_os_up_to_date">Terbaru · %1$s</string>
     <string name="wear_os_update_available">Pembaruan tersedia</string>
     <string name="wear_os_unknown">Terpasang · versi tidak dapat diperiksa</string>
@@ -1375,7 +1375,7 @@
     <string name="wear_os_searching">Mencari jam tangan Anda di Wi-Fi…</string>
     <string name="wear_os_found">Jam tangan ditemukan</string>
     <string name="wear_os_pairing">Memasangkan…</string>
-    <string name="wear_os_installing">Memasang BitChord di jam tangan Anda…</string>
+    <string name="wear_os_installing">Memasang VELORA di jam tangan Anda…</string>
     <string name="wear_os_installed">Terpasang. Anda dapat mematikan Debugging nirkabel lagi.</string>
     <string name="wear_os_failed">Gagal (%1$s). Periksa kodenya dan coba lagi.</string>
     <string name="wear_os_unsupported">Memasang di jam tangan memerlukan Android 11 atau lebih baru di ponsel ini.</string>

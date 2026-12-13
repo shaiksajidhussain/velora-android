@@ -510,12 +510,16 @@ class MainActivity : AppCompatActivity() {
                 // A measured constraint cannot be stale — it is the very width
                 // the split is about to be laid out in.
                 BoxWithConstraints(Modifier.fillMaxSize()) {
-                    BitChordApp(
-                        darkTheme = darkTheme,
-                        windowWidth = maxWidth,
-                        windowHeight = maxHeight,
-                        appBackdrop = appBackdrop,
-                    )
+                    val width = maxWidth
+                    val height = maxHeight
+                    com.music.bitchord.ui.velora.VoiceSearchHost {
+                        BitChordApp(
+                            darkTheme = darkTheme,
+                            windowWidth = width,
+                            windowHeight = height,
+                            appBackdrop = appBackdrop,
+                        )
+                    }
                     // VELORA's animated launch, over the app already loading underneath.
                     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
                     com.music.bitchord.ui.velora.VeloraLaunchSplash(reduceMotion = reduceAnimation)
@@ -3637,7 +3641,7 @@ private fun BitChordApp(
                                 onItemLongPress = onShelfLongPress,
                                 extras = rememberHomeExtras(
                                     viewModel,
-                                    conceptHome(viewModel, controller, player.song, player.isPlaying, { selectedTab = it }, { navigator.push(it) }, toggleLikeOf),
+                                    conceptHome(viewModel, controller, player.song, player.isPlaying, { selectedTab = it }, { navigator.push(it) }, toggleLikeOf, likeStatusOf),
                                 ) { items, title ->
                                     playFrom(items.mapNotNull(shelfSong), 0, QueueSource(title, PlaybackSourceType.HOME))
                                 },
@@ -6638,7 +6642,7 @@ private object PlayerSheetShape : Shape {
 
 private const val TAB_HOME = 0
 internal const val TAB_EXPLORE = 1
-private const val TAB_RADIO = 2
+internal const val TAB_RADIO = 2
 internal const val TAB_LIBRARY = 3
 internal const val TAB_SEARCH = 4
 

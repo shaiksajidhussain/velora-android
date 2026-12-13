@@ -213,6 +213,7 @@ fun SearchScreen(
             if (!loadingMore && total > 0 && lastVisible >= total - 4) onLoadMore()
         }
     }
+    val voice = com.music.bitchord.ui.components.LocalVoiceSearch.current
     Column(modifier = modifier.fillMaxSize()) {
         // Search field and filter tabs stay fixed at the top, outside the
         // scrolling list, so they're always reachable rather than scrolling
@@ -235,6 +236,7 @@ fun SearchScreen(
                         stringResource(Res.string.search_hint)
                     },
                     modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, bottom = 4.dp),
+                    onVoice = voice?.let { ask -> { ask { words -> onQueryChange(words); onSubmit() } } },
                 )
             }
             if (sourceSwitcher != null) {

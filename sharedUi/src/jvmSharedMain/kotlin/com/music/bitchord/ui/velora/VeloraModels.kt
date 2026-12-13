@@ -24,6 +24,7 @@ enum class ThemeId(val raw: String, val title: String) {
     TERMINAL_CYAN("terminalCyan", "Ice Cyan"), TERMINAL_PAPER("terminalPaper", "Paper White"),
     TERMINAL_BEIGE("terminalBeige", "Beige Box"), TERMINAL_DOS("terminalDOS", "DOS Blue"),
     TERMINAL_MAGENTA("terminalMagenta", "Hot Magenta"), TERMINAL_GREEN_BAR("terminalGreenBar", "Green Bar"),
+    DOT_DARK("dotDark", "Dot Dark"), DOT_LIGHT("dotLight", "Dot Light"), DOT_CRIMSON("dotCrimson", "Dot Crimson"), DOT_SMOKE("dotSmoke", "Dot Transparent"), BRUTAL_BANANA("brutalBanana", "Banana"), BRUTAL_BLUE("brutalBlue", "Blue Grid"), BRUTAL_CREAM("brutalCream", "Cream Block"), BRUTAL_NIGHT("brutalNight", "Night Block"),
     STUDIO("studio", "My Theme");
 
     companion object {
@@ -101,11 +102,13 @@ enum class HomeStyle(val raw: String, val title: String, val summary: String) {
     CHAPTERS("chapters", "Chapters", "Home as a book: every shelf a numbered chapter, and the page settles on each as you scroll."),
     TYPESET("typeset", "Typeset", "Words first: titles set large like a type specimen, the cover a small plate beside them."),
     GLASS_GALLERY("glassGallery", "Glass Gallery", "Each shelf on a slab of glass over its own blurred covers, in two rows you slide through."),
+    DOT_WIDGETS("dotWidgets", "Dot Matrix", "A dot-matrix clock and round widgets."),
+    BRUTAL_POSTER("brutalPoster", "Neo Brutalism", "A loud poster of lopsided blocks with hard shadows."),
     SIGNATURE("signature", "VELORA Signature", "VELORA's own: arched artwork and a warm glow, in your theme's colours.");
 
     companion object {
-        /** Coverflow: the first Home a new install sees, and the first in the gallery (as on iOS). */
-        val default = COVERFLOW
+        /** Monthly Pulse: the Home of anyone who hasn't picked a layout (as on iOS). */
+        val default = MONTHLY_PULSE
         fun stored(raw: String?): HomeStyle = when (raw) {
             null -> default
             "modernLuxury", "editorialBento" -> EDITORIAL_STUDIO
@@ -134,7 +137,9 @@ enum class PlayerStyle(val raw: String, val title: String, val summary: String) 
     PROCESS_MONITOR("processMonitor", "Process Monitor", "The song as a running process, with the queue as a process list."),
     SCOPE("scope", "Scope", "An amber oscilloscope trace over the controls. The trace is a still drawing."),
     MAN_PAGE("manPage", "Man Page", "The song written up like a manual page."),
-    MEDIA_WINDOW("mediaWindow", "Media Window", "A desktop media player in a window, with Up Next in another.");
+    MEDIA_WINDOW("mediaWindow", "Media Window", "A desktop media player in a window, with Up Next in another."),
+    DOT_TURNTABLE("dotTurntable", "Dot Turntable", "A record with a red stylus and pixel progress."),
+    BRUTAL_SLAB("brutalSlab", "Slab Keys", "A boxed cover, a huge title and three slab keys.");
 
     companion object {
         val default = CINEMATIC
@@ -161,7 +166,9 @@ enum class LibraryAppearance(val raw: String, val title: String, val summary: St
     INDEX("index", "Index", "A dense, numbered list: titles first, small artwork."),
     DIRECTORY_TREE("directoryTree", "Directory Tree", "Your shelves as folders in a tree, one line each."),
     SORTABLE_TABLE("sortableTable", "Sortable Table", "A plain table. Tap Name to sort."),
-    DESKTOP_FOLDERS("desktopFolders", "Desktop Folders", "Folders on an old desktop.");
+    DESKTOP_FOLDERS("desktopFolders", "Desktop Folders", "Folders on an old desktop."),
+    DOT_INDEX("dotIndex", "Dot Index", "Numbered rows with dotted rules."),
+    CARD_STACKS("cardStacks", "Card Stacks", "Bright stacked cards with tilted covers.");
 
     companion object {
         fun stored(raw: String?) = entries.firstOrNull { it.raw == raw } ?: STANDARD
@@ -226,6 +233,8 @@ enum class AppBackground(val raw: String, val title: String, val summary: String
     SAKURA("sakura", "Sakura", "Cherry petals falling through plum dusk."),
     HONEYCOMB("honeycomb", "Honeycomb", "A quiet lattice of amber hexagons."),
     RAIN("rain", "Rain", "Streaks of rain on a blue night."),
+    DOT_FIELD("dotField", "Dot Field", "The still Dot Matrix backdrop, over your theme."),
+    GRID_PAPER("gridPaper", "Grid Paper", "The still Neo Brutalism backdrop, over your theme."),
     MY_PHOTO("myPhoto", "My Photo", "A picture from your gallery, as sharp or frosted as you like.");
 
     /** Whether the background replaces the pages' own canvas. */
@@ -353,7 +362,9 @@ enum class MiniPlayerStyle(val raw: String, val title: String, val summary: Stri
     PROMPT_LINE("promptLine", "Prompt Line", "A green command line in a thin box."),
     SEGMENT_BAR("segmentBar", "Segment Bar", "An amber panel with a double border."),
     STATUS_LINE("statusLine", "Status Line", "One quiet line of plain text, like an editor's status bar."),
-    TITLE_BAR("titleBar", "Title-bar Window", "A small desktop window with a hard shadow.");
+    TITLE_BAR("titleBar", "Title-bar Window", "A small desktop window with a hard shadow."),
+    DISC_PILL("discPill", "Disc Pill", "The Dot Matrix bar."),
+    STICKER_BAR("stickerBar", "Sticker Bar", "The Neo Brutalism bar.");
 
     companion object {
         fun stored(raw: String?) = entries.firstOrNull { it.raw == raw } ?: LIQUID_GLASS
@@ -580,7 +591,11 @@ enum class ExperiencePack(
     CHROME("chrome", "Chrome", "Polished steel and glass, covers in orbit.",
         ThemeId.TITANIUM, AppBackground.LIQUID_METAL, HomeStyle.COVERFLOW, PlayerStyle.ORBIT_GLASS, LibraryAppearance.LIQUID_GLASS, GlassIntensity.RICH),
     STAGE("stage", "Stage", "Deep crimson and the cover's own colours, like a concert hall.",
-        ThemeId.CRIMSON, AppBackground.ARTWORK_ADAPTIVE, HomeStyle.CINEMATIC, PlayerStyle.PORTRAIT_CINEMA, LibraryAppearance.POSTER_WALL, GlassIntensity.REDUCED);
+        ThemeId.CRIMSON, AppBackground.ARTWORK_ADAPTIVE, HomeStyle.CINEMATIC, PlayerStyle.PORTRAIT_CINEMA, LibraryAppearance.POSTER_WALL, GlassIntensity.REDUCED),
+    DOT_PACK("dotPack", "Dot Matrix", "Home, player, mini player, Library, theme and backdrop of Dot Matrix.",
+        ThemeId.DOT_DARK, AppBackground.DOT_FIELD, HomeStyle.DOT_WIDGETS, PlayerStyle.DOT_TURNTABLE, LibraryAppearance.DOT_INDEX, GlassIntensity.REDUCED),
+    BRUTAL_PACK("brutalPack", "Neo Brutalism", "Home, player, mini player, Library, theme and backdrop of Neo Brutalism.",
+        ThemeId.BRUTAL_BANANA, AppBackground.GRID_PAPER, HomeStyle.BRUTAL_POSTER, PlayerStyle.BRUTAL_SLAB, LibraryAppearance.CARD_STACKS, GlassIntensity.REDUCED);
 
     companion object {
         val recommended = ESSENTIAL

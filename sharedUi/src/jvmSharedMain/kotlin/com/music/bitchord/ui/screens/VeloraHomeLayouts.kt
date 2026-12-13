@@ -62,6 +62,7 @@ import com.music.bitchord.data.model.artworkAt
 import com.music.bitchord.ui.components.longPressMenuClickable
 import com.music.bitchord.ui.velora.Eyebrow
 import com.music.bitchord.ui.velora.HomeStyle
+import com.music.bitchord.ui.velora.line
 import com.music.bitchord.ui.velora.isTerminal
 import com.music.bitchord.ui.velora.terminalLook
 import com.music.bitchord.ui.velora.LocalVeloraTheme
@@ -191,6 +192,8 @@ internal fun HomeStyle.topPickForm(count: Int): TopPickForm? {
         HomeStyle.AFTERGLOW, HomeStyle.OFFSET, HomeStyle.DAYLIGHT, HomeStyle.ORBIT, HomeStyle.STRATA -> null
         HomeStyle.MATRIX_TERMINAL, HomeStyle.AMBER_CRT, HomeStyle.CYBER_TERMINAL, HomeStyle.UNIX_MINIMAL,
         HomeStyle.RETRO_SYSTEM, HomeStyle.DOS_CLASSIC -> null
+        HomeStyle.DOT_WIDGETS, 
+        HomeStyle.BRUTAL_POSTER -> null
         HomeStyle.DAILY_FEED -> TopPickForm({ 164.dp }, 1f, RoundedCornerShape(12.dp), spacing = 14.dp, captionBelow = true, header = header)
         HomeStyle.SIGNATURE -> TopPickForm({ 168.dp }, 0.75f, arch(168.dp), header = header)
         HomeStyle.CINEMATIC -> TopPickForm({ 248.dp }, 248f / 148f, RoundedCornerShape(14.dp), header = header)
@@ -245,8 +248,12 @@ internal fun LazyListScope.veloraShelves(
         }
         return
     }
+    val dot = style.line == com.music.bitchord.ui.velora.DesignLine.DOT
+    val recents = if (dot) shelves.firstOrNull { it.isRecents() } else null
     shelves.forEachIndexed { index, shelf ->
         if (index == 1 && onMoodSlot != null) onMoodSlot()
+        // Dot Matrix draws Recents inside its opening.
+        if (dot && index > 0 && shelf.isRecents()) return@forEachIndexed
         item(key = "velora-" + shelf.title + index, contentType = style.raw + (if (index == heroIndex) "-hero" else "-row")) {
             val open: (ShelfItem) -> Unit = { onItemClick(it, shelf.title) }
             BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -254,7 +261,9 @@ internal fun LazyListScope.veloraShelves(
                 when {
                     shelf.items.isEmpty() -> Unit
                     shelf.layout == ShelfLayout.VIDEO && style != HomeStyle.DAILY_FEED -> Shelf(shelf, open, onItemLongPress)
-                    index == heroIndex && !shelf.isRecents() -> StyledHero(style, shelf, width, open, onItemLongPress)
+                    index == heroIndex && !shelf.isRecents() -> androidx.compose.runtime.CompositionLocalProvider(LocalHomeRecent provides recents) {
+                        StyledHero(style, shelf, width, open, onItemLongPress)
+                    }
                     else -> StyledRow(style, shelf, index, width, open, onItemLongPress)
                 }
             }
@@ -299,6 +308,7 @@ internal fun HomeStudioSectionView(
 
 @Composable
 private fun StyledRow(style: HomeStyle, shelf: HomeShelf, index: Int, width: Dp, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
+    style.line?.let { return LineShelfRow(it, shelf, open, hold) }
     if (style.isConcept) return ConceptRow(style, shelf, index, width, open, hold)
     if (style.isTerminal) return TerminalShelfSection(style, shelf, width, open, hold)
     if (style == HomeStyle.DAILY_FEED) return DailyFeedRow(shelf, width, open, hold)
@@ -546,6 +556,7 @@ private fun BentoBlock(items: List<ShelfItem>, mirrored: Boolean, width: Dp, ope
 
 @Composable
 private fun StyledHero(style: HomeStyle, shelf: HomeShelf, width: Dp, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
+    style.line?.let { return LineHomeHero(it, shelf, width, open, hold) }
     if (style.isConcept) return ConceptHero(style, shelf, width, open, hold)
     if (style.isTerminal) return TerminalHero(style, shelf, width, open, hold)
     if (style == HomeStyle.DAILY_FEED) return DailyFeedHero(shelf, width, open, hold)
@@ -767,6 +778,7 @@ internal fun VeloraLibraryRow(
     leading: (@Composable () -> Unit)?,
 ) {
     if (style.terminalLook != null) return TerminalLibraryShelf(style, items, open, hold, leading)
+    style.line?.let { return LineLibraryShelf(it, items, open, hold, leading) }
     val tokens = LocalVeloraTokens.current
     when (style) {
         com.music.bitchord.ui.velora.LibraryAppearance.INDEX -> Column {

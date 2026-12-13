@@ -224,6 +224,10 @@ fun DrawScope.drawVeloraBackground(spec: BackgroundSpec) {
         lamp(0.68f, 0.8f, 1.05f, 0.9f)
         return
     }
+    spec.background.line?.let { line ->
+        drawLineBackdrop(line, spec.dark, 0.4f + 0.6f * spec.tuning.intensity)
+        return
+    }
     when (spec.background) {
         AppBackground.THEME_CANVAS, AppBackground.PURE_BLACK -> Unit
         AppBackground.MY_PHOTO -> {

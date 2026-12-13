@@ -56,6 +56,8 @@ enum class HomeSectionStyle(val raw: String, val title: String, val layout: Home
     @SerialName("daylight") L_DAYLIGHT("daylight", "Daylight", HomeStyle.DAYLIGHT),
     @SerialName("orbit") L_ORBIT("orbit", "Orbit", HomeStyle.ORBIT),
     @SerialName("strata") L_STRATA("strata", "Strata", HomeStyle.STRATA),
+    @SerialName("dotWidgets") L_DOT_WIDGETS("dotWidgets", "Dot Matrix", HomeStyle.DOT_WIDGETS),
+    @SerialName("brutalPoster") L_BRUTAL_POSTER("brutalPoster", "Neo Brutalism", HomeStyle.BRUTAL_POSTER),
     @SerialName("radioDial") L_RADIO_DIAL("radioDial", "Radio Dial", HomeStyle.RADIO_DIAL),
     @SerialName("polaroidWall") L_POLAROID_WALL("polaroidWall", "Polaroid Wall", HomeStyle.POLAROID_WALL),
     @SerialName("nativeElegance") L_NATIVE_ELEGANCE("nativeElegance", "Native Elegance", HomeStyle.NATIVE_ELEGANCE),

@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.velora.line
+import com.music.bitchord.ui.velora.lineSurface
 import com.music.bitchord.ui.velora.miniStyle
 import com.music.bitchord.ui.velora.terminalLook
 import com.music.bitchord.R
@@ -393,6 +395,8 @@ fun MiniPlayer(
     val barsKit = com.music.bitchord.ui.velora.barsTerminalKit()
     val terminal = miniStyle.terminalLook?.let { com.music.bitchord.ui.velora.terminalKit(it) } ?: barsKit
     val terminalStyle = terminal?.let { miniStyle.takeIf { chosen -> chosen.terminalLook != null } ?: it.look.miniStyle }
+    // A design line's bar is made of the line's own card.
+    val line = if (terminal == null) miniStyle.line else null
     val tint = if (terminal == null && miniStyle == com.music.bitchord.ui.velora.MiniPlayerStyle.ARTWORK_TINTED) {
         com.music.bitchord.ui.theme.rememberArtworkPalette(song.thumbnailUrl, dark = true).background
     } else null
@@ -406,7 +410,11 @@ fun MiniPlayer(
         com.music.bitchord.ui.velora.MiniPlayerStyle.CAPSULE -> BAR_GUTTER + 56.dp
         else -> BAR_GUTTER
     }
-    val artCorner = if (terminal != null) 0.dp else ART_CORNER
+    val artCorner = when {
+        terminal != null || line == com.music.bitchord.ui.velora.DesignLine.BRUTAL -> 0.dp
+        line == com.music.bitchord.ui.velora.DesignLine.DOT -> 20.dp
+        else -> ART_CORNER
+    }
     com.music.bitchord.ui.velora.TerminalTheme(terminal) {
     Box(
         modifier = modifier
@@ -425,9 +433,17 @@ fun MiniPlayer(
                 locked = controlsLocked,
                 onBlocked = onBlockedControl,
             )
-            .clip(shape)
+            // A line's surface shapes itself, and Neo Brutalism's shadow reaches past the bar.
+            .then(if (line == null) Modifier.clip(shape) else Modifier)
             .then(
-                if (terminal != null) {
+                if (line != null) {
+                    Modifier.lineSurface(
+                        line,
+                        radius = if (line == com.music.bitchord.ui.velora.DesignLine.DOT) 32.dp else null,
+                        // Solid: the page scrolls under this bar, and must not show through its words.
+                        fill = MaterialTheme.colorScheme.surfaceVariant,
+                    )
+                } else if (terminal != null) {
                     Modifier.background(terminal.paper)
                 } else if (tint != null) {
                     Modifier.background(tint)
@@ -440,10 +456,12 @@ fun MiniPlayer(
                     )
                 },
             )
-            .border(
+            .then(
+                if (line != null) Modifier else Modifier.border(
                 if (terminalStyle == com.music.bitchord.ui.velora.MiniPlayerStyle.TITLE_BAR) 2.dp else if (terminal != null) 1.dp else 0.5.dp,
                 terminal?.ink ?: Color.White.copy(alpha = 0.10f),
                 shape,
+                ),
             )
             // Deliberately silent: the whole bar is the target, so it catches
             // stray taps meant for the page behind it, and the sheet rising is
@@ -504,7 +522,7 @@ fun MiniPlayer(
                 // out at its end, as on the glass bar's mini player.
                 ExplicitSongTitle(
                     song = song,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = line?.let { MaterialTheme.typography.titleMedium.copy(fontFamily = it.font) } ?: MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                     badgeColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     fadeOverflow = true,
