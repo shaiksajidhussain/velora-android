@@ -55,6 +55,12 @@ fun conceptHome(
         val shelf = (library as? UiState.Success)?.data?.shelves?.firstOrNull { it.title == title }
         if (shelf != null) onRoute(AppRoute.LibraryShowAll(shelf)) else onTab(TAB_LIBRARY)
     }
+    // Dot Matrix counts what is in the library on its doors.
+    val homeStyle = VeloraAppearance.homeStyle.collectAsStateWithLifecycle().value
+    LaunchedEffect(homeStyle.line == DesignLine.DOT, account?.name) {
+        if (homeStyle.line == DesignLine.DOT && viewModel.library.value !is UiState.Success) viewModel.loadLibrary()
+    }
+    val page = (library as? UiState.Success)?.data
     return ConceptHome(
         name = account?.name,
         avatar = account?.thumbnailUrl,
@@ -80,6 +86,9 @@ fun conceptHome(
         onJam = { onRoute(AppRoute.ListenTogether) },
         onOpenPlayer = PlayerDeepLink::request,
         downloads = saved.size,
+        // The library page holds the first hundred liked songs; a full one only says "at least".
+        likedCount = page?.likedSongs?.size?.takeIf { it > 0 }?.let { if (it >= 100) "100+" else "$it" },
+        playlists = page?.shelves?.firstOrNull { it.title == "Playlists" }?.items?.size,
         jamMembers = party.members.size.takeIf { party.inParty },
         progress = {
             (controller?.currentPosition ?: 0L).coerceAtLeast(0L) to (controller?.duration ?: 0L).coerceAtLeast(0L)

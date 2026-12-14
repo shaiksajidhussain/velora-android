@@ -138,6 +138,9 @@ class ConceptHome(
     val onJam: () -> Unit = {},
     val onOpenPlayer: () -> Unit = {},
     val downloads: Int = 0,
+    /** Liked songs and playlists in the library, or null until it has loaded. */
+    val likedCount: String? = null,
+    val playlists: Int? = null,
     /** Who is in the Jam, or null outside one. */
     val jamMembers: Int? = null,
 )

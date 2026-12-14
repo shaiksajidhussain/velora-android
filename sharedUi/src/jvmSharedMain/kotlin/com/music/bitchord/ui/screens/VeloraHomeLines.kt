@@ -50,8 +50,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.StrokeCap
@@ -91,8 +89,6 @@ private val ink: Color @Composable get() = MaterialTheme.colorScheme.onBackgroun
 private val quiet: Color @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
 private val accent: Color @Composable get() = MaterialTheme.colorScheme.primary
 
-private val Greyscale = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
-
 /** A cover in the line's cut. */
 @Composable
 internal fun LineCover(line: DesignLine, url: String?, modifier: Modifier, corner: Dp = 10.dp, px: Int = CARD_ART_PX) {
@@ -103,7 +99,6 @@ internal fun LineCover(line: DesignLine, url: String?, modifier: Modifier, corne
     ) {
         AsyncImage(
             model = url.artworkAt(px), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
-            colorFilter = if (line.greyscale) Greyscale else null,
         )
     }
 }

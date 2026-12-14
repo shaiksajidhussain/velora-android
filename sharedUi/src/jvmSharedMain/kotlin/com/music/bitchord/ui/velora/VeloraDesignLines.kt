@@ -72,8 +72,6 @@ enum class DesignLine(val title: String) {
     val miniPlayer: MiniPlayerStyle get() = listOf(MiniPlayerStyle.DISC_PILL, MiniPlayerStyle.STICKER_BAR)[ordinal]
     val background: AppBackground get() = listOf(AppBackground.DOT_FIELD, AppBackground.GRID_PAPER)[ordinal]
 
-    /** Covers are drained of colour. */
-    val greyscale: Boolean get() = this == DOT
 
     val font: FontFamily get() = FontFamily.Default
 }

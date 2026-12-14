@@ -1,11 +1,15 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.Canvas
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.rounded.SkipPrevious
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.draw.drawBehind
 import com.music.bitchord.ui.velora.line
 import com.music.bitchord.ui.velora.lineSurface
 import com.music.bitchord.ui.velora.miniStyle
@@ -448,6 +452,18 @@ fun MiniPlayer(
                         radius = if (line == com.music.bitchord.ui.velora.DesignLine.DOT) 32.dp else null,
                         // Solid: the page scrolls under this bar, and must not show through its words.
                         fill = MaterialTheme.colorScheme.surfaceVariant,
+                    ).then(
+                        if (line == com.music.bitchord.ui.velora.DesignLine.DOT) {
+                            Modifier.border(1.2.dp, MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f), RoundedCornerShape(32.dp))
+                                .semantics {
+                                    customActions = listOf(
+                                        CustomAccessibilityAction("Next") { if (!controlsLocked) onNext(); true },
+                                        CustomAccessibilityAction("Previous") { if (!controlsLocked) onPrevious(); true },
+                                    )
+                                }
+                        } else {
+                            Modifier
+                        },
                     )
                 } else if (terminal != null) {
                     Modifier.background(terminal.paper)
@@ -539,22 +555,10 @@ fun MiniPlayer(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            // Dot Matrix has all three controls, play ringed in dots.
+            // Dot Matrix shows a level meter and one ringed play key; a swipe skips.
             val dotted = line == com.music.bitchord.ui.velora.DesignLine.DOT
             if (dotted) {
-                IconButton(
-                    onClick = {
-                        haptics.play(Haptic.SkipPrevious)
-                        onPrevious()
-                    },
-                    enabled = !controlsLocked,
-                    modifier = Modifier.size(GLYPH_SLOT),
-                ) {
-                    Icon(
-                        Icons.Rounded.SkipPrevious, "Previous",
-                        tint = MaterialTheme.colorScheme.onBackground.copy(alpha = if (controlsLocked) 0.3f else 1f),
-                    )
-                }
+                DotBarLevels(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onBackground)
                 Spacer(Modifier.width(TRANSPORT_GAP))
             }
             if (isLoading) {
@@ -572,7 +576,7 @@ fun MiniPlayer(
                         playPauseMotion.onTap()
                         onPlayPause()
                     },
-                    modifier = Modifier.size(GLYPH_SLOT).then(if (dotted) Modifier.dottedRing(MaterialTheme.colorScheme.onBackground) else Modifier),
+                    modifier = Modifier.size(GLYPH_SLOT).then(if (dotted) Modifier.border(1.5.dp, MaterialTheme.colorScheme.onBackground, CircleShape) else Modifier),
                 ) {
                     PlayerPlayPauseGlyph(
                         motion = playPauseMotion,
@@ -586,34 +590,44 @@ fun MiniPlayer(
                     )
                 }
             }
-            Spacer(Modifier.width(TRANSPORT_GAP))
-            // Faded and inert rather than removed while the host holds the
-            // controls, so the bar keeps its shape — see [controlsLocked].
-            IconButton(
-                onClick = {
-                    haptics.play(Haptic.SkipNext)
-                    nextMotion.onTap()
-                    onNext()
-                },
-                enabled = !controlsLocked,
-                modifier = Modifier.size(GLYPH_SLOT),
-            ) {
-                MiniPlayerNextGlyph(
-                    motion = nextMotion,
-                    tint = MaterialTheme.colorScheme.onBackground
-                        .copy(alpha = if (controlsLocked) 0.3f else 1f),
-                )
+            if (!dotted) {
+                Spacer(Modifier.width(TRANSPORT_GAP))
+                // Faded and inert rather than removed while the host holds the
+                // controls, so the bar keeps its shape — see [controlsLocked].
+                IconButton(
+                    onClick = {
+                        haptics.play(Haptic.SkipNext)
+                        nextMotion.onTap()
+                        onNext()
+                    },
+                    enabled = !controlsLocked,
+                    modifier = Modifier.size(GLYPH_SLOT),
+                ) {
+                    MiniPlayerNextGlyph(
+                        motion = nextMotion,
+                        tint = MaterialTheme.colorScheme.onBackground
+                            .copy(alpha = if (controlsLocked) 0.3f else 1f),
+                    )
+                }
             }
         }
     }
     }
 }
 
-private fun Modifier.dottedRing(ink: Color) = drawBehind {
-    drawCircle(
-        ink, size.minDimension / 2 - 1.dp.toPx(),
-        style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(1f, 5.dp.toPx()))),
-    )
+/** Dot Matrix's still level meter, red through the middle. */
+@Composable
+private fun DotBarLevels(accent: Color, ink: Color) {
+    Canvas(Modifier.size(48.dp, 30.dp)) {
+        listOf(3, 8, 6, 14, 22, 30, 24, 12, 16, 5).forEachIndexed { index, height ->
+            drawRoundRect(
+                if (index in 3..7) accent else ink,
+                topLeft = Offset((index * 5).dp.toPx(), (size.height - height.dp.toPx()) / 2),
+                size = Size(2.2.dp.toPx(), height.dp.toPx()),
+                cornerRadius = CornerRadius(1.1.dp.toPx()),
+            )
+        }
+    }
 }
 
 @Composable
