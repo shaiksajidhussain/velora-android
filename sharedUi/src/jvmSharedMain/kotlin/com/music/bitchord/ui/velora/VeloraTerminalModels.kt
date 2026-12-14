@@ -83,17 +83,6 @@ val HomeStyle.terminalLook: TerminalLook?
 
 val HomeStyle.isTerminal: Boolean get() = terminalLook != null
 
-val PlayerStyle.terminalLook: TerminalLook?
-    get() = when (this) {
-        PlayerStyle.PROCESS_MONITOR -> TerminalLook.MATRIX
-        PlayerStyle.SCOPE -> TerminalLook.AMBER
-        PlayerStyle.MAN_PAGE -> TerminalLook.UNIX
-        PlayerStyle.MEDIA_WINDOW -> TerminalLook.RETRO
-        else -> null
-    }
-
-val PlayerStyle.isTerminal: Boolean get() = terminalLook != null
-
 val LibraryAppearance.terminalLook: TerminalLook?
     get() = when (this) {
         LibraryAppearance.DIRECTORY_TREE -> TerminalLook.MATRIX
@@ -121,13 +110,16 @@ val TerminalLook.miniStyle: MiniPlayerStyle
     }
 
 /** The Terminal collection as one-tap looks, beside the Experience Packs (iOS: RetroStyle). */
-enum class RetroStyle(val home: HomeStyle, val player: PlayerStyle, val library: LibraryAppearance, val theme: ThemeId) {
-    MATRIX(HomeStyle.MATRIX_TERMINAL, PlayerStyle.PROCESS_MONITOR, LibraryAppearance.DIRECTORY_TREE, ThemeId.TERMINAL_GREEN),
-    AMBER(HomeStyle.AMBER_CRT, PlayerStyle.SCOPE, LibraryAppearance.DIRECTORY_TREE, ThemeId.TERMINAL_AMBER),
-    CYBER(HomeStyle.CYBER_TERMINAL, PlayerStyle.PROCESS_MONITOR, LibraryAppearance.DIRECTORY_TREE, ThemeId.TERMINAL_CYAN),
-    UNIX(HomeStyle.UNIX_MINIMAL, PlayerStyle.MAN_PAGE, LibraryAppearance.SORTABLE_TABLE, ThemeId.TERMINAL_PAPER),
-    RETRO(HomeStyle.RETRO_SYSTEM, PlayerStyle.MEDIA_WINDOW, LibraryAppearance.DESKTOP_FOLDERS, ThemeId.TERMINAL_BEIGE),
-    DOS(HomeStyle.DOS_CLASSIC, PlayerStyle.PROCESS_MONITOR, LibraryAppearance.DIRECTORY_TREE, ThemeId.TERMINAL_DOS);
+enum class RetroStyle(val home: HomeStyle, val library: LibraryAppearance, val theme: ThemeId) {
+    MATRIX(HomeStyle.MATRIX_TERMINAL, LibraryAppearance.DIRECTORY_TREE, ThemeId.TERMINAL_GREEN),
+    AMBER(HomeStyle.AMBER_CRT, LibraryAppearance.DIRECTORY_TREE, ThemeId.TERMINAL_AMBER),
+    CYBER(HomeStyle.CYBER_TERMINAL, LibraryAppearance.DIRECTORY_TREE, ThemeId.TERMINAL_CYAN),
+    UNIX(HomeStyle.UNIX_MINIMAL, LibraryAppearance.SORTABLE_TABLE, ThemeId.TERMINAL_PAPER),
+    RETRO(HomeStyle.RETRO_SYSTEM, LibraryAppearance.DESKTOP_FOLDERS, ThemeId.TERMINAL_BEIGE),
+    DOS(HomeStyle.DOS_CLASSIC, LibraryAppearance.DIRECTORY_TREE, ThemeId.TERMINAL_DOS);
 
     val title: String get() = home.title
+
+    /** A Retro Style keeps the standard full-screen player. */
+    val player: PlayerStyle get() = PlayerStyle.default
 }

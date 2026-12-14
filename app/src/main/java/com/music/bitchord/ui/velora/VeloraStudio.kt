@@ -1945,7 +1945,6 @@ private fun DrawScope.homeSketch(st: HomeStyle, k: Sketch) {
 }
 
 private fun DrawScope.playerSketch(st: PlayerStyle, k: Sketch) {
-    st.terminalLook?.let { return terminalSketch(it) }
     st.line?.let { return lineSketch(it, 1, k) }
     val (a, t, s) = Triple(k.accent, k.tile, k.strong)
     val u = size.width
@@ -2003,7 +2002,6 @@ private fun DrawScope.playerSketch(st: PlayerStyle, k: Sketch) {
             lines(s, 0.1f, 1.06f, 2, 0.5f)
             repeat(3) { box(t, 0.12f + it * 0.27f, 1.34f, 0.22f, 0.16f, 0.06f) }
         }
-        PlayerStyle.PROCESS_MONITOR, PlayerStyle.SCOPE, PlayerStyle.MAN_PAGE, PlayerStyle.MEDIA_WINDOW -> Unit
         PlayerStyle.DOT_TURNTABLE, PlayerStyle.BRUTAL_SLAB -> Unit
     }
 }

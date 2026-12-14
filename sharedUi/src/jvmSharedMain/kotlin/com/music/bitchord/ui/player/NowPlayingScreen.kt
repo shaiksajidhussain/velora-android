@@ -4808,9 +4808,9 @@ fun NowPlayingScreen(
             }
         }
             // VELORA: Hide Controls (iOS's immersive player): only the artwork, until a tap.
-        // VELORA's terminal players cover the artwork page; lyrics and the queue stay the app's own.
+        // VELORA's design-line players cover the artwork page; lyrics and the queue stay the app's own.
         val designLine = velora.style.line
-        if (velora.style.isTerminal || designLine != null) {
+        if (designLine != null) {
             val state = TerminalPlayerState(
                 song, isPlaying, position, durationMs, queue, queueIndex, repeatMode, shuffleEnabled,
                 likeStatus == LikeStatus.LIKE, controlsLocked, onToggleLike, onPlayPause, onNext, onPrevious,
@@ -4818,16 +4818,12 @@ fun NowPlayingScreen(
                 onOpenAppearance,
             )
             val covering = !lyricsOpen && !queueOpen && !videoFullscreen
-            if (designLine != null) {
-                // Fades away over the player's own collapse into lyrics or the queue, and back.
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = covering,
-                    enter = fadeIn(tween(320, delayMillis = 80)),
-                    exit = fadeOut(tween(240)),
-                ) { LinePlayer(designLine, state) }
-            } else if (covering) {
-                TerminalPlayer(velora.style, state)
-            }
+            // Fades away over the player's own collapse into lyrics or the queue, and back.
+            androidx.compose.animation.AnimatedVisibility(
+                visible = covering,
+                enter = fadeIn(tween(320, delayMillis = 80)),
+                exit = fadeOut(tween(240)),
+            ) { LinePlayer(designLine, state) }
         }
         if (velora.hideControls && !videoFullscreen) VeloraImmersiveArtwork(remoteArt)
     }

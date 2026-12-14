@@ -134,10 +134,6 @@ enum class PlayerStyle(val raw: String, val title: String, val summary: String) 
     ORBIT_GLASS("orbitGlass", "Orbit Glass", "A round cover in a glass ring of progress, the next and last songs either side."),
     PORTRAIT_CINEMA("portraitCinema", "Portrait Cinema", "A tall poster of the cover, a round play key and the current lyric beneath."),
     SOFT_TOUCH("softTouch", "Soft Touch", "Sculpted, soft-shadowed surfaces in pastel or your theme's colours."),
-    PROCESS_MONITOR("processMonitor", "Process Monitor", "The song as a running process, with the queue as a process list."),
-    SCOPE("scope", "Scope", "An amber oscilloscope trace over the controls. The trace is a still drawing."),
-    MAN_PAGE("manPage", "Man Page", "The song written up like a manual page."),
-    MEDIA_WINDOW("mediaWindow", "Media Window", "A desktop media player in a window, with Up Next in another."),
     DOT_TURNTABLE("dotTurntable", "Dot Turntable", "A record with a red stylus and pixel progress."),
     BRUTAL_SLAB("brutalSlab", "Slab Keys", "A boxed cover, a huge title and three slab keys.");
 

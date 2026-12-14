@@ -95,7 +95,7 @@ private fun <T> pickerOrder(all: List<T>, first: T, line: (T) -> DesignLine?): L
 }
 
 val homePickerOrder: List<HomeStyle> get() = pickerOrder(HomeStyle.entries.filter { !it.isTerminal }, HomeStyle.default) { it.line }
-val playerPickerOrder: List<PlayerStyle> get() = pickerOrder(PlayerStyle.entries.filter { !it.isTerminal }, PlayerStyle.default) { it.line }
+val playerPickerOrder: List<PlayerStyle> get() = pickerOrder(PlayerStyle.entries, PlayerStyle.default) { it.line }
 val libraryPickerOrder: List<LibraryAppearance> get() = pickerOrder(LibraryAppearance.entries, LibraryAppearance.entries.first()) { it.line }
 /** Packs built around one Home design and its own light; they sit beside Essential. */
 val homePacks: List<ExperiencePack> get() = listOf(ExperiencePack.MONTHLY_PULSE, ExperiencePack.SOUND_INDEX, ExperiencePack.DAYLIGHT)

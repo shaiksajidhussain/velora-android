@@ -35,7 +35,7 @@ class VeloraAppearanceTest {
         assertEquals(HomeStyle.SIGNATURE, HomeStyle.entries.last())
         assertEquals(HomeStyle.COVERFLOW, HomeStyle.entries.first())
         assertEquals(HomeStyle.MONTHLY_PULSE, HomeStyle.default)
-        assertEquals(19, PlayerStyle.entries.size)
+        assertEquals(15, PlayerStyle.entries.size)
         assertEquals(11, LibraryAppearance.entries.size)
         assertEquals(9, ProgressStyle.entries.size)
         assertEquals(10, MiniPlayerStyle.entries.size)
