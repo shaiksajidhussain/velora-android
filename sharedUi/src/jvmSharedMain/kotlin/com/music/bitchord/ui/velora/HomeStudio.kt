@@ -55,7 +55,6 @@ enum class HomeSectionStyle(val raw: String, val title: String, val layout: Home
     @SerialName("offset") L_OFFSET("offset", "Offset", HomeStyle.OFFSET),
     @SerialName("daylight") L_DAYLIGHT("daylight", "Daylight", HomeStyle.DAYLIGHT),
     @SerialName("orbit") L_ORBIT("orbit", "Orbit", HomeStyle.ORBIT),
-    @SerialName("strata") L_STRATA("strata", "Strata", HomeStyle.STRATA),
     @SerialName("dotWidgets") L_DOT_WIDGETS("dotWidgets", "Dot Matrix", HomeStyle.DOT_WIDGETS),
     @SerialName("brutalPoster") L_BRUTAL_POSTER("brutalPoster", "Neo Brutalism", HomeStyle.BRUTAL_POSTER),
     @SerialName("radioDial") L_RADIO_DIAL("radioDial", "Radio Dial", HomeStyle.RADIO_DIAL),
@@ -68,7 +67,6 @@ enum class HomeSectionStyle(val raw: String, val title: String, val layout: Home
     @SerialName("topPicks") L_TOP_PICKS("topPicks", "Top Picks", HomeStyle.TOP_PICKS),
     @SerialName("quickPicks") L_QUICK_PICKS("quickPicks", "Quick Picks", HomeStyle.QUICK_PICKS),
     @SerialName("shortcutGrid") L_SHORTCUT_GRID("shortcutGrid", "Shortcut Grid", HomeStyle.SHORTCUT_GRID),
-    @SerialName("moodGradient") L_MOOD_GRADIENT("moodGradient", "Mood Gradient", HomeStyle.MOOD_GRADIENT),
     @SerialName("storyRings") L_STORY_RINGS("storyRings", "Story Rings", HomeStyle.STORY_RINGS),
     @SerialName("neonNight") L_NEON_NIGHT("neonNight", "Neon Night", HomeStyle.NEON_NIGHT),
     @SerialName("dailyMixTiles") L_DAILY_MIX_TILES("dailyMixTiles", "Daily Mix Tiles", HomeStyle.DAILY_MIX_TILES),
@@ -88,10 +86,6 @@ enum class HomeSectionStyle(val raw: String, val title: String, val layout: Home
     @SerialName("filmStrip") L_FILM_STRIP("filmStrip", "Film Strip", HomeStyle.FILM_STRIP),
     @SerialName("bookshelf") L_BOOKSHELF("bookshelf", "Bookshelf", HomeStyle.BOOKSHELF),
     @SerialName("spotlight") L_SPOTLIGHT("spotlight", "Spotlight", HomeStyle.SPOTLIGHT),
-    @SerialName("chapters") L_CHAPTERS("chapters", "Chapters", HomeStyle.CHAPTERS),
-    @SerialName("typeset") L_TYPESET("typeset", "Typeset", HomeStyle.TYPESET),
-    @SerialName("glassGallery") L_GLASS_GALLERY("glassGallery", "Glass Gallery", HomeStyle.GLASS_GALLERY),
-    @SerialName("signature") L_SIGNATURE("signature", "VELORA Signature", HomeStyle.SIGNATURE),
     ;
 
     companion object {

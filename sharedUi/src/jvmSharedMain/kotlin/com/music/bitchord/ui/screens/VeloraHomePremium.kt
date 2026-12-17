@@ -69,20 +69,17 @@ import kotlin.math.abs
 // on a clock.
 //
 // - Spotlight: one shelf at a time. Tabs switch shelves; the covers page under a light on a stage.
-// - Chapters: every shelf a numbered chapter, and the page settles on a chapter's opening.
-// - Typeset: titles set large like a type specimen; the covers are small plates beside them.
-// - Glass Gallery: every shelf on a glass slab tinted by its own cover, two rows deep.
 
 private val Gutter = 20.dp
 
 internal val HomeStyle.isPremium: Boolean
-    get() = this == HomeStyle.SPOTLIGHT || this == HomeStyle.CHAPTERS || this == HomeStyle.TYPESET || this == HomeStyle.GLASS_GALLERY
+    get() = this == HomeStyle.SPOTLIGHT
 
 /** Spotlight draws the whole feed itself: its tabs need every shelf. */
 internal val HomeStyle.drawsWholeFeed: Boolean get() = this == HomeStyle.SPOTLIGHT
 
-/** Chapters settles the page on each shelf's opening. */
-val HomeStyle.snapsToShelves: Boolean get() = this == HomeStyle.CHAPTERS
+/** No layout settles the page on a shelf's opening any more; every one scrolls freely. */
+val HomeStyle.snapsToShelves: Boolean get() = false
 
 @Composable
 private fun Plate(url: String?, px: Int, modifier: Modifier) {
@@ -105,22 +102,6 @@ private fun PremiumHeader(style: HomeStyle, shelf: HomeShelf, index: Int) {
     val title = localizeShelfTitle(shelf.title)
     Column(Modifier.fillMaxWidth().padding(horizontal = Gutter).padding(top = 10.dp, bottom = 12.dp)) {
         when (style) {
-            HomeStyle.CHAPTERS -> Row(verticalAlignment = Alignment.Bottom) {
-                Text("%02d".format(index + 1), color = accent, style = displayStyle(68.sp, FontWeight.Thin))
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.padding(bottom = 10.dp)) {
-                    Eyebrow("Chapter ${index + 1}", color = secondary)
-                    Text(title, color = onBg, style = displayStyle(26.sp, FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-            }
-            HomeStyle.TYPESET -> {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("%02d".format(index + 1), color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                    Box(Modifier.padding(horizontal = 8.dp).weight(1f).height(0.75.dp).background(onBg.copy(alpha = 0.4f)))
-                    if (shelf.subtitle.isNotBlank()) Text(shelf.subtitle.uppercase(), color = secondary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                }
-                Text(title, color = onBg, fontSize = 34.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.8).sp, lineHeight = 36.sp, maxLines = 2)
-            }
             else -> Text(title, color = onBg, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
     }
@@ -132,9 +113,6 @@ private fun PremiumHeader(style: HomeStyle, shelf: HomeShelf, index: Int) {
 internal fun PremiumRow(style: HomeStyle, shelf: HomeShelf, index: Int, width: Dp, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
     Column(Modifier.padding(bottom = 26.dp)) {
         when (style) {
-            HomeStyle.CHAPTERS -> ChapterBlock(shelf, index, width, lead = false, open, hold)
-            HomeStyle.TYPESET -> TypesetBlock(shelf, index, open, hold)
-            HomeStyle.GLASS_GALLERY -> GlassSlab(shelf, width, tall = false, open, hold)
             else -> { PremiumHeader(style, shelf, index); PlainRow(shelf.items, open, hold) }
         }
     }
@@ -144,148 +122,7 @@ internal fun PremiumRow(style: HomeStyle, shelf: HomeShelf, index: Int, width: D
 internal fun PremiumHero(style: HomeStyle, shelf: HomeShelf, width: Dp, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
     Column(Modifier.padding(bottom = 26.dp)) {
         when (style) {
-            HomeStyle.CHAPTERS -> ChapterBlock(shelf, 0, width, lead = true, open, hold)
-            HomeStyle.TYPESET -> Poster(shelf, width, open, hold)
-            HomeStyle.GLASS_GALLERY -> GlassSlab(shelf, width, tall = true, open, hold)
             else -> { PremiumHeader(style, shelf, 0); PlainRow(shelf.items, open, hold) }
-        }
-    }
-}
-
-@Composable
-private fun ChapterBlock(shelf: HomeShelf, index: Int, width: Dp, lead: Boolean, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
-    val inner = width - Gutter * 2
-    val onBg = MaterialTheme.colorScheme.onBackground
-    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
-    val accent = LocalVeloraTheme.current.accentColor
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.padding(horizontal = Gutter).fillMaxWidth().height(0.75.dp).background(onBg.copy(alpha = 0.18f)))
-        PremiumHeader(HomeStyle.CHAPTERS, shelf, index)
-        shelf.items.firstOrNull()?.let { first ->
-            Column(Modifier.padding(horizontal = Gutter).tap(first, open, hold)) {
-                Plate(first.thumbnailUrl, HEADER_ART_PX, Modifier.size(inner, if (lead) inner else inner * 0.6f).clip(RoundedCornerShape(20.dp)))
-                Spacer(Modifier.height(8.dp))
-                Text(first.title, color = onBg, style = displayStyle(if (lead) 24.sp else 20.sp, FontWeight.SemiBold), maxLines = 2)
-                val sub = localizeCardSubtitle(first.subtitle)
-                if (sub.isNotBlank()) Text(sub, color = secondary, fontSize = 14.sp, fontStyle = FontStyle.Italic, maxLines = 1)
-            }
-        }
-        val rest = shelf.items.drop(1).take(3)
-        if (rest.isNotEmpty()) {
-            val side = (inner - 20.dp) / 3
-            Row(Modifier.padding(horizontal = Gutter), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                rest.forEachIndexed { position, item ->
-                    Column(Modifier.width(side).tap(item, open, hold)) {
-                        Plate(item.thumbnailUrl, CARD_ART_PX, Modifier.size(side).clip(RoundedCornerShape(12.dp)))
-                        Text("${index + 1}.${position + 2}", color = accent, fontSize = 10.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(top = 5.dp))
-                        Text(item.title, color = onBg, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun TypesetBlock(shelf: HomeShelf, index: Int, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?, header: Boolean = true) {
-    val onBg = MaterialTheme.colorScheme.onBackground
-    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
-    Column {
-        if (header) PremiumHeader(HomeStyle.TYPESET, shelf, index)
-        shelf.items.take(6).forEachIndexed { position, item ->
-            Column(Modifier.fillMaxWidth().tap(item, open, hold)) {
-                Row(Modifier.padding(horizontal = Gutter, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("%02d".format(position + 1), color = secondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace, modifier = Modifier.width(26.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            item.title, color = onBg, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                            fontSize = if (position == 0) 30.sp else 24.sp, lineHeight = if (position == 0) 32.sp else 26.sp,
-                            fontWeight = if (position == 0) FontWeight.ExtraBold else FontWeight.SemiBold,
-                            fontFamily = if (index % 2 == 0) FontFamily.Serif else null,
-                        )
-                        val sub = localizeCardSubtitle(item.subtitle)
-                        if (sub.isNotBlank()) Text(sub, color = secondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    Plate(item.thumbnailUrl, ROW_ART_PX, Modifier.size(46.dp).clip(RoundedCornerShape(6.dp)))
-                }
-                Box(Modifier.padding(horizontal = Gutter).fillMaxWidth().height(0.5.dp).background(onBg.copy(alpha = 0.12f)))
-            }
-        }
-    }
-}
-
-/** Typeset's opening: the lead title set as a poster, the cover a plate under it, then the shelf. */
-@Composable
-private fun Poster(shelf: HomeShelf, width: Dp, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
-    val inner = width - Gutter * 2
-    val first = shelf.items.first()
-    val accent = LocalVeloraTheme.current.accentColor
-    val onBg = MaterialTheme.colorScheme.onBackground
-    Column {
-        Column(Modifier.padding(horizontal = Gutter).padding(bottom = 16.dp).tap(first, open, hold)) {
-            Eyebrow(localizeShelfTitle(shelf.title), color = accent)
-            Text(first.title, color = onBg, style = displayStyle(52.sp, FontWeight.Black).copy(lineHeight = 54.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.Bottom) {
-                Plate(first.thumbnailUrl, HEADER_ART_PX, Modifier.size(inner * 0.36f).clip(RoundedCornerShape(8.dp)))
-                Spacer(Modifier.width(12.dp))
-                Column {
-                    val sub = localizeCardSubtitle(first.subtitle)
-                    if (sub.isNotBlank()) Text(sub, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 18.sp, fontStyle = FontStyle.Italic, maxLines = 2)
-                    Text("▶  Play", color = accent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-        if (shelf.items.size > 1) TypesetBlock(shelf.copy(items = shelf.items.drop(1)), 0, open, hold)
-    }
-}
-
-/**
- * Glass Gallery: a slab of glass over the shelf's first cover (a small, soft copy: on Android 12 and
- * later the blur is a one-off render effect, never animated), the shelf in two rows that slide sideways.
- */
-@Composable
-private fun GlassSlab(shelf: HomeShelf, width: Dp, tall: Boolean, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
-    val shape = RoundedCornerShape(30.dp)
-    val side = if (tall) 118.dp else 96.dp
-    Box(
-        Modifier.padding(horizontal = Gutter).fillMaxWidth().clip(shape)
-            .border(0.8.dp, Color.White.copy(alpha = 0.22f), shape),
-    ) {
-        // The shelf's own covers behind the glass, blurred: you see the pictures through the slab
-        // (iOS: GlassSlab). Small copies, still; the blur only moves with the page.
-        Row(Modifier.matchParentSize().graphicsLayer { scaleX = 1.25f; scaleY = 1.25f }.blur(22.dp)) {
-            shelf.items.take(4).forEach { item ->
-                AsyncImage(
-                    model = item.thumbnailUrl.artworkAt(ROW_ART_PX), contentDescription = null, contentScale = ContentScale.Crop,
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                )
-            }
-        }
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.08f), Color.Black.copy(alpha = 0.38f)))))
-        Column(Modifier.padding(vertical = 18.dp)) {
-            Row(Modifier.padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(localizeShelfTitle(shelf.title), color = Color.White, fontSize = if (tall) 22.sp else 19.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f))
-                Text("${shelf.items.size}", color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.18f)).padding(horizontal = 9.dp, vertical = 4.dp))
-            }
-            Spacer(Modifier.height(12.dp))
-            LazyHorizontalGrid(
-                rows = GridCells.Fixed(2),
-                contentPadding = PaddingValues(horizontal = 18.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxWidth().height((side + 34.dp) * 2 + 12.dp),
-            ) {
-                items(shelf.items.size) { i ->
-                    val item = shelf.items[i]
-                    Column(Modifier.width(side).tap(item, open, hold)) {
-                        Plate(item.thumbnailUrl, CARD_ART_PX, Modifier.size(side).clip(RoundedCornerShape(16.dp)).border(0.6.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(16.dp)))
-                        Text(item.title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 5.dp))
-                    }
-                }
-            }
         }
     }
 }

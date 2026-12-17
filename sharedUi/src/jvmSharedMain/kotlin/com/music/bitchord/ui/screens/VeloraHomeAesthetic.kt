@@ -78,7 +78,6 @@ import com.music.bitchord.ui.velora.LocalVeloraTheme
 //
 // - Shortcut Grid: chips that filter the opening, eight compact shortcut tiles two to a row, then big
 //   square cards on every shelf.
-// - Mood Gradient: every shelf on a band of colour taken from its first cover, large rounded cards.
 // - Story Rings: round covers in glowing rings, then tall picture cards you swipe through.
 // - Neon Night: covers framed in neon outlines, monospace labels and a pulsing dot.
 // - Daily Mix Tiles: big colour-blocked tiles, the cover inset and a large number, two to a row.
@@ -91,7 +90,7 @@ private val Gutter = 20.dp
 /** The four expressive layouts, drawn by this file. */
 internal val HomeStyle.isAesthetic: Boolean
     get() = when (this) {
-        HomeStyle.SHORTCUT_GRID, HomeStyle.MOOD_GRADIENT, HomeStyle.STORY_RINGS, HomeStyle.NEON_NIGHT,
+        HomeStyle.SHORTCUT_GRID, HomeStyle.STORY_RINGS, HomeStyle.NEON_NIGHT,
         HomeStyle.DAILY_MIX_TILES, HomeStyle.MAGAZINE_COVER, HomeStyle.VINYL_WALL, HomeStyle.MINIMAL_MONO -> true
         else -> false
     }
@@ -150,8 +149,6 @@ private fun AestheticHeader(style: HomeStyle, shelf: HomeShelf, index: Int) {
                 Text(localizeShelfTitle(shelf.title).uppercase(), fontFamily = Mono, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = onBg,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            HomeStyle.MOOD_GRADIENT ->
-                Text(localizeShelfTitle(shelf.title), fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = onBg, maxLines = 2, overflow = TextOverflow.Ellipsis)
             HomeStyle.MAGAZINE_COVER -> {
                 Text("FEATURE · ${index + 1}", fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(localizeShelfTitle(shelf.title), fontFamily = FontFamily.Serif, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = onBg, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -177,7 +174,6 @@ internal fun AestheticRow(
     /** False for the rest of an opening's shelf, which carries on under that opening's own heading. */
     headed: Boolean = true,
 ) {
-    if (style == HomeStyle.MOOD_GRADIENT) return MoodBand(shelf, index, width, lead = false, open, hold)
     Column(Modifier.padding(bottom = 26.dp)) {
         if (headed) AestheticHeader(style, shelf, index)
         when {
@@ -279,35 +275,6 @@ private fun ShortcutGridHero(shelf: HomeShelf, width: Dp, open: (ShelfItem) -> U
     }
 }
 
-// MARK: - Mood Gradient
-
-@Composable
-private fun MoodBand(shelf: HomeShelf, index: Int, width: Dp, lead: Boolean, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
-    val palette = rememberArtworkPalette(shelf.items.firstOrNull()?.thumbnailUrl, artPx = CARD_ART_PX)
-    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val band = palette.accent.copy(alpha = if (dark) 0.55f else 0.32f)
-    val side = if (lead) minOf(width * 0.7f, 280.dp) else 184.dp
-    Column(
-        Modifier.padding(horizontal = 6.dp).padding(bottom = 18.dp).clip(RoundedCornerShape(28.dp))
-            .background(Brush.verticalGradient(listOf(band, Color.Transparent))),
-    ) {
-        Spacer(Modifier.height(10.dp))
-        Box(Modifier.padding(start = 0.dp)) { AestheticHeader(HomeStyle.MOOD_GRADIENT, shelf, index) }
-        Run(shelf.items, 14.dp, snap = lead) { item ->
-            Column(Modifier.width(side).tile(item, open, hold)) {
-                Cover(item.thumbnailUrl, if (lead) HEADER_ART_PX else CARD_ART_PX,
-                    Modifier.shadow(10.dp, RoundedCornerShape(22.dp)).size(side).clip(RoundedCornerShape(22.dp)))
-                Spacer(Modifier.height(8.dp))
-                Text(item.title, fontSize = if (lead) 17.sp else 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onBackground)
-                val sub = localizeCardSubtitle(item.subtitle)
-                if (sub.isNotBlank()) Text(sub, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        Spacer(Modifier.height(18.dp))
-    }
-}
-
 private fun Color.luminance(): Float = 0.2126f * red + 0.7152f * green + 0.0722f * blue
 
 // MARK: - Story Rings
@@ -388,7 +355,6 @@ internal fun AestheticHero(style: HomeStyle, shelf: HomeShelf, width: Dp, open: 
 private fun AestheticOpening(style: HomeStyle, shelf: HomeShelf, width: Dp, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
     when (style) {
         HomeStyle.SHORTCUT_GRID -> ShortcutGridHero(shelf, width, open, hold)
-        HomeStyle.MOOD_GRADIENT -> MoodBand(shelf, 0, width, lead = true, open, hold)
         HomeStyle.STORY_RINGS -> {
             val cardW = minOf((width - Gutter * 2) * 0.62f, 250.dp)
             Column(Modifier.padding(bottom = 26.dp)) {

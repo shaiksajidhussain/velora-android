@@ -30,16 +30,16 @@ class HomeStreamingTest {
     }
 }
 
-/** Shortcut Grid, Mood Gradient, Story Rings and Neon Night (iOS: AestheticLayoutsTests). */
+/** Shortcut Grid, Story Rings and Neon Night (iOS: AestheticLayoutsTests). */
 class HomeAestheticTest {
     private val aesthetic = listOf(
-        HomeStyle.SHORTCUT_GRID, HomeStyle.MOOD_GRADIENT, HomeStyle.STORY_RINGS, HomeStyle.NEON_NIGHT,
+        HomeStyle.SHORTCUT_GRID, HomeStyle.STORY_RINGS, HomeStyle.NEON_NIGHT,
         HomeStyle.DAILY_MIX_TILES, HomeStyle.MAGAZINE_COVER, HomeStyle.VINYL_WALL, HomeStyle.MINIMAL_MONO,
     )
 
     @Test
     fun theFourAreTheirOwnFamilyAndStoredAsOnIos() {
-        assertEquals(listOf("shortcutGrid", "moodGradient", "storyRings", "neonNight", "dailyMixTiles", "magazineCover", "vinylWall", "minimalMono"), aesthetic.map { it.raw })
+        assertEquals(listOf("shortcutGrid", "storyRings", "neonNight", "dailyMixTiles", "magazineCover", "vinylWall", "minimalMono"), aesthetic.map { it.raw })
         for (style in aesthetic) {
             assertTrue(style.isAesthetic)
             assertFalse(style.isStreaming || style.isPremium || style.isObject)

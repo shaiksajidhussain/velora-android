@@ -189,13 +189,12 @@ internal fun HomeStyle.topPickForm(count: Int): TopPickForm? {
         HomeStyle.NATIVE_ELEGANCE -> null
         // The concept layouts open with something of their own; HomeScreen shows them no Top Picks row.
         HomeStyle.MONTHLY_PULSE, HomeStyle.SOUND_INDEX, HomeStyle.GLASS_CONSOLE, HomeStyle.HELLO, HomeStyle.SOFT_PRESS,
-        HomeStyle.AFTERGLOW, HomeStyle.OFFSET, HomeStyle.DAYLIGHT, HomeStyle.ORBIT, HomeStyle.STRATA -> null
+        HomeStyle.AFTERGLOW, HomeStyle.OFFSET, HomeStyle.DAYLIGHT, HomeStyle.ORBIT -> null
         HomeStyle.MATRIX_TERMINAL, HomeStyle.AMBER_CRT, HomeStyle.CYBER_TERMINAL, HomeStyle.UNIX_MINIMAL,
         HomeStyle.RETRO_SYSTEM, HomeStyle.DOS_CLASSIC -> null
         HomeStyle.DOT_WIDGETS, 
         HomeStyle.BRUTAL_POSTER -> null
         HomeStyle.DAILY_FEED -> TopPickForm({ 164.dp }, 1f, RoundedCornerShape(12.dp), spacing = 14.dp, captionBelow = true, header = header)
-        HomeStyle.SIGNATURE -> TopPickForm({ 168.dp }, 0.75f, arch(168.dp), header = header)
         HomeStyle.CINEMATIC -> TopPickForm({ 248.dp }, 248f / 148f, RoundedCornerShape(14.dp), header = header)
         HomeStyle.MOSAIC_FLOW -> TopPickForm({ 168.dp }, 168f / 210f, RoundedCornerShape(6.dp), spacing = 4.dp, gutter = 4.dp, header = header)
         HomeStyle.EDITORIAL_STUDIO -> TopPickForm({ 132.dp }, 132f / 172f, RoundedCornerShape(2.dp), captionBelow = true, header = header)
@@ -207,14 +206,13 @@ internal fun HomeStyle.topPickForm(count: Int): TopPickForm? {
         HomeStyle.TOP_PICKS -> TopPickForm({ 150.dp }, 1f, RoundedCornerShape(8.dp), spacing = 12.dp, captionBelow = true, header = header)
         HomeStyle.QUICK_PICKS -> TopPickForm({ 104.dp }, 1f, RoundedCornerShape(6.dp), spacing = 12.dp, captionBelow = true, header = header)
         HomeStyle.SHORTCUT_GRID -> TopPickForm({ 164.dp }, 1f, RoundedCornerShape(10.dp), spacing = 14.dp, captionBelow = true, header = header)
-        HomeStyle.MOOD_GRADIENT -> TopPickForm({ 184.dp }, 1f, RoundedCornerShape(22.dp), spacing = 14.dp, captionBelow = true, header = header)
         HomeStyle.STORY_RINGS -> TopPickForm({ 150.dp }, 150f / 220f, RoundedCornerShape(18.dp), spacing = 12.dp, header = header)
         HomeStyle.NEON_NIGHT -> TopPickForm({ 148.dp }, 1f, RoundedCornerShape(12.dp), spacing = 16.dp, captionBelow = true, header = header)
         HomeStyle.DAILY_MIX_TILES -> TopPickForm({ 156.dp }, 156f / 196f, RoundedCornerShape(14.dp), spacing = 12.dp, header = header)
         HomeStyle.MAGAZINE_COVER -> TopPickForm({ 210.dp }, 210f / 150f, RoundedCornerShape(2.dp), spacing = 18.dp, captionBelow = true, header = header)
         HomeStyle.VINYL_WALL -> TopPickForm({ 140.dp }, 1f, RoundedCornerShape(3.dp), spacing = 14.dp, captionBelow = true, header = header)
         HomeStyle.MINIMAL_MONO -> TopPickForm({ 128.dp }, 1f, RoundedCornerShape(0.dp), spacing = 16.dp, captionBelow = true, header = header)
-        HomeStyle.SPOTLIGHT, HomeStyle.CHAPTERS, HomeStyle.TYPESET, HomeStyle.GLASS_GALLERY ->
+        HomeStyle.SPOTLIGHT ->
             TopPickForm({ 132.dp }, 1f, RoundedCornerShape(14.dp), spacing = 12.dp, captionBelow = true, header = header)
         else -> objectTopPickForm(count)
     }
@@ -353,12 +351,6 @@ private fun StyledRow(style: HomeStyle, shelf: HomeShelf, index: Int, width: Dp,
                 }
             }
             HomeStyle.MOSAIC_FLOW -> MosaicRow(shelf, open, hold)
-            HomeStyle.SIGNATURE -> Sideways(shelf, 14.dp) { item ->
-                Column(Modifier.width(150.dp).card(item, open, hold)) {
-                    Cover(item.thumbnailUrl, CARD_ART_PX, Modifier.size(150.dp).clip(arch(150.dp)))
-                    Caption(item)
-                }
-            }
             HomeStyle.NATIVE_ELEGANCE -> Sideways(shelf, 14.dp) { item ->
                 Column(Modifier.width(150.dp).card(item, open, hold)) {
                     Cover(item.thumbnailUrl, CARD_ART_PX, Modifier.size(150.dp).shadow(8.dp, RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)))
@@ -576,18 +568,6 @@ private fun StyledHero(style: HomeStyle, shelf: HomeShelf, width: Dp, open: (She
     val rest = shelf.copy(items = items.drop(1))
     Column(Modifier.padding(bottom = 26.dp)) {
         when (style) {
-            HomeStyle.SIGNATURE -> {
-                // The original hero row's size, each card an arch lit by the theme's glow.
-                StyledHeader(style, shelf)
-                val cardWidth = (width * 0.7f).coerceAtMost(320.dp)
-                Sideways(shelf, 14.dp) { item ->
-                    Box(Modifier.size(cardWidth, cardWidth / 0.8f).shadow(18.dp, arch(cardWidth, 18.dp), ambientColor = theme.accentColor, spotColor = theme.accentColor.copy(alpha = 0.6f))
-                        .clip(arch(cardWidth, 18.dp)).card(item, open, hold)) {
-                        Cover(item.thumbnailUrl, HEADER_ART_PX, Modifier.fillMaxSize())
-                        OverlayCaption(item, 20.sp, Modifier.align(Alignment.BottomStart))
-                    }
-                }
-            }
             HomeStyle.NATIVE_ELEGANCE -> {
                 StyledHeader(style, shelf)
                 val cardWidth = (width * 0.7f).coerceAtMost(320.dp)

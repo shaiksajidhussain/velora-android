@@ -46,7 +46,7 @@ enum class ThemeId(val raw: String, val title: String) {
     }
 }
 
-/** The ten Home layouts. Each draws the same feed with the same actions, in its own structure. */
+/** The Home layouts. Each draws the same feed with the same actions, in its own structure. */
 enum class HomeStyle(val raw: String, val title: String, val summary: String) {
     // The gallery's order, as on iOS (stored values are the raw names, so reordering moves nothing anyone chose).
     COVERFLOW("coverflow", "Coverflow", "A swipeable cover stage with depth while you swipe, then compact shelves."),
@@ -65,7 +65,6 @@ enum class HomeStyle(val raw: String, val title: String, val summary: String) {
     OFFSET("offset", "Offset", "Covers of different sizes set off the grid, with room to breathe."),
     DAYLIGHT("daylight", "Daylight", "The sky of this hour, when you usually listen, and what to play right now."),
     ORBIT("orbit", "Orbit", "Your artists as circles, each as big as the time you give them."),
-    STRATA("strata", "Strata", "Every shelf a coloured sheet, laid over the one above."),
     RADIO_DIAL("radioDial", "Radio Dial", "A tuning scale with the cover under the needle large, then numbered presets."),
     POLAROID_WALL("polaroidWall", "Polaroid Wall", "Instant photos pinned at a slight tilt, captioned by hand in the white strip."),
     NATIVE_ELEGANCE("nativeElegance", "Native Elegance", "System-native: calm cards and clear hierarchy."),
@@ -79,7 +78,6 @@ enum class HomeStyle(val raw: String, val title: String, val summary: String) {
     TOP_PICKS("topPicks", "Top Picks", "Tall picture cards for your top picks, then rows of square covers with the title under each."),
     QUICK_PICKS("quickPicks", "Quick Picks", "Songs four to a column you swipe through, collections in a two-row grid, a label over every heading."),
     SHORTCUT_GRID("shortcutGrid", "Shortcut Grid", "Filter chips over eight shortcut tiles two to a row, then big square cards on every shelf."),
-    MOOD_GRADIENT("moodGradient", "Mood Gradient", "Every shelf on a band of colour from its first cover, with large rounded cards and bold titles."),
     STORY_RINGS("storyRings", "Story Rings", "Round covers in glowing rings along the top, then tall picture cards you swipe through."),
     NEON_NIGHT("neonNight", "Neon Night", "Near-black, covers outlined in neon glow, monospace labels and a softly pulsing dot."),
     DAILY_MIX_TILES("dailyMixTiles", "Daily Mix Tiles", "Big colour-blocked tiles, each with a large number and its cover inset at a tilt, two to a row."),
@@ -99,12 +97,8 @@ enum class HomeStyle(val raw: String, val title: String, val summary: String) {
     FILM_STRIP("filmStrip", "Film Strip", "Covers as frames on a strip of film, sprocket holes and frame numbers along the edge."),
     BOOKSHELF("bookshelf", "Bookshelf", "Spines standing on a shelf, one cover facing out; pull any title from the row."),
     SPOTLIGHT("spotlight", "Spotlight", "One shelf at a time on a stage: switch shelves from the tabs, swipe the covers under the light."),
-    CHAPTERS("chapters", "Chapters", "Home as a book: every shelf a numbered chapter, and the page settles on each as you scroll."),
-    TYPESET("typeset", "Typeset", "Words first: titles set large like a type specimen, the cover a small plate beside them."),
-    GLASS_GALLERY("glassGallery", "Glass Gallery", "Each shelf on a slab of glass over its own blurred covers, in two rows you slide through."),
     DOT_WIDGETS("dotWidgets", "Dot Matrix", "A dot-matrix clock and round widgets."),
-    BRUTAL_POSTER("brutalPoster", "Neo Brutalism", "A loud poster of lopsided blocks with hard shadows."),
-    SIGNATURE("signature", "VELORA Signature", "VELORA's own: arched artwork and a warm glow, in your theme's colours.");
+    BRUTAL_POSTER("brutalPoster", "Neo Brutalism", "A loud poster of lopsided blocks with hard shadows.");
 
     companion object {
         /** Monthly Pulse: the Home of anyone who hasn't picked a layout (as on iOS). */
@@ -114,6 +108,8 @@ enum class HomeStyle(val raw: String, val title: String, val summary: String) {
             "modernLuxury", "editorialBento" -> EDITORIAL_STUDIO
             "livingCinema" -> COVER_STORIES
             "spatialGlass" -> COVERFLOW
+            // Retired: these now open on the default layout.
+            "signature", "typeset", "strata", "moodGradient", "chapters", "glassGallery" -> default
             else -> entries.firstOrNull { it.raw == raw } ?: default
         }
     }
@@ -566,7 +562,7 @@ enum class ExperiencePack(
     ESSENTIAL("essential", "Essential", "The plainest, lightest VELORA: your system's colours, solid surfaces, dense lists. Recommended for battery.",
         ThemeId.SYSTEM, AppBackground.THEME_CANVAS, HomeStyle.COMPACT_DAILY, PlayerStyle.CLASSIC, LibraryAppearance.STANDARD, GlassIntensity.REDUCED),
     OLED("oled", "OLED", "True black everywhere, for night listening and OLED screens.",
-        ThemeId.OLED, AppBackground.PURE_BLACK, HomeStyle.SIGNATURE, PlayerStyle.ESSENTIAL_OLED, LibraryAppearance.INDEX, GlassIntensity.REDUCED),
+        ThemeId.OLED, AppBackground.PURE_BLACK, HomeStyle.MONTHLY_PULSE, PlayerStyle.ESSENTIAL_OLED, LibraryAppearance.INDEX, GlassIntensity.REDUCED),
     EDITORIAL("editorial", "Editorial", "Type and whitespace, like a well-set magazine.",
         ThemeId.PORCELAIN, AppBackground.THEME_CANVAS, HomeStyle.EDITORIAL_STUDIO, PlayerStyle.TYPOGRAPHY_FIRST, LibraryAppearance.INDEX, GlassIntensity.STANDARD),
     CINEMA("cinema", "Cinema", "Artwork large and edge to edge, in warm espresso tones.",
@@ -580,7 +576,7 @@ enum class ExperiencePack(
     AURORA("aurora", "Aurora", "Northern-light colours in liquid pools, covers on a glass stage.",
         ThemeId.AURORA_FLOW, AppBackground.LIQUID, HomeStyle.COVERFLOW, PlayerStyle.GLASS, LibraryAppearance.AURORA_GLASS, GlassIntensity.RICH),
     BLUSH("blush", "Blush", "Warm peach and rose, soft keys and gentle light.",
-        ThemeId.ROSE_QUARTZ, AppBackground.SOFT_BLUSH, HomeStyle.SIGNATURE, PlayerStyle.SOFT_TOUCH, LibraryAppearance.MOSAIC_FLOW, GlassIntensity.STANDARD),
+        ThemeId.ROSE_QUARTZ, AppBackground.SOFT_BLUSH, HomeStyle.MONTHLY_PULSE, PlayerStyle.SOFT_TOUCH, LibraryAppearance.MOSAIC_FLOW, GlassIntensity.STANDARD),
     LAVENDER("lavender", "Lavender", "Lilac calm with a turning record.",
         ThemeId.AMETHYST, AppBackground.SOFT_LAVENDER, HomeStyle.NATIVE_ELEGANCE, PlayerStyle.VINYL, LibraryAppearance.AURORA_GLASS, GlassIntensity.STANDARD),
     COAST("coast", "Coast", "Pale sky and sea, tall covers like posters.",

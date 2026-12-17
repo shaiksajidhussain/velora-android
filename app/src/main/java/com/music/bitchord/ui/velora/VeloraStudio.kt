@@ -1618,21 +1618,6 @@ private fun DrawScope.homeSketch(st: HomeStyle, k: Sketch) {
             dot(t, 0.74f, 1.02f, 0.17f); dot(t, 0.17f, 0.42f, 0.1f); dot(t, 0.47f, 1.14f, 0.09f)
             repeat(4) { dot(t, 0.17f + it * 0.22f, 1.43f, 0.09f) }
         }
-        HomeStyle.STRATA -> {
-            lines(s, 0.08f, 0.12f, 1, 0.5f)
-            repeat(4) { i ->
-                val y = 0.28f + i * 0.34f
-                box(a.copy(alpha = 0.55f - i * 0.12f), 0f, y, 1f, 0.5f, 0.12f)
-                repeat(3) { box(t, 0.08f + it * 0.3f, y + 0.09f, 0.25f, 0.18f, 0.05f) }
-            }
-        }
-        HomeStyle.SIGNATURE -> {
-            drawCircle(Brush.radialGradient(listOf(a.copy(alpha = 0.45f), Color.Transparent), Offset(size.width / 2, 0f), size.width * 0.8f), size.width * 0.8f, Offset(size.width / 2, 0f))
-            val u = size.width
-            drawRoundRect(a.copy(alpha = 0.8f), Offset(u * 0.22f, u * 0.14f), Size(u * 0.56f, u * 0.7f), CornerRadius(u * 0.28f, u * 0.28f))
-            repeat(3) { box(t, 0.08f + it * 0.3f, 1.0f, 0.26f, 0.26f) }
-            repeat(3) { box(t, 0.08f + it * 0.3f, 1.34f, 0.26f, 0.26f) }
-        }
         HomeStyle.DAILY_FEED -> {
             // Nine tiles, page dots, then song rows.
             repeat(9) { i -> box(if (i == 0) a.copy(alpha = 0.85f) else t, 0.08f + (i % 3) * 0.29f, 0.12f + (i / 3) * 0.29f, 0.26f, 0.26f) }
@@ -1746,35 +1731,6 @@ private fun DrawScope.homeSketch(st: HomeStyle, k: Sketch) {
             lines(s, 0.3f, 0.84f, 1, 0.4f)
             repeat(3) { i -> box(t, 0.06f + i * 0.31f, 0.98f, 0.27f, 0.27f, 0.03f) }
         }
-        HomeStyle.CHAPTERS -> {
-            // A large thin numeral, the chapter's title, its covers; then the next chapter.
-            box(a.copy(alpha = 0.9f), 0.08f, 0.1f, 0.05f, 0.2f, 0.01f); box(a.copy(alpha = 0.9f), 0.16f, 0.1f, 0.05f, 0.2f, 0.01f)
-            lines(s, 0.3f, 0.16f, 2, 0.5f)
-            box(a.copy(alpha = 0.8f), 0.08f, 0.36f, 0.84f, 0.5f, 0.03f)
-            box(s.copy(alpha = 0.4f), 0.08f, 0.96f, 0.84f, 0.006f, 0f)
-            box(a.copy(alpha = 0.5f), 0.08f, 1.04f, 0.05f, 0.2f, 0.01f); box(a.copy(alpha = 0.5f), 0.16f, 1.04f, 0.05f, 0.2f, 0.01f)
-            lines(s, 0.3f, 1.1f, 2, 0.5f)
-        }
-        HomeStyle.TYPESET -> {
-            // Words first: big titles, the covers small plates beside them.
-            box(s, 0.08f, 0.1f, 0.7f, 0.1f, 0.01f); box(s, 0.08f, 0.24f, 0.5f, 0.1f, 0.01f)
-            repeat(4) { i ->
-                val y = 0.5f + i * 0.24f
-                box(s.copy(alpha = if (i == 0) 0.9f else 0.6f), 0.08f, y, if (i == 0) 0.6f else 0.48f, 0.05f, 0.01f)
-                box(if (i == 0) a.copy(alpha = 0.85f) else t, 0.78f, y - 0.03f, 0.14f, 0.14f, 0.02f)
-                box(s.copy(alpha = 0.2f), 0.08f, y + 0.17f, 0.84f, 0.005f, 0f)
-            }
-        }
-        HomeStyle.GLASS_GALLERY -> {
-            // Slabs of glass over their own blurred covers, two rows of covers in each.
-            repeat(2) { slab ->
-                val y = 0.1f + slab * 0.72f
-                box(a.copy(alpha = if (slab == 0) 0.45f else 0.3f), 0.04f, y, 0.92f, 0.64f, 0.08f)
-                box(Color.White.copy(alpha = 0.12f), 0.04f, y, 0.92f, 0.64f, 0.08f)
-                lines(Color.White.copy(alpha = 0.7f), 0.1f, y + 0.06f, 1, 0.4f)
-                repeat(2) { row -> repeat(3) { i -> box(t, 0.1f + i * 0.28f, y + 0.16f + row * 0.23f, 0.24f, 0.19f, 0.03f) } }
-            }
-        }
         HomeStyle.TOP_PICKS -> {
             // Tall picture cards with a tinted foot, then a row of squares.
             lines(s, 0.08f, 0.1f, 1, 0.4f)
@@ -1809,17 +1765,6 @@ private fun DrawScope.homeSketch(st: HomeStyle, k: Sketch) {
             } }
             lines(s, 0.06f, 0.86f, 1, 0.4f)
             repeat(2) { box(t, 0.06f + it * 0.46f, 0.94f, 0.42f, 0.42f, 0.03f) }
-        }
-        HomeStyle.MOOD_GRADIENT -> {
-            // Two bands of colour, each with big rounded cards.
-            repeat(2) { band ->
-                val y = 0.06f + band * 0.74f
-                drawRect(Brush.verticalGradient(listOf(a.copy(alpha = 0.55f), Color.Transparent), size.width * y, size.width * (y + 0.68f)),
-                    Offset(size.width * 0.02f, size.width * y), Size(size.width * 0.96f, size.width * 0.68f))
-                lines(s, 0.08f, y + 0.06f, 1, 0.5f)
-                val side = if (band == 0) 0.52f else 0.4f
-                repeat(2) { box(t, 0.08f + it * (side + 0.04f), y + 0.16f, side, side, 0.06f) }
-            }
         }
         HomeStyle.STORY_RINGS -> {
             // Rings along the top, then tall cards.

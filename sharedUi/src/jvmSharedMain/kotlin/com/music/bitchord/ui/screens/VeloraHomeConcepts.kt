@@ -150,11 +150,11 @@ internal val LocalConceptHome = compositionLocalOf<ConceptHome?> { null }
 /** The listener's liked songs, for a layout that gives them a row of their own. */
 internal val LocalHomeLiked = compositionLocalOf<HomeShelf?> { null }
 
-/** The ten layouts drawn by this file. */
+/** The nine layouts drawn by this file. */
 val HomeStyle.isConcept: Boolean
     get() = when (this) {
         HomeStyle.MONTHLY_PULSE, HomeStyle.SOUND_INDEX, HomeStyle.GLASS_CONSOLE, HomeStyle.HELLO, HomeStyle.SOFT_PRESS,
-        HomeStyle.AFTERGLOW, HomeStyle.OFFSET, HomeStyle.DAYLIGHT, HomeStyle.ORBIT, HomeStyle.STRATA -> true
+        HomeStyle.AFTERGLOW, HomeStyle.OFFSET, HomeStyle.DAYLIGHT, HomeStyle.ORBIT -> true
         else -> false
     }
 
@@ -169,7 +169,6 @@ private val HomeStyle.conceptTint: Color
         HomeStyle.AFTERGLOW -> Color(0xFF2AA7B5)
         HomeStyle.DAYLIGHT -> Color(0xFFC25C6A)
         HomeStyle.ORBIT -> Color(0xFF3F4C96)
-        HomeStyle.STRATA -> Color(0xFF2F8F6B)
         else -> Color.Black
     }
 
@@ -202,7 +201,6 @@ internal fun DrawScope.conceptBackdrop(style: HomeStyle, canvas: Color) {
         HomeStyle.AFTERGLOW -> { glow(tint, 0.55f, 0.2f, 0.22f, w); glow(Color(0xFF2D4D9C), 0.5f, 0.95f, 0.5f, w * 0.9f) }
         HomeStyle.DAYLIGHT -> drawRect(Brush.verticalGradient(daylightSky(hourNow()).map { it.copy(alpha = 0.7f * strength) } + Color.Transparent))
         HomeStyle.ORBIT -> glow(tint, 0.6f, 0.46f, 0.3f, w)
-        HomeStyle.STRATA -> glow(tint, 0.35f, 0.5f, 0f, w)
         else -> Unit
     }
 }
@@ -356,7 +354,6 @@ private fun ConceptHeader(style: HomeStyle, title: String) {
 
 @Composable
 internal fun ConceptRow(style: HomeStyle, shelf: HomeShelf, index: Int, width: Dp, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
-    if (style == HomeStyle.STRATA) return StrataSheet(localizeShelfTitle(shelf.title), shelf.items, index, open, hold)
     val pageWidth = width - Gutter * 2 - 24.dp
     Column(Modifier.padding(bottom = 26.dp)) {
         ConceptHeader(style, localizeShelfTitle(shelf.title))
@@ -479,37 +476,6 @@ private fun RankedCards(items: List<ShelfItem>, open: (ShelfItem) -> Unit, hold:
     }
 }
 
-/** Strata's shelf: a sheet laid over the one above it. */
-@Composable
-private fun StrataSheet(title: String, items: List<ShelfItem>, depth: Int, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
-    val canvas = MaterialTheme.colorScheme.background
-    // Four shades, repeating; all close enough to the canvas that the theme's text stays legible.
-    val mixes = if (canvas.luminance() < 0.5f) floatArrayOf(0.52f, 0.4f, 0.28f, 0.16f) else floatArrayOf(0.12f, 0.2f, 0.29f, 0.37f)
-    val shape = RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp)
-    Column(
-        Modifier
-            // The next sheet slides over this one's foot.
-            .layout { measurable, constraints ->
-                val placed = measurable.measure(constraints)
-                layout(placed.width, (placed.height - 24.dp.roundToPx()).coerceAtLeast(0)) { placed.place(0, 0) }
-            }
-            .fillMaxWidth()
-            .shadow(14.dp, shape)
-            .clip(shape)
-            .background(lerp(canvas, HomeStyle.STRATA.conceptTint, mixes[depth.coerceAtLeast(0) % mixes.size]))
-            .border(0.6.dp, ink.copy(alpha = 0.14f), shape)
-            .padding(top = 4.dp, bottom = 44.dp),
-    ) {
-        Title(title)
-        Run(items) { _, item ->
-            Column(Modifier.width(124.dp).press(item, open, hold)) {
-                Art(item.thumbnailUrl, Modifier.size(124.dp, 104.dp), 18.dp)
-                Line(item.title, 12.sp, FontWeight.SemiBold, modifier = Modifier.padding(top = 7.dp))
-            }
-        }
-    }
-}
-
 // MARK: - Openings
 
 /** Kept between visits, so scrolling back to the top doesn't empty the opening while it reads again. */
@@ -534,10 +500,6 @@ internal fun ConceptHero(style: HomeStyle, shelf: HomeShelf, width: Dp, open: (S
             HomeStyle.OFFSET -> OffsetOpening(shelf, width, open, hold)
             HomeStyle.DAYLIGHT -> Daylight(shelf.items.take(HeroPicks), month, open, hold)
             HomeStyle.ORBIT -> Orbit(shelf, month, width, open, hold)
-            HomeStyle.STRATA -> Column(Modifier.padding(horizontal = Gutter, vertical = 16.dp)) {
-                Line("Layers of now", 30.sp, FontWeight.Bold)
-                Line("Every shelf a sheet, one over the next.", 14.sp, color = quiet)
-            }
             else -> Unit
         }
         // What the opening didn't already show of the first shelf.

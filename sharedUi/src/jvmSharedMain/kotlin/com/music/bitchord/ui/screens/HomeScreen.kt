@@ -197,22 +197,11 @@ fun HomeScreen(
         refreshing = refreshing,
         onRefresh = onRefresh,
         state = pullState,
-        // VELORA Signature's warm glow: a still wash of the theme's accent from the top of the
-        // page, running up under the top bar so the bar and the page read as one surface.
         modifier = modifier.terminalScanlines(terminal?.options?.scanlines == true).drawBehind {
             // A terminal layout is its own screen, whatever background is chosen.
             if (terminal != null) drawRect(terminal.screen)
             // A concept layout's own light, unless the listener chose a background.
             if (homeStyle.isConcept && !ownBackground) conceptBackdrop(homeStyle, canvas)
-            if (homeStyle == com.music.bitchord.ui.velora.HomeStyle.SIGNATURE) {
-                drawRect(
-                    Brush.radialGradient(
-                        listOf(glow.copy(alpha = if (lightPage) 0.22f else 0.42f), Color.Transparent),
-                        center = Offset(size.width / 2, size.height * 0.01f),
-                        radius = 460.dp.toPx(),
-                    ),
-                )
-            }
         },
     ) {
         LazyColumn(
