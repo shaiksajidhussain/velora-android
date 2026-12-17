@@ -314,7 +314,7 @@ class VeloraAppearanceTest {
         VeloraAppearance.setBackground(AppBackground.SILK)
         VeloraAppearance.setPlayerStyle(PlayerStyle.VINYL)
         VeloraAppearance.resetBackgrounds()
-        assertEquals(AppBackground.THEME_CANVAS, VeloraAppearance.background.value)
+        assertEquals(AppBackground.DEFAULT, VeloraAppearance.background.value)
         assertEquals(ThemeId.EMERALD, VeloraAppearance.theme.value)
         assertEquals(PlayerStyle.VINYL, VeloraAppearance.playerStyle.value)
         VeloraAppearance.resetPlayerLayouts()

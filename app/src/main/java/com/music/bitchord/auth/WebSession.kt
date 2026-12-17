@@ -114,10 +114,14 @@ object BrowserSession {
                 // Both the host-only and the domain-wide form: a cookie set on
                 // `.google.com` is not removed by expiring it on the host, and
                 // which of the two a given cookie used is not recorded here.
-                val expired = "$name=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0"
+                // `Secure` is required: a `__Secure-`/`__Host-` prefixed cookie
+                // (most of Google's login cookies) ignores an expiry without it,
+                // which left the previous account signed in.
+                val expired = "$name=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0; Secure"
                 manager.setCookie(origin, "$expired; Path=/")
                 manager.setCookie(origin, "$expired; Path=/; Domain=$host")
                 manager.setCookie(origin, "$expired; Path=/; Domain=.$host")
+                manager.setCookie(origin, "$expired; Path=/; Domain=.${host.removePrefix("www.")}")
                 manager.setCookie(origin, "$expired; Path=/accounts")
                 manager.setCookie(origin, "$expired; Path=/ServiceLogin")
                 cleared++
@@ -138,6 +142,13 @@ object BrowserSession {
         "https://accounts.google.com",
         "https://www.google.com",
         "https://google.com",
+        // Google's single-sign-on hops: left behind, they sign the next login
+        // straight back into the previous account.
+        "https://accounts.youtube.com",
+        "https://m.youtube.com",
+        "https://myaccount.google.com",
+        "https://consent.google.com",
+        "https://consent.youtube.com",
     )
 
     private val YOUTUBE_ORIGINS = listOf(

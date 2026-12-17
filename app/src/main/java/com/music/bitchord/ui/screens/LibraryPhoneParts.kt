@@ -64,6 +64,12 @@ fun libraryLinks(): List<LibraryLink> {
             stringResource(R.string.audio_files_on_device),
             "local:all",
         ),
+        link(
+            "Import Spotify",
+            "Paste a link, or follow the guide",
+            SPOTIFY_IMPORT_BROWSE_ID,
+            Icons.Rounded.Cloud,
+        ).copy(logo = Res.drawable.spotify_logo),
         // Opt-in from Settings → Storage: what the song cache is holding from
         // YouTube and JioSaavn. See [com.music.bitchord.playback.AudioCache.cachedSongs].
         link(
@@ -134,6 +140,9 @@ fun deviceFolderIcon(browseId: String): ImageVector? = when (browseId) {
 
 /** The Library row that opens the connected Spotify account; handled by the app, not a browse page. */
 const val SPOTIFY_BROWSE_ID = "app:spotify"
+
+/** Opens the Import Spotify dialog (paste a link, or follow the transfer guide) rather than a page. */
+const val SPOTIFY_IMPORT_BROWSE_ID = "app:spotify-import"
 
 /** The Cached songs folder's page id — one of the `local:` device folders. */
 const val CACHE_FOLDER_BROWSE_ID = "local:cache"

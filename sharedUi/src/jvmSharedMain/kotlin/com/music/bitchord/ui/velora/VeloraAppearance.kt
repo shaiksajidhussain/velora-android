@@ -81,7 +81,7 @@ object VeloraAppearance {
     private val _motion = MutableStateFlow(MotionIntensity.BALANCED)
     private val _glass = MutableStateFlow(GlassIntensity.STANDARD)
     private val _layoutColors = MutableStateFlow(false)
-    private val _background = MutableStateFlow(AppBackground.THEME_CANVAS)
+    private val _background = MutableStateFlow(AppBackground.DEFAULT)
     private val _tuning = MutableStateFlow(BackgroundTuning())
     private val _photoBlur = MutableStateFlow(0.4f)
     private val _experience = MutableStateFlow<ExperiencePack?>(null)
@@ -435,7 +435,7 @@ object VeloraAppearance {
     // MARK: Reset by category
 
     fun resetThemes() { setTheme(ThemeId.SYSTEM); setCustomAccent(AppearanceTheme.defaultAccent); setSchedule(ThemeSchedule()); setLowPowerOLED(false) }
-    fun resetBackgrounds() { setBackground(AppBackground.THEME_CANVAS); setTuning(BackgroundTuning()); setPhotoBlur(0.4f) }
+    fun resetBackgrounds() { setBackground(AppBackground.DEFAULT); setTuning(BackgroundTuning()); setPhotoBlur(0.4f) }
     fun resetLayouts() { setHomeStyle(HomeStyle.default); setHomeStudio(HomeStudioConfig()); setLibrary(LibraryAppearance.STANDARD); setLayoutColors(false) }
     fun resetPlayerLayouts() { setPlayerStyle(PlayerStyle.default); setPlayerBackdrop(0.85f); setVinylTurns(true) }
     fun resetProgress() = setProgress(ProgressOptions())

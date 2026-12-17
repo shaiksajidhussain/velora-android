@@ -253,8 +253,11 @@ enum class AppBackground(val raw: String, val title: String, val summary: String
     val followsArtwork: Boolean get() = this == ARTWORK_GLOW || this == ARTWORK_ADAPTIVE || this == ARTWORK_SILK || this == ARTWORK_LIQUID
 
     companion object {
+        /** What a fresh install, and Reset, start on: Crimson Glow, which goes with the Monthly Pulse Home. */
+        val DEFAULT = CRIMSON_GLOW
+
         fun stored(raw: String?): AppBackground = when (raw) {
-            null -> THEME_CANVAS
+            null -> DEFAULT
             "silkMotion" -> SILK
             "artworkFusion" -> ARTWORK_ADAPTIVE
             else -> entries.firstOrNull { it.raw == raw } ?: THEME_CANVAS

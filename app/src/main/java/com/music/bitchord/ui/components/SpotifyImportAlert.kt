@@ -121,6 +121,7 @@ fun SpotifyImportAlert(
         }
     }
 
+    com.music.bitchord.ui.screens.SpotifyImportGuideHost()
     AlertScaffold(hazeState = hazeState, onDismiss = { if (!working) onDismiss() }) {
         Column(
             modifier = Modifier
@@ -191,6 +192,16 @@ fun SpotifyImportAlert(
                     enabled = !working,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { if (link.isNotBlank() && !working) start() }),
+                )
+                Text(
+                    text = "Link not working? Step-by-step guide",
+                    modifier = Modifier
+                        .padding(top = 12.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { com.music.bitchord.ui.screens.SpotifyImportGuideState.visible = true }
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
                 )
                 Text(
                     text = stringResource(R.string.spotify_import_language_preference),
