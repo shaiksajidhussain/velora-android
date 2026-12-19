@@ -227,10 +227,10 @@ fun LazyListScope.topPicksSkeleton() {
 }
 
 /** What a card says: the small coloured line, the title, and an optional line under it. */
-private class CardText(val eyebrow: String, val title: String, val subtitle: String)
+internal class CardText(val eyebrow: String, val title: String, val subtitle: String)
 
 @Composable
-private fun cardText(pick: TopPick, listenerName: String?): CardText {
+internal fun cardText(pick: TopPick, listenerName: String?): CardText {
     val artist = pick.artistName.orEmpty()
     return when (pick.kind) {
         TopPickKind.LATEST_RELEASE -> CardText(
@@ -397,7 +397,7 @@ private fun TopPickCard(
 
 /** The card's picture, by kind: drawn stations and moods, an artist collage, a release or a photo. */
 @Composable
-private fun TopPickArt(pick: TopPick) {
+internal fun TopPickArt(pick: TopPick) {
     when (pick.kind) {
         TopPickKind.PERSONAL_STATION -> PersonalStationArt(Modifier.fillMaxSize())
         TopPickKind.DISCOVERY_STATION -> DiscoveryStationArt(Modifier.fillMaxSize())
@@ -439,6 +439,21 @@ private fun TopPickArt(pick: TopPick) {
                     ),
             )
         }
+    }
+}
+
+/** The picture across a whole screen's width, as the Reel hero shows it: a release's cover fills it. */
+@Composable
+internal fun TopPickHeroArt(pick: TopPick) {
+    if (pick.kind == TopPickKind.LATEST_RELEASE || pick.kind == TopPickKind.NEW_RELEASE_MIX) {
+        AsyncImage(
+            model = pick.images.firstOrNull().croppedAt(HEADER_ART_PX).whenArtworkReady(),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
+        )
+    } else {
+        TopPickArt(pick)
     }
 }
 

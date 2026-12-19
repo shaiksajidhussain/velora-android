@@ -147,6 +147,8 @@ fun HomeScreen(
     likedSongs: HomeShelf? = null,
     currentSong: Song? = null,
     isPlaying: Boolean = false,
+    /** Plays or pauses the current song, for the Reel hero's Now playing card. */
+    onTogglePlay: (() -> Unit)? = null,
     /**
      * The "Top Picks for You" row above Recents. Null while it has not been
      * built yet, empty when there is nothing to pick from. The row is only
@@ -209,6 +211,9 @@ fun HomeScreen(
     val lightPage = MaterialTheme.colorScheme.background.luminance() > 0.5f
     val canvas = MaterialTheme.colorScheme.background
     val ownBackground = com.music.bitchord.ui.velora.LocalGlobalBackground.current
+    // The Reel layout opens on a hero of the Top Picks, signed in and with no mood picked.
+    val reelHero = homeStyle == com.music.bitchord.ui.velora.HomeStyle.REEL && mood == null &&
+        onTopPickClick != null && (!topPicks.isNullOrEmpty() || (signedIn && topPicks == null))
     PullToRefresh(
         refreshing = refreshing,
         onRefresh = onRefresh,
@@ -231,7 +236,10 @@ fun HomeScreen(
             },
             // The heading sits higher than the other tabs' first row: pull the
             // whole feed up by [HOME_TITLE_LIFT] with it.
-            contentPadding = if (title != null) {
+            contentPadding = if (reelHero) {
+                // The hero runs up under the status bar; it holds the title and its own inset.
+                PaddingValues(bottom = contentPadding.calculateBottomPadding())
+            } else if (title != null) {
                 PaddingValues(
                     top = (contentPadding.calculateTopPadding() - HOME_TITLE_LIFT).coerceAtLeast(0.dp),
                     bottom = contentPadding.calculateBottomPadding(),
@@ -240,7 +248,24 @@ fun HomeScreen(
                 contentPadding
             },
         ) {
-            if (title != null) {
+            if (reelHero && onTopPickClick != null) {
+                item(key = "reel-hero") {
+                    ReelHero(
+                        picks = topPicks.orEmpty(),
+                        listenerName = listenerName,
+                        topInset = (contentPadding.calculateTopPadding() - HOME_TITLE_LIFT).coerceAtLeast(0.dp),
+                        onClick = onTopPickClick,
+                        now = currentSong?.let { song ->
+                            ReelNow(song.title, song.artist, song.thumbnailUrl, isPlaying) {
+                                onTogglePlay?.invoke() ?: onItemClick(ShelfItem(song.title, song.artist, song.thumbnailUrl, song.videoId, null), "Continue")
+                            }
+                        },
+                        scrolled = {
+                            if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset.toFloat() else Float.MAX_VALUE
+                        },
+                    ) { if (title != null) HomeTitle(replayYear) }
+                }
+            } else if (title != null) {
                 item { HomeTitle(replayYear) }
             }
             val concept = extras?.concept
@@ -260,7 +285,7 @@ fun HomeScreen(
                     )
                 }
             }
-            if (mood == null && onTopPickClick != null && !homeStyle.isConcept && homeStyle.line == null && terminal == null) {
+            if (mood == null && onTopPickClick != null && !reelHero && !homeStyle.isConcept && homeStyle.line == null && terminal == null) {
                 when {
                     !topPicks.isNullOrEmpty() -> item(key = "top-picks") {
                         TopPicksShelf(

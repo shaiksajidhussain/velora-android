@@ -118,7 +118,7 @@ internal fun LinePlayer(line: DesignLine, state: TerminalPlayerState) {
                 Modifier.fillMaxSize()
                     .lineBackdrop(line)
                     // The artwork page underneath must not take taps through this one.
-                    .pointerInput(Unit) { detectTapGestures { } },
+                    .swallowTaps(),
                 contentAlignment = Alignment.TopCenter,
             ) {
                 val width = if (maxWidth < 420.dp) maxWidth else 420.dp

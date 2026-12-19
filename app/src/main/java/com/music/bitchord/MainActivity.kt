@@ -3663,6 +3663,7 @@ private fun BitChordApp(
                                 state = visibleHomeState,
                                 listState = homeListState,
                                 currentSong = player.song,
+                                onTogglePlay = togglePlayPause,
                                 isPlaying = player.isPlaying,
                                 title = stringResource(R.string.listen_now),
                                 signedIn = signedIn,

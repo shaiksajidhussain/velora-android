@@ -4841,6 +4841,20 @@ fun NowPlayingScreen(
                 enter = fadeIn(tween(320, delayMillis = 80)),
                 exit = fadeOut(tween(240)),
             ) { LinePlayer(designLine, state) }
+        } else if (velora.style == com.music.bitchord.ui.velora.PlayerStyle.ARC) {
+            val state = TerminalPlayerState(
+                song, isPlaying, position, durationMs, queue, queueIndex, repeatMode, shuffleEnabled,
+                likeStatus == LikeStatus.LIKE, controlsLocked, onToggleLike, onPlayPause, onNext, onPrevious,
+                onSeekFraction, onToggleShuffle, onCycleRepeat, openLyrics, toggleQueue, onJumpTo, onOpenMenu,
+                onOpenAppearance, onJam = onListenTogether,
+                lyrics = lyrics, lyricsLooking = !lyricsUnavailable, onSeekToLine = seekToLyric,
+            )
+            val covering = !lyricsOpen && !queueOpen && !videoFullscreen
+            androidx.compose.animation.AnimatedVisibility(
+                visible = covering,
+                enter = fadeIn(tween(320, delayMillis = 80)),
+                exit = fadeOut(tween(240)),
+            ) { ArcPlayer(state) }
         }
         if (velora.hideControls && !videoFullscreen) VeloraImmersiveArtwork(remoteArt)
     }

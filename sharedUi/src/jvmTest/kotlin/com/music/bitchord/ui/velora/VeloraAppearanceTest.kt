@@ -29,16 +29,16 @@ class VeloraAppearanceTest {
 
     @Test
     fun catalogueSizesMatchIos() {
-        assertEquals(48, HomeStyle.entries.size)
+        assertEquals(49, HomeStyle.entries.size)
         assertEquals(listOf(HomeStyle.COVERFLOW) + HomeStyle.entries.filter { it.isTerminal } + HomeStyle.entries.filter { it.isConcept }, HomeStyle.entries.take(16))
         assertEquals(listOf(HomeStyle.RADIO_DIAL, HomeStyle.POLAROID_WALL, HomeStyle.NATIVE_ELEGANCE), HomeStyle.entries.drop(16).take(3))
-        assertEquals(HomeStyle.PRISM, HomeStyle.entries.last())
+        assertEquals(HomeStyle.REEL, HomeStyle.entries.last())
         for (retired in listOf("signature", "typeset", "strata", "moodGradient", "chapters", "glassGallery")) {
             assertEquals(HomeStyle.default, HomeStyle.stored(retired), "$retired opens on the default layout")
         }
         assertEquals(HomeStyle.COVERFLOW, HomeStyle.entries.first())
         assertEquals(HomeStyle.MONTHLY_PULSE, HomeStyle.default)
-        assertEquals(16, PlayerStyle.entries.size)
+        assertEquals(17, PlayerStyle.entries.size)
         assertEquals(11, LibraryAppearance.entries.size)
         assertEquals(9, ProgressStyle.entries.size)
         assertEquals(10, MiniPlayerStyle.entries.size)

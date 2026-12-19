@@ -99,7 +99,8 @@ enum class HomeStyle(val raw: String, val title: String, val summary: String) {
     SPOTLIGHT("spotlight", "Spotlight", "One shelf at a time on a stage: switch shelves from the tabs, swipe the covers under the light."),
     DOT_WIDGETS("dotWidgets", "Dot Matrix", "A dot-matrix clock and round widgets."),
     BRUTAL_POSTER("brutalPoster", "Neo Brutalism", "A loud poster of lopsided blocks with hard shadows."),
-    PRISM("prism", "Prism", "Glowing blob cards for your mixes and Top Picks, plain cover cards, and song rows in pages.");
+    PRISM("prism", "Prism", "Glowing blob cards for your mixes and Top Picks, plain cover cards, and song rows in pages."),
+    REEL("reel", "Reel", "A tall hero that wipes from one Top Pick to the next, with rounded shelves beneath.");
 
     companion object {
         /** Monthly Pulse: the Home of anyone who hasn't picked a layout (as on iOS). */
@@ -133,7 +134,8 @@ enum class PlayerStyle(val raw: String, val title: String, val summary: String) 
     SOFT_TOUCH("softTouch", "Soft Touch", "Sculpted, soft-shadowed surfaces in pastel or your theme's colours."),
     DOT_TURNTABLE("dotTurntable", "Dot Turntable", "A record with a red stylus and pixel progress."),
     BRUTAL_SLAB("brutalSlab", "Slab Keys", "A boxed cover, a huge title and three slab keys."),
-    PRISM("prism", "Prism", "A large rounded cover floating over the artwork's own glowing colour mesh.");
+    PRISM("prism", "Prism", "A large rounded cover floating over the artwork's own glowing colour mesh."),
+    ARC("arc", "Arc", "A big cover cut by a curve, the seek line along it, pill controls on the right and the title low on the left; songs blur in as they change.");
 
     companion object {
         val default = CINEMATIC
@@ -645,6 +647,7 @@ val PlayerStyle.sleeveScale: Float
         PlayerStyle.ORBIT_GLASS -> 0.62f
         PlayerStyle.SOFT_TOUCH -> 0.74f
         PlayerStyle.PRISM -> 0.9f
+        PlayerStyle.ARC -> 1f
         else -> 1f
     }
 

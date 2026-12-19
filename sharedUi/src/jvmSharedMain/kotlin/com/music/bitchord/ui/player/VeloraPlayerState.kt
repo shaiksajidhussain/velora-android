@@ -30,4 +30,8 @@ internal class TerminalPlayerState(
     val onAppearance: (() -> Unit)?,
     /** Opens Listen Together (a Jam); the page row shows it when set. */
     val onJam: (() -> Unit)? = null,
+    /** The synced lyrics for the Arc page to show in its middle; null while there are none. */
+    val lyrics: List<com.music.bitchord.data.lyrics.LyricLine>? = null,
+    val lyricsLooking: Boolean = false,
+    val onSeekToLine: (Long) -> Unit = {},
 )

@@ -1579,6 +1579,11 @@ private fun DrawScope.homeSketch(st: HomeStyle, k: Sketch) {
             box(s.copy(alpha = 0.55f), 0.54f, 0.1f, 0.4f, 0.62f, 0.1f); dot(Color.White.copy(alpha = 0.2f), 0.74f, 0.4f, 0.1f)
             repeat(3) { box(t, 0.08f + it * 0.3f, 0.84f, 0.26f, 0.26f, 0.04f) }
         }
+        // A tall hero with its title and a pill at the foot, then a row of rounded cards.
+        HomeStyle.REEL -> {
+            box(a.copy(alpha = 0.7f), 0f, 0f, 1f, 0.62f, 0f); lines(Color.White.copy(alpha = 0.8f), 0.08f, 0.38f, 2, 0.6f, 0.07f); box(Color.White.copy(alpha = 0.7f), 0.08f, 0.52f, 0.24f, 0.07f, 0.04f)
+            repeat(3) { box(t, 0.08f + it * 0.3f, 0.78f, 0.26f, 0.3f, 0.06f) }
+        }
         HomeStyle.MONTHLY_PULSE -> {
             lines(s, 0.08f, 0.12f, 2, 0.8f, 0.07f)
             repeat(3) { box(if (it == 0) a.copy(alpha = 0.85f) else t, 0.08f + it * 0.3f, 0.34f, 0.26f, 0.4f) }
@@ -1930,6 +1935,13 @@ private fun DrawScope.playerSketch(st: PlayerStyle, k: Sketch) {
             drawRect(Brush.verticalGradient(listOf(a.copy(alpha = 0.55f), a.copy(alpha = 0.2f), Color.Black.copy(alpha = 0.5f))))
             box(a.copy(alpha = 0.9f), 0.1f, 0.16f, 0.8f, 0.8f, 0.09f)
             lines(Color.White.copy(alpha = 0.75f), 0.1f, 1.1f, 2, 0.5f); controls(1.3f, Color.White.copy(alpha = 0.85f))
+        }
+        // A cover cut by a curve, pill controls down the right, the title low on the left.
+        PlayerStyle.ARC -> {
+            drawRect(Brush.verticalGradient(listOf(a.copy(alpha = 0.5f), Color.Black.copy(alpha = 0.7f))))
+            box(a.copy(alpha = 0.95f), 0f, 0f, 1f, 0.7f, 0.22f)
+            box(Color.White.copy(alpha = 0.25f), 0.78f, 0.84f, 0.16f, 0.1f, 0.04f); box(Color.White.copy(alpha = 0.25f), 0.78f, 0.98f, 0.16f, 0.1f, 0.04f)
+            lines(Color.White.copy(alpha = 0.75f), 0.08f, 1.18f, 2, 0.5f)
         }
         PlayerStyle.ESSENTIAL_OLED -> { drawRect(Color.Black); box(a.copy(alpha = 0.85f), 0.16f, 0.24f, 0.68f, 0.68f, 0.02f); lines(Color.White.copy(alpha = 0.7f), 0.1f, 1.08f, 2, 0.5f); controls(1.3f, Color.White.copy(alpha = 0.8f)) }
         PlayerStyle.FULL_BLEED -> { drawRect(Brush.verticalGradient(listOf(a, a.copy(alpha = 0.6f), Color.Black.copy(alpha = 0.7f)))); lines(Color.White.copy(alpha = 0.8f), 0.1f, 1.1f, 2, 0.5f); controls(1.3f, Color.White.copy(alpha = 0.85f)) }
