@@ -183,6 +183,22 @@ fun HomeScreen(
         LocalPlayShelf provides extras?.onPlayAll,
         LocalConceptHome provides extras?.concept,
         LocalHomeLiked provides likedSongs,
+        LocalPulsePicks provides if (
+            mood == null && onTopPickClick != null && !topPicks.isNullOrEmpty() &&
+            com.music.bitchord.ui.velora.VeloraAppearance.homeStyle.value == com.music.bitchord.ui.velora.HomeStyle.MONTHLY_PULSE
+        ) {
+            {
+                TopPicksShelf(
+                    picks = topPicks,
+                    listenerName = listenerName,
+                    onClick = onTopPickClick,
+                    onLongPress = onTopPickLongPress,
+                    form = com.music.bitchord.ui.velora.HomeStyle.PRISM.topPickForm(topPicks.size),
+                )
+            }
+        } else {
+            null
+        },
     ) {
     val terminal = com.music.bitchord.ui.velora.homeTerminalKit()
     com.music.bitchord.ui.velora.TerminalTheme(terminal) {
