@@ -143,6 +143,7 @@ internal fun veloraCornerPx(style: PlayerStyle, presentation: ArtworkPresentatio
         PlayerStyle.ESSENTIAL_OLED, PlayerStyle.TYPOGRAPHY_FIRST -> 2f * density
         PlayerStyle.HIFI_STUDIO -> 4f * density
         PlayerStyle.GLASS -> 26f * density
+        PlayerStyle.PRISM -> 22f * density
         PlayerStyle.LYRICS_FIRST, PlayerStyle.QUEUE_FOCUS -> 14f * density
         else -> 8f * density
     }

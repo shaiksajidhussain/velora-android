@@ -62,6 +62,7 @@ enum class HomeSectionStyle(val raw: String, val title: String, val layout: Home
     @SerialName("nativeElegance") L_NATIVE_ELEGANCE("nativeElegance", "Native Elegance", HomeStyle.NATIVE_ELEGANCE),
     @SerialName("dailyFeed") L_DAILY_FEED("dailyFeed", "Daily Feed", HomeStyle.DAILY_FEED),
     @SerialName("cinematic") L_CINEMATIC("cinematic", "Cinematic", HomeStyle.CINEMATIC),
+    @SerialName("prism") L_PRISM("prism", "Prism", HomeStyle.PRISM),
     @SerialName("compactDaily") L_COMPACT_DAILY("compactDaily", "Compact Daily", HomeStyle.COMPACT_DAILY),
     @SerialName("ticketStubs") L_TICKET_STUBS("ticketStubs", "Ticket Stubs", HomeStyle.TICKET_STUBS),
     @SerialName("topPicks") L_TOP_PICKS("topPicks", "Top Picks", HomeStyle.TOP_PICKS),

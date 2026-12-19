@@ -225,7 +225,7 @@ private fun Transport(line: DesignLine, state: TerminalPlayerState, main: Dp, si
 @Composable
 private fun Pages(line: DesignLine, state: TerminalPlayerState) {
     Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-        listOf("Lyrics" to state.onLyrics, "Queue" to state.onQueue).forEach { (title, open) ->
+        listOfNotNull("Lyrics" to state.onLyrics, "Queue" to state.onQueue, state.onJam?.let { "Jam" to it }).forEach { (title, open) ->
             Box(Modifier.heightIn(min = 44.dp).clickable(onClick = open).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
                 Words(line, title, 14.sp, weight = FontWeight.SemiBold)
             }

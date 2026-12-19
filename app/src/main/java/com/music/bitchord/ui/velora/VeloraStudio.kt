@@ -517,6 +517,7 @@ private fun Backgrounds() {
 
     val photo by VeloraPhoto.image.collectAsStateWithLifecycle()
     val photoBlur by VeloraAppearance.photoBlur.collectAsStateWithLifecycle()
+    val liquidity by VeloraAppearance.liquidity.collectAsStateWithLifecycle()
     val photos = rememberPhotoChooser()
 
     Note("Every background is a still image: nothing animates, so none costs battery while you listen. The Artwork backgrounds change colour with the song.")
@@ -534,6 +535,7 @@ private fun Backgrounds() {
             artworkBase = palette?.takeIf { bg.followsArtwork }?.let { Rgb.of(it.background).scaled(0.45).color },
             photo = photo.takeIf { bg == AppBackground.MY_PHOTO },
             photoBlur = if (bg == AppBackground.MY_PHOTO) photoBlur else 0f,
+            liquidity = (liquidity * 20).roundToInt() / 20f,
         )
         Column(Modifier.clickable { photos.choose(bg) }) {
             Box(
@@ -549,6 +551,9 @@ private fun Backgrounds() {
             SliderLine("Intensity", tuning.intensity, BackgroundTuning.intensityRange) { VeloraAppearance.setTuning(tuning.copy(intensity = it)) }
             RowDivider()
             SliderLine("Brightness", tuning.brightness, BackgroundTuning.brightnessRange) { VeloraAppearance.setTuning(tuning.copy(brightness = it)) }
+            RowDivider()
+            val liquidity by VeloraAppearance.liquidity.collectAsStateWithLifecycle()
+            SliderLine("Liquidity", liquidity, 0f..1f, onChange = VeloraAppearance::setLiquidity)
         }
     }
     ResetGroup("Reset Backgrounds") { VeloraAppearance.resetBackgrounds() }
@@ -605,6 +610,7 @@ private fun PlayerGallery() {
     val chosen by VeloraAppearance.playerStyle.collectAsStateWithLifecycle()
     val turns by VeloraAppearance.vinylTurns.collectAsStateWithLifecycle()
     val backdrop by VeloraAppearance.playerBackdrop.collectAsStateWithLifecycle()
+    val liquidity by VeloraAppearance.liquidity.collectAsStateWithLifecycle()
     // The terminal looks are chosen from Retro Styles, so they aren't listed twice.
     val layouts = playerPickerOrder
     Note("${layouts.size} Now Playing layouts.")
@@ -615,6 +621,8 @@ private fun PlayerGallery() {
         ToggleRow("Vinyl Turns While Playing", turns, VeloraAppearance::setVinylTurns)
         RowDivider()
         SliderLine("Backdrop Strength", backdrop, 0.3f..1f, onChange = VeloraAppearance::setPlayerBackdrop)
+        RowDivider()
+        SliderLine("Liquidity", liquidity, 0f..1f, onChange = VeloraAppearance::setLiquidity)
     }
     ResetGroup("Reset Player Layouts") { VeloraAppearance.resetPlayerLayouts() }
 }
@@ -1565,6 +1573,12 @@ private fun DrawScope.homeSketch(st: HomeStyle, k: Sketch) {
         HomeStyle.MATRIX_TERMINAL, HomeStyle.AMBER_CRT, HomeStyle.CYBER_TERMINAL, HomeStyle.UNIX_MINIMAL,
         HomeStyle.RETRO_SYSTEM, HomeStyle.DOS_CLASSIC -> Unit
         HomeStyle.DOT_WIDGETS, HomeStyle.BRUTAL_POSTER -> Unit
+        // Two glowing blob cards over a row of covers.
+        HomeStyle.PRISM -> {
+            box(a.copy(alpha = 0.9f), 0.08f, 0.1f, 0.4f, 0.62f, 0.1f); dot(Color.White.copy(alpha = 0.25f), 0.3f, 0.34f, 0.12f)
+            box(s.copy(alpha = 0.55f), 0.54f, 0.1f, 0.4f, 0.62f, 0.1f); dot(Color.White.copy(alpha = 0.2f), 0.74f, 0.4f, 0.1f)
+            repeat(3) { box(t, 0.08f + it * 0.3f, 0.84f, 0.26f, 0.26f, 0.04f) }
+        }
         HomeStyle.MONTHLY_PULSE -> {
             lines(s, 0.08f, 0.12f, 2, 0.8f, 0.07f)
             repeat(3) { box(if (it == 0) a.copy(alpha = 0.85f) else t, 0.08f + it * 0.3f, 0.34f, 0.26f, 0.4f) }
@@ -1911,6 +1925,12 @@ private fun DrawScope.playerSketch(st: PlayerStyle, k: Sketch) {
             lines(s, 0.1f, 1.1f, 2, 0.5f); controls(1.3f)
         }
         PlayerStyle.GLASS -> { drawRect(a.copy(alpha = 0.8f)); box(Color.White.copy(alpha = 0.22f), 0.06f, 1.08f, 0.88f, 0.44f, 0.08f); lines(Color.White.copy(alpha = 0.7f), 0.12f, 1.14f, 2, 0.5f); controls(1.28f, Color.White.copy(alpha = 0.8f)) }
+        // A rounded cover floating over a soft glow of its own colours.
+        PlayerStyle.PRISM -> {
+            drawRect(Brush.verticalGradient(listOf(a.copy(alpha = 0.55f), a.copy(alpha = 0.2f), Color.Black.copy(alpha = 0.5f))))
+            box(a.copy(alpha = 0.9f), 0.1f, 0.16f, 0.8f, 0.8f, 0.09f)
+            lines(Color.White.copy(alpha = 0.75f), 0.1f, 1.1f, 2, 0.5f); controls(1.3f, Color.White.copy(alpha = 0.85f))
+        }
         PlayerStyle.ESSENTIAL_OLED -> { drawRect(Color.Black); box(a.copy(alpha = 0.85f), 0.16f, 0.24f, 0.68f, 0.68f, 0.02f); lines(Color.White.copy(alpha = 0.7f), 0.1f, 1.08f, 2, 0.5f); controls(1.3f, Color.White.copy(alpha = 0.8f)) }
         PlayerStyle.FULL_BLEED -> { drawRect(Brush.verticalGradient(listOf(a, a.copy(alpha = 0.6f), Color.Black.copy(alpha = 0.7f)))); lines(Color.White.copy(alpha = 0.8f), 0.1f, 1.1f, 2, 0.5f); controls(1.3f, Color.White.copy(alpha = 0.85f)) }
         PlayerStyle.TYPOGRAPHY_FIRST -> {
@@ -2002,6 +2022,7 @@ fun PlayerAppearanceSheet(onDismiss: () -> Unit) {
     val player by VeloraAppearance.playerStyle.collectAsStateWithLifecycle()
     val turns by VeloraAppearance.vinylTurns.collectAsStateWithLifecycle()
     val backdrop by VeloraAppearance.playerBackdrop.collectAsStateWithLifecycle()
+    val liquidity by VeloraAppearance.liquidity.collectAsStateWithLifecycle()
     val progress by VeloraAppearance.progress.collectAsStateWithLifecycle()
     val control by VeloraAppearance.controlStyle.collectAsStateWithLifecycle()
     val density by VeloraAppearance.controlDensity.collectAsStateWithLifecycle()
@@ -2054,6 +2075,7 @@ fun PlayerAppearanceSheet(onDismiss: () -> Unit) {
             }
             Column(Modifier.padding(horizontal = 4.dp)) {
                 SliderLine("Background intensity", backdrop, 0.3f..1f, onChange = VeloraAppearance::setPlayerBackdrop)
+                SliderLine("Liquidity", liquidity, 0f..1f, onChange = VeloraAppearance::setLiquidity)
                 if (player == PlayerStyle.VINYL) ToggleRow("Turn the record while playing", turns, VeloraAppearance::setVinylTurns)
             }
             SheetSection("Progress bar") {

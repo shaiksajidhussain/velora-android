@@ -47,6 +47,8 @@ data class BackgroundSpec(
     /** The listener's photo and how soft to draw it, for My Photo. */
     val photo: ImageBitmap? = if (background == AppBackground.MY_PHOTO) VeloraPhoto.image.value else null,
     val photoBlur: Float = if (background == AppBackground.MY_PHOTO) VeloraAppearance.photoBlur.value else 0f,
+    /** The Liquidity setting, in twentieths: how soft the liquid pools are drawn. */
+    val liquidity: Float = 0.5f,
 )
 
 /**
@@ -63,9 +65,10 @@ private fun renderScale(background: AppBackground) = when (background) {
  * iOS's MetalStill rendered by SwiftUI at phone size: a real 14 pt blur gives the same soft bands. The
  * old quarter-size bitmap stretched up left hard wave edges and stair-steps instead.
  */
-private fun blurPoints(background: AppBackground) = when (background) {
+private fun blurPoints(background: AppBackground, liquidity: Float) = when (background) {
     AppBackground.LIQUID_METAL -> 14f
-    AppBackground.LIQUID, AppBackground.ARTWORK_LIQUID -> 28f
+    // Half the Liquidity slider is the original 28 pt; more liquid is crisper, glossier pools.
+    AppBackground.LIQUID, AppBackground.ARTWORK_LIQUID -> 52f - 48f * liquidity.coerceIn(0f, 1f)
     else -> 0f
 }
 
@@ -84,7 +87,7 @@ internal fun renderedLayer(spec: BackgroundSpec, size: IntSize, density: Float):
     val art = if (spec.background.followsArtwork) spec.artwork else null
     val key = spec.copy(tuning = BackgroundTuning(), artwork = art, artworkBase = null, canvas = Color.Transparent) to size
     renderCache[key]?.let { return it }
-    val blur = blurPoints(spec.background)
+    val blur = blurPoints(spec.background, spec.liquidity)
     val scale = if (blur > 0f) 1f / (density * BLUR_POINTS_PER_PIXEL) else renderScale(spec.background)
     val w = (size.width * scale).roundToInt().coerceAtLeast(8)
     val h = (size.height * scale).roundToInt().coerceAtLeast(8)

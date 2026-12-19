@@ -50,6 +50,7 @@ object VeloraAppearance {
         const val photoBlur = "appearance.photoBackgroundBlur"
         const val experience = "appearance.experience"
         const val playerBackdrop = "appearance.playerBackdropIntensity"
+        const val liquidity = "appearance.liquidity"
         const val progress = "appearance.progress"
         const val controlStyle = "appearance.controlStyle"
         const val controlDensity = "appearance.controlDensity"
@@ -86,6 +87,7 @@ object VeloraAppearance {
     private val _photoBlur = MutableStateFlow(0.4f)
     private val _experience = MutableStateFlow<ExperiencePack?>(null)
     private val _playerBackdrop = MutableStateFlow(0.85f)
+    private val _liquidity = MutableStateFlow(0.5f)
     private val _progress = MutableStateFlow(ProgressOptions())
     private val _controlStyle = MutableStateFlow(ControlStyle.CLASSIC)
     private val _controlDensity = MutableStateFlow(ControlDensity.AUTOMATIC)
@@ -120,6 +122,11 @@ object VeloraAppearance {
     val photoBlur: StateFlow<Float> = _photoBlur.asStateFlow()
     val experience: StateFlow<ExperiencePack?> = _experience.asStateFlow()
     val playerBackdrop: StateFlow<Float> = _playerBackdrop.asStateFlow()
+    /**
+     * How liquid the app's liquid looks are (0…1): the glowing blob cards and pages, the liquid
+     * backgrounds and the glass sheen. Low is calm and nearly still; high is wavy and glossy.
+     */
+    val liquidity: StateFlow<Float> = _liquidity.asStateFlow()
     val progress: StateFlow<ProgressOptions> = _progress.asStateFlow()
     val controlStyle: StateFlow<ControlStyle> = _controlStyle.asStateFlow()
     val controlDensity: StateFlow<ControlDensity> = _controlDensity.asStateFlow()
@@ -178,6 +185,7 @@ object VeloraAppearance {
         )
         _experience.value = ExperiencePack.stored(s.get(Key.experience))
         _playerBackdrop.value = s.get(Key.playerBackdrop)?.toFloatOrNull()?.coerceIn(0.3f, 1f) ?: 0.85f
+        _liquidity.value = s.get(Key.liquidity)?.toFloatOrNull()?.coerceIn(0f, 1f) ?: 0.5f
         _progress.value = decode(s.get(Key.progress), ProgressOptions()).sanitised()
         _controlStyle.value = ControlStyle.stored(s.get(Key.controlStyle))
         _controlDensity.value = ControlDensity.stored(s.get(Key.controlDensity))
@@ -226,6 +234,7 @@ object VeloraAppearance {
         storage.put(Key.brightness, t.brightness.toString())
         storage.put(Key.intensity, t.intensity.toString())
     }
+    fun setLiquidity(v: Float) { _liquidity.value = v.coerceIn(0f, 1f); storage.put(Key.liquidity, _liquidity.value.toString()) }
     fun setPlayerBackdrop(v: Float) { _playerBackdrop.value = v.coerceIn(0.3f, 1f); storage.put(Key.playerBackdrop, _playerBackdrop.value.toString()) }
     fun setProgress(v: ProgressOptions) { val o = v.sanitised(); _progress.value = o; storage.put(Key.progress, encode(o)) }
     fun setControlStyle(v: ControlStyle) { _controlStyle.value = v; storage.put(Key.controlStyle, v.raw) }
@@ -435,9 +444,9 @@ object VeloraAppearance {
     // MARK: Reset by category
 
     fun resetThemes() { setTheme(ThemeId.SYSTEM); setCustomAccent(AppearanceTheme.defaultAccent); setSchedule(ThemeSchedule()); setLowPowerOLED(false) }
-    fun resetBackgrounds() { setBackground(AppBackground.DEFAULT); setTuning(BackgroundTuning()); setPhotoBlur(0.4f) }
+    fun resetBackgrounds() { setBackground(AppBackground.DEFAULT); setTuning(BackgroundTuning()); setPhotoBlur(0.4f); setLiquidity(0.5f) }
     fun resetLayouts() { setHomeStyle(HomeStyle.default); setHomeStudio(HomeStudioConfig()); setLibrary(LibraryAppearance.STANDARD); setLayoutColors(false) }
-    fun resetPlayerLayouts() { setPlayerStyle(PlayerStyle.default); setPlayerBackdrop(0.85f); setVinylTurns(true) }
+    fun resetPlayerLayouts() { setPlayerStyle(PlayerStyle.default); setPlayerBackdrop(0.85f); setLiquidity(0.5f); setVinylTurns(true) }
     fun resetProgress() = setProgress(ProgressOptions())
     fun resetFonts() = setFonts(FontOptions())
     fun resetLyrics() = setLyrics(LyricsOptions())

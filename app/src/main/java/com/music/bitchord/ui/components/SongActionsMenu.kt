@@ -165,6 +165,13 @@ fun SongActionsMenu(
      * so, greyed out, rather than offering the same dead end again.
      */
     audioVersionMissing: Boolean = false,
+    /**
+     * Stops (or brings back) the looping animated cover — the same switch as Settings → Animated cover
+     * art. Offered from the player only; null hides the row.
+     */
+    onToggleAnimatedCover: (() -> Unit)? = null,
+    /** Whether animated covers are on now, so the row offers the other. */
+    animatedCoverOn: Boolean = true,
     onShare: (() -> Unit)? = null,
     /**
      * Copies what the app logged while starting this track. Null everywhere
@@ -288,6 +295,16 @@ fun SongActionsMenu(
                     onClick = it,
                 )
             }
+        }
+
+        onToggleAnimatedCover?.let {
+            if (startsGroup()) IosMenuSeparator()
+            ActionRow(
+                icon = if (animatedCoverOn) SfIcons.Video else SfIcons.PlayCircle,
+                label = stringResource(if (animatedCoverOn) R.string.stop_animated_cover else R.string.play_animated_cover),
+                accent = palette.accent,
+                onClick = it,
+            )
         }
 
         // The account's rows, or for a local file or download the offline

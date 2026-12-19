@@ -82,17 +82,17 @@ val LibraryAppearance.line: DesignLine? get() = DesignLine.entries.firstOrNull {
 val MiniPlayerStyle.line: DesignLine? get() = DesignLine.entries.firstOrNull { it.miniPlayer == this }
 val AppBackground.line: DesignLine? get() = DesignLine.entries.firstOrNull { it.background == this }
 
-// The default leads each picker, then Dot Matrix where it can be found, with
+// The default leads each picker (Prism right after it on Home), then Dot Matrix where it can be found, with
 // Neo Brutalism in the middle of the older layouts.
-private fun <T> pickerOrder(all: List<T>, first: T, line: (T) -> DesignLine?): List<T> {
-    val rest = all.filter { it != first && line(it) == null }
+private fun <T> pickerOrder(all: List<T>, first: T, second: T? = null, line: (T) -> DesignLine?): List<T> {
+    val rest = all.filter { it != first && it != second && line(it) == null }
     val leading = all.filter { line(it) == DesignLine.DOT }
     val brutal = all.filter { line(it) == DesignLine.BRUTAL }
     val middle = rest.size / 2
-    return listOf(first) + leading + rest.take(middle) + brutal + rest.drop(middle)
+    return listOfNotNull(first, second) + leading + rest.take(middle) + brutal + rest.drop(middle)
 }
 
-val homePickerOrder: List<HomeStyle> get() = pickerOrder(HomeStyle.entries.filter { !it.isTerminal }, HomeStyle.default) { it.line }
+val homePickerOrder: List<HomeStyle> get() = pickerOrder(HomeStyle.entries.filter { !it.isTerminal }, HomeStyle.default, HomeStyle.PRISM) { it.line }
 val playerPickerOrder: List<PlayerStyle> get() = pickerOrder(PlayerStyle.entries, PlayerStyle.default) { it.line }
 val libraryPickerOrder: List<LibraryAppearance> get() = pickerOrder(LibraryAppearance.entries, LibraryAppearance.entries.first()) { it.line }
 /** Packs built around one Home design and its own light; they sit beside Essential. */

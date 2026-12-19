@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -222,6 +223,9 @@ private fun StationTile(
     modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(TILE_CORNER)
+    // Prism draws a station as a glowing blob of its own colours, not its artwork blurred.
+    val prism = com.music.bitchord.ui.velora.VeloraAppearance.homeStyle
+        .collectAsStateWithLifecycle().value == com.music.bitchord.ui.velora.HomeStyle.PRISM
     Box(
         modifier = modifier
             .aspectRatio(1f)
@@ -231,7 +235,9 @@ private fun StationTile(
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
             .contextClick(onLongPress),
     ) {
-        AsyncImage(
+        if (prism) {
+            PrismFluid(item.title, Modifier.fillMaxSize())
+        } else AsyncImage(
             model = item.thumbnailUrl.artworkAt(TILE_BLUR_ART_PX),
             contentDescription = null,
             contentScale = ContentScale.Crop,

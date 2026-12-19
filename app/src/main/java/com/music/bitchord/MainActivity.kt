@@ -105,6 +105,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.key
@@ -331,6 +332,8 @@ import com.music.bitchord.data.model.TopPick
 import com.music.bitchord.data.model.TopPickKind
 import com.music.bitchord.data.model.TopPickMood
 import com.music.bitchord.ui.screens.MoodGridPage
+import com.music.bitchord.ui.screens.PickPageScreen
+import com.music.bitchord.ui.screens.PickPageState
 import com.music.bitchord.ui.player.NowPlayingScreen
 import com.music.bitchord.ui.player.rememberMiniAutoMixArtwork
 import com.music.bitchord.ui.player.QueueBulkAction
@@ -1839,6 +1842,9 @@ private fun BitChordApp(
                 subtitle = pick.artistName.orEmpty(),
                 thumbnailUrl = pick.images.firstOrNull(),
             )
+        } else if (com.music.bitchord.ui.velora.VeloraAppearance.homeStyle.value == com.music.bitchord.ui.velora.HomeStyle.PRISM) {
+            // Prism: the card opens its track list first; Play and Shuffle are on that page.
+            navigator.push(AppRoute.PickPage(pick, label))
         } else if (controller != null && !refusedByHost()) {
             val request = ++playRequestGeneration
             scope.launch {
@@ -3180,6 +3186,44 @@ private fun BitChordApp(
                                     contentPadding = listPadding,
                                 )
                             }
+                        } else if (pageRoute is AppRoute.PickPage) {
+                            val pickRoute: AppRoute.PickPage = pageRoute
+                            val pickState by produceState<PickPageState>(PickPageState.Loading, pickRoute) {
+                                value = TopPicks.queue(pickRoute.pick).fold(
+                                    { songs -> if (songs.isEmpty()) PickPageState.Failed else PickPageState.Loaded(songs) },
+                                    { PickPageState.Failed },
+                                )
+                            }
+                            PickPageScreen(
+                                pick = pickRoute.pick,
+                                title = pickRoute.label,
+                                eyebrow = pickRoute.pick.kind.name.lowercase().replace('_', ' ')
+                                    .replaceFirstChar { it.uppercase() },
+                                state = pickState,
+                                onPlay = { songs, start, shuffle ->
+                                    val c = controller
+                                    if (c != null && !refusedByHost() && songs.isNotEmpty()) {
+                                        val sourceId = pickRoute.pick.watch?.playlistId ?: pickRoute.pick.mood?.name
+                                        val ordered = if (shuffle) songs.shuffled() else songs
+                                        val station = ordered.map {
+                                            it.copy(
+                                                radioName = pickRoute.label,
+                                                playbackSource = pickRoute.label,
+                                                playbackSourceType = PlaybackSourceType.HOME,
+                                                playbackSourceId = sourceId,
+                                            )
+                                        }
+                                        activeRadioSeed = null
+                                        scope.launch {
+                                            c.beginRadioQueue()
+                                            c.playSongs(station, if (shuffle) 0 else start)
+                                            c.commitRadioQueue()
+                                        }
+                                    }
+                                },
+                                onSongMenu = { songActions = it },
+                                contentPadding = listPadding,
+                            )
                         } else if (pageRoute == AppRoute.Moods) {
                             MoodGridPage(
                                 gridState = moodsGridState,
@@ -4056,6 +4100,7 @@ private fun BitChordApp(
                         AppRoute.History -> stringResource(R.string.history)
                         is AppRoute.LibraryShowAll -> route.shelf.title
                         is AppRoute.ArtistShelf -> route.shelf.title
+                        is AppRoute.PickPage -> route.label
                         AppRoute.Moods -> stringResource(R.string.find_your_mood)
                         AppRoute.AccountScrobbling -> stringResource(R.string.account_scrobbling)
                         AppRoute.Sources -> stringResource(R.string.sources)
@@ -4950,6 +4995,15 @@ private fun BitChordApp(
                 },
                 upgradeQualityInProgress = fromPlayer && song.videoId in qualityUpgradesInFlight,
                 onToggleAudioVersion = onToggleVersion,
+                onToggleAnimatedCover = if (fromPlayer) {
+                    {
+                        AppSettings.setAnimatedCanvas(!AppSettings.animatedCanvas.value)
+                        songActions = null
+                    }
+                } else {
+                    null
+                },
+                animatedCoverOn = AppSettings.animatedCanvas.value,
                 isAudioVersion = menuIsAudioVersion,
                 audioVersionMissing = song.videoId in missingVersions,
                 // Hidden outright when there's no real YouTube id behind

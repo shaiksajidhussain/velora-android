@@ -1609,9 +1609,12 @@ fun NowPlayingScreen(
     // still-art full-bleed preference. Other providers and static artwork keep
     // answering to that preference exactly as before.
     // A music video sits in the card's place at its own 16:9, never full bleed.
+    // Prism keeps its rounded cover until a clip has painted, then lets the clip run edge to edge
+    // as a banner, as on iOS.
+    val prismClipBleed = velora.style == com.music.bitchord.ui.velora.PlayerStyle.PRISM && canvasRendered
     val heroMode = !videoMode && (
         spotifyCanvasOnPhone ||
-            (fullBleedArt && playerFillsWindow(windowWidth))
+            ((fullBleedArt || prismClipBleed) && playerFillsWindow(windowWidth))
         )
 
     // Whether there's a still image to blow out — a placeholder tile is a card
@@ -4815,7 +4818,7 @@ fun NowPlayingScreen(
                 song, isPlaying, position, durationMs, queue, queueIndex, repeatMode, shuffleEnabled,
                 likeStatus == LikeStatus.LIKE, controlsLocked, onToggleLike, onPlayPause, onNext, onPrevious,
                 onSeekFraction, onToggleShuffle, onCycleRepeat, openLyrics, toggleQueue, onJumpTo, onOpenMenu,
-                onOpenAppearance,
+                onOpenAppearance, onJam = onListenTogether,
             )
             val covering = !lyricsOpen && !queueOpen && !videoFullscreen
             // Fades away over the player's own collapse into lyrics or the queue, and back.

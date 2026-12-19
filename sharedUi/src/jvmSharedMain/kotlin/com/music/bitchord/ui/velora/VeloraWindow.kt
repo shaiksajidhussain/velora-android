@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.velora
 
+import kotlin.math.roundToInt
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,6 +48,7 @@ fun rememberVeloraWindow(upstreamDark: Boolean): VeloraWindowState {
     val art by VeloraNowPlaying.artworkUrl.collectAsStateWithLifecycle()
     val photo by VeloraPhoto.image.collectAsStateWithLifecycle()
     val photoBlur by VeloraAppearance.photoBlur.collectAsStateWithLifecycle()
+    val liquidity by VeloraAppearance.liquidity.collectAsStateWithLifecycle()
 
     // Keeps the scheduled theme current: wakes once at the next change of period, never on a tick.
     LaunchedEffect(schedule) {
@@ -82,6 +84,7 @@ fun rememberVeloraWindow(upstreamDark: Boolean): VeloraWindowState {
         artworkBase = palette?.let { Rgb.of(it.background).scaled(0.45).color },
         photo = photo.takeIf { background == AppBackground.MY_PHOTO },
         photoBlur = if (background == AppBackground.MY_PHOTO) photoBlur else 0f,
+        liquidity = (liquidity * 20).roundToInt() / 20f,
     )
     return VeloraWindowState(theme, dark, spec, tokensFor(theme, glass, dark), glass)
 }

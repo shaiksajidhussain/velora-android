@@ -290,6 +290,8 @@ internal class TopPickForm(
     /** Small cards carry the caption under the artwork rather than on it. */
     val captionBelow: Boolean = false,
     val centred: Boolean = false,
+    /** Prism's card: the label above, a glowing blob (or the picture) in a 3:4 card. */
+    val prism: Boolean = false,
     val bottom: Dp = 26.dp,
     val header: @Composable (String) -> Unit,
 )
@@ -318,6 +320,17 @@ private fun TopPickCard(
 ) {
     val text = cardText(pick, listenerName)
     val longPress = onLongPress?.let { { it(pick) } }
+    if (form?.prism == true) {
+        val mood = if (pick.kind == TopPickKind.MOOD) (pick.mood ?: TopPickMood.FEEL_GOOD).style() else null
+        PrismPickCard(
+            pick = pick, eyebrow = text.eyebrow, title = text.title,
+            blobColors = mood?.let { listOf(it.background, it.stroke) },
+            modifier = modifier
+                .longPressMenuClickable(onClick = { onClick(pick, text.title) }, onLongClick = longPress)
+                .contextClick(longPress),
+        )
+        return
+    }
     val shape = form?.shape ?: TopPickShape
     val below = form?.captionBelow == true
     val art = @Composable { artModifier: Modifier ->
@@ -938,6 +951,9 @@ private class MoodStyle(
     val periodMs: Int,
     val eyebrow: Color = lerp(stroke, Color.White, 0.35f),
 )
+
+/** A mood's two colours, for Prism's blobs and pages. */
+internal fun TopPickMood.prismPair(): List<Color> = style().let { listOf(it.background, it.stroke) }
 
 private fun TopPickMood.style(): MoodStyle = when (this) {
     TopPickMood.ENERGY -> MoodStyle(Color(0xFF1EBD38), Color(0xFFE2F6A2), 3_000, Color(0xFFE8FF9C))

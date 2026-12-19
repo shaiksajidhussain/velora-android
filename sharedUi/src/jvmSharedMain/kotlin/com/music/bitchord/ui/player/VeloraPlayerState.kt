@@ -28,4 +28,6 @@ internal class TerminalPlayerState(
     val onJumpTo: (Int) -> Unit,
     val onMenu: () -> Unit,
     val onAppearance: (() -> Unit)?,
+    /** Opens Listen Together (a Jam); the page row shows it when set. */
+    val onJam: (() -> Unit)? = null,
 )

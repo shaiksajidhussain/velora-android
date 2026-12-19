@@ -143,6 +143,10 @@ private fun StyledHeader(style: HomeStyle, shelf: HomeShelf, count: Int = shelf.
     val secondary = MaterialTheme.colorScheme.onSurfaceVariant
     Column(Modifier.fillMaxWidth().padding(horizontal = Gutter).padding(top = if (style == HomeStyle.COMPACT_DAILY) 4.dp else 10.dp, bottom = if (style == HomeStyle.COMPACT_DAILY) 6.dp else 10.dp)) {
         when (style) {
+            HomeStyle.PRISM -> {
+                Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = onBg, maxLines = 2)
+                subtitle?.let { Text(it, fontSize = 13.sp, color = secondary, maxLines = 1) }
+            }
             HomeStyle.EDITORIAL_STUDIO -> {
                 Box(Modifier.fillMaxWidth().height(1.5.dp).background(onBg.copy(alpha = 0.85f)))
                 Spacer(Modifier.height(8.dp))
@@ -194,6 +198,7 @@ internal fun HomeStyle.topPickForm(count: Int): TopPickForm? {
         HomeStyle.RETRO_SYSTEM, HomeStyle.DOS_CLASSIC -> null
         HomeStyle.DOT_WIDGETS, 
         HomeStyle.BRUTAL_POSTER -> null
+        HomeStyle.PRISM -> TopPickForm({ w -> minOf(w * 0.62f, 260.dp) }, 0.75f, RoundedCornerShape(20.dp), spacing = 14.dp, prism = true, header = header)
         HomeStyle.DAILY_FEED -> TopPickForm({ 164.dp }, 1f, RoundedCornerShape(12.dp), spacing = 14.dp, captionBelow = true, header = header)
         HomeStyle.CINEMATIC -> TopPickForm({ 248.dp }, 248f / 148f, RoundedCornerShape(14.dp), header = header)
         HomeStyle.MOSAIC_FLOW -> TopPickForm({ 168.dp }, 168f / 210f, RoundedCornerShape(6.dp), spacing = 4.dp, gutter = 4.dp, header = header)
@@ -314,6 +319,7 @@ private fun StyledRow(style: HomeStyle, shelf: HomeShelf, index: Int, width: Dp,
     if (style.isConcept) return ConceptRow(style, shelf, index, width, open, hold)
     if (style.isTerminal) return TerminalShelfSection(style, shelf, width, open, hold)
     if (style == HomeStyle.DAILY_FEED) return DailyFeedRow(shelf, width, open, hold)
+    if (style.isPrism) return PrismRow(style, shelf, index, width, open, hold)
     if (style.isObject) return ObjectRow(style, shelf, index, width, open, hold)
     if (style.isPremium) return PremiumRow(style, shelf, index, width, open, hold)
     if (style.isStreaming) return StreamingRow(style, shelf, index, width, open, hold)
@@ -556,6 +562,7 @@ private fun StyledHero(style: HomeStyle, shelf: HomeShelf, width: Dp, open: (She
     if (style.isConcept) return ConceptHero(style, shelf, width, open, hold)
     if (style.isTerminal) return TerminalHero(style, shelf, width, open, hold)
     if (style == HomeStyle.DAILY_FEED) return DailyFeedHero(shelf, width, open, hold)
+    if (style.isPrism) return PrismHero(style, shelf, width, open, hold)
     if (style.isObject) return ObjectHero(style, shelf, width, open, hold)
     if (style.isPremium) return PremiumHero(style, shelf, width, open, hold)
     if (style.isStreaming) return StreamingHero(style, shelf, width, open, hold)

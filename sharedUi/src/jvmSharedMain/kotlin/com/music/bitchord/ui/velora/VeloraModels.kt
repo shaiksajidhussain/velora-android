@@ -98,7 +98,8 @@ enum class HomeStyle(val raw: String, val title: String, val summary: String) {
     BOOKSHELF("bookshelf", "Bookshelf", "Spines standing on a shelf, one cover facing out; pull any title from the row."),
     SPOTLIGHT("spotlight", "Spotlight", "One shelf at a time on a stage: switch shelves from the tabs, swipe the covers under the light."),
     DOT_WIDGETS("dotWidgets", "Dot Matrix", "A dot-matrix clock and round widgets."),
-    BRUTAL_POSTER("brutalPoster", "Neo Brutalism", "A loud poster of lopsided blocks with hard shadows.");
+    BRUTAL_POSTER("brutalPoster", "Neo Brutalism", "A loud poster of lopsided blocks with hard shadows."),
+    PRISM("prism", "Prism", "Glowing blob cards for your mixes and Top Picks, plain cover cards, and song rows in pages.");
 
     companion object {
         /** Monthly Pulse: the Home of anyone who hasn't picked a layout (as on iOS). */
@@ -115,7 +116,7 @@ enum class HomeStyle(val raw: String, val title: String, val summary: String) {
     }
 }
 
-/** The thirteen Now Playing layouts. All draw the same player state, controls and gestures. */
+/** The Now Playing layouts. All draw the same player state, controls and gestures. */
 enum class PlayerStyle(val raw: String, val title: String, val summary: String) {
     CINEMATIC("cinematic", "Cinematic", "Full-bleed art dissolving into light."),
     CLASSIC("classic", "Classic", "A centred cover, clear controls and nothing in the way."),
@@ -131,7 +132,8 @@ enum class PlayerStyle(val raw: String, val title: String, val summary: String) 
     PORTRAIT_CINEMA("portraitCinema", "Portrait Cinema", "A tall poster of the cover, a round play key and the current lyric beneath."),
     SOFT_TOUCH("softTouch", "Soft Touch", "Sculpted, soft-shadowed surfaces in pastel or your theme's colours."),
     DOT_TURNTABLE("dotTurntable", "Dot Turntable", "A record with a red stylus and pixel progress."),
-    BRUTAL_SLAB("brutalSlab", "Slab Keys", "A boxed cover, a huge title and three slab keys.");
+    BRUTAL_SLAB("brutalSlab", "Slab Keys", "A boxed cover, a huge title and three slab keys."),
+    PRISM("prism", "Prism", "A large rounded cover floating over the artwork's own glowing colour mesh.");
 
     companion object {
         val default = CINEMATIC
@@ -642,6 +644,7 @@ val PlayerStyle.sleeveScale: Float
         PlayerStyle.HIFI_STUDIO -> 0.56f
         PlayerStyle.ORBIT_GLASS -> 0.62f
         PlayerStyle.SOFT_TOUCH -> 0.74f
+        PlayerStyle.PRISM -> 0.9f
         else -> 1f
     }
 

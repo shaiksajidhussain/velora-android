@@ -14,7 +14,7 @@ import kotlinx.coroutines.withContext
  * Finds the looping video that belongs behind a track's or a release's cover
  * art — Spotify's Canvas, Apple's motion artwork.
  *
- * Four sources, asked in turn until one answers. They cover genuinely
+ * Five sources (the fifth, Boidu's public Canvas lookup, goes after the community index), asked in turn until one answers. They cover genuinely
  * different ground rather than being four routes to the same catalogue:
  * Apple has the most, Tidal has square covers on a lot of what Apple misses,
  * the community index is the only one that reaches back catalogue, and
@@ -98,12 +98,14 @@ object CanvasRepository {
                     { AppleMusicCanvas.search(title, artist, album) },
                     { TidalCanvas.search(title, artist, album) },
                     { CommunityCanvas.search(title, artist, album) },
+                    { if (AppSettings.disableSpotifyCanvas.value) null else BoiduCanvas.search(title, artist, album) },
                 ) { it.matches(title, artist, album) }
             } else {
                 firstHit(
                     { AppleMusicCanvas.search(title, artist, album) },
                     { TidalCanvas.search(title, artist, album) },
                     { CommunityCanvas.search(title, artist, album) },
+                    { if (AppSettings.disableSpotifyCanvas.value) null else BoiduCanvas.search(title, artist, album) },
                     { if (AppSettings.disableSpotifyCanvas.value) null else SpotifyCanvas.search(title, artist, album) },
                 ) { it.matches(title, artist, album) }
             }

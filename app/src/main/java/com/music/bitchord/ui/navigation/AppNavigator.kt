@@ -44,6 +44,9 @@ sealed interface AppRoute {
      */
     data class ArtistShelf(val browseId: String, val shelf: HomeShelf) : AppRoute
 
+    /** A Top Picks station, mood or artist card opened as a track-list page (Prism). */
+    data class PickPage(val pick: com.music.bitchord.data.model.TopPick, val label: String) : AppRoute
+
     /** Find Your Mood's Show all: every mood and activity, as a grid. */
     data object Moods : AppRoute
 
