@@ -200,7 +200,21 @@ internal fun SlidingSongInfo(
     Box(modifier.onSizeChanged { transition.width = it.width.toFloat() }.clipToBounds()) {
         for (layer in transition.visibleLayers(song)) {
             key(layer.song.infoKey()) {
-                Box(Modifier.fillMaxWidth().graphicsLayer { translationX = layer.x * size.width }) {
+                Box(
+                    Modifier.fillMaxWidth().graphicsLayer {
+                        translationX = layer.x * size.width
+                        // Motion blur: the title and artist smear sideways while they travel and
+                        // sharpen as they land (the feel of Mochy's player). Blur needs Android 12+;
+                        // older versions keep the slide and the fade.
+                        val moving = kotlin.math.abs(layer.x).coerceIn(0f, 1f)
+                        alpha = 1f - 0.55f * moving
+                        renderEffect = if (moving > 0.01f) {
+                            androidx.compose.ui.graphics.BlurEffect(28f * moving, 0.01f, androidx.compose.ui.graphics.TileMode.Decal)
+                        } else {
+                            null
+                        }
+                    },
+                ) {
                     content(if (layer.song.infoKey() == song.infoKey()) song else layer.song)
                 }
             }

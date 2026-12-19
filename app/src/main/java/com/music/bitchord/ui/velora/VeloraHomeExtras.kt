@@ -21,6 +21,7 @@ import com.music.bitchord.data.stats.ReplayPeriod
 import com.music.bitchord.playback.toggleShuffle
 import com.music.bitchord.ui.MainViewModel
 import com.music.bitchord.ui.screens.ConceptHome
+import com.music.bitchord.ui.screens.LikedTile
 import com.music.bitchord.ui.screens.ConceptMonth
 import com.music.bitchord.ui.screens.HomeExtras
 
@@ -57,8 +58,8 @@ fun conceptHome(
     }
     // Dot Matrix counts what is in the library on its doors.
     val homeStyle = VeloraAppearance.homeStyle.collectAsStateWithLifecycle().value
-    LaunchedEffect(homeStyle.line == DesignLine.DOT, account?.name) {
-        if (homeStyle.line == DesignLine.DOT && viewModel.library.value !is UiState.Success) viewModel.loadLibrary()
+    LaunchedEffect(homeStyle.line == DesignLine.DOT || homeStyle == HomeStyle.MONTHLY_PULSE, account?.name) {
+        if ((homeStyle.line == DesignLine.DOT || homeStyle == HomeStyle.MONTHLY_PULSE) && viewModel.library.value !is UiState.Success) viewModel.loadLibrary()
     }
     val page = (library as? UiState.Success)?.data
     return ConceptHome(
@@ -89,6 +90,11 @@ fun conceptHome(
         // The library page holds the first hundred liked songs; a full one only says "at least".
         likedCount = page?.likedSongs?.size?.takeIf { it > 0 }?.let { if (it >= 100) "100+" else "$it" },
         playlists = page?.shelves?.firstOrNull { it.title == "Playlists" }?.items?.size,
+        libraryItems = page?.let { p ->
+            val playlists = p.shelves.firstOrNull { it.title == "Playlists" }?.items.orEmpty()
+            val rest = p.shelves.filter { it.title != "Playlists" }.flatMap { it.items }
+            (listOf(LikedTile.item) + (playlists + rest).filterNot(LikedTile::isLiked)).filter { it.browseId != null }.take(14)
+        }.orEmpty(),
         jamMembers = party.members.size.takeIf { party.inParty },
         progress = {
             (controller?.currentPosition ?: 0L).coerceAtLeast(0L) to (controller?.duration ?: 0L).coerceAtLeast(0L)

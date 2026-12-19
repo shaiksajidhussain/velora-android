@@ -3931,6 +3931,13 @@ fun NowPlayingScreen(
                                         scaleX = scale
                                         scaleY = scale
                                         translationX = swipeSettle.value * (1f - p()) * share * t
+                                    // Motion blur while the cover is carried to the next or previous song.
+                                    val carried = (kotlin.math.abs(swipeSettle.value) / size.width.coerceAtLeast(1f)).coerceIn(0f, 1f)
+                                    renderEffect = if (carried > 0.01f) {
+                                        androidx.compose.ui.graphics.BlurEffect(36f * carried, 0.01f, androidx.compose.ui.graphics.TileMode.Decal)
+                                    } else {
+                                        null
+                                    }
                                         // Its own corners only once it is smaller than
                                         // the sleeve; as the whole card it takes the
                                         // sleeve's clip, as it always did.
@@ -4130,6 +4137,13 @@ fun NowPlayingScreen(
                                     scaleX = idle
                                     scaleY = idle
                                     translationX = swipeSettle.value * (1f - p())
+                                    // Motion blur while the cover is carried to the next or previous song.
+                                    val carried = (kotlin.math.abs(swipeSettle.value) / size.width.coerceAtLeast(1f)).coerceIn(0f, 1f)
+                                    renderEffect = if (carried > 0.01f) {
+                                        androidx.compose.ui.graphics.BlurEffect(36f * carried, 0.01f, androidx.compose.ui.graphics.TileMode.Decal)
+                                    } else {
+                                        null
+                                    }
                                 }
                                 // Collapsed, the sleeve is the way back: tapping the
                                 // thumbnail puts the queue or the lyrics away again.

@@ -140,6 +140,8 @@ class ConceptHome(
     val downloads: Int = 0,
     /** Liked songs and playlists in the library, or null until it has loaded. */
     val likedCount: String? = null,
+    /** The Library's cards (Liked Music, playlists, then albums and the rest) for Monthly Pulse; empty until it loads. */
+    val libraryItems: List<ShelfItem> = emptyList(),
     val playlists: Int? = null,
     /** Who is in the Jam, or null outside one. */
     val jamMembers: Int? = null,
@@ -533,7 +535,12 @@ private fun Pulse(month: ConceptMonth?, home: ConceptHome?, width: Dp, open: (Sh
         modifier = Modifier.fillMaxWidth().clickable(enabled = home != null) { home?.onReplay?.invoke() }
             .padding(horizontal = Gutter).padding(top = 12.dp, bottom = 20.dp))
     val liked = LocalHomeLiked.current?.items.orEmpty()
-    if (liked.isNotEmpty()) {
+    val library = home?.libraryItems.orEmpty()
+    if (library.isNotEmpty()) {
+        // Where the liked songs used to sit: the listener's own Library.
+        Box(Modifier.clickable(enabled = home != null) { home?.onLibrary?.invoke() }) { Title("Your library") }
+        Box(Modifier.padding(bottom = 26.dp)) { RankedCards(library, open, hold, numbered = false) }
+    } else if (liked.isNotEmpty()) {
         Title("Your liked songs")
         Box(Modifier.padding(bottom = 26.dp)) { RankedCards(liked, open, hold, numbered = false) }
     } else if (month != null && month.artists.isNotEmpty()) {
