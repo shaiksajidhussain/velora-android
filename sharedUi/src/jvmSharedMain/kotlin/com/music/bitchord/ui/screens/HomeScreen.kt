@@ -329,7 +329,7 @@ fun HomeScreen(
                         val arranged = com.music.bitchord.ui.velora.HomeStudioArrangement.arrange(homeStudio, likedSongs, state.data)
                         fun androidx.compose.foundation.lazy.LazyListScope.placedItem(p: com.music.bitchord.ui.velora.HomeStudioArrangement.Placed) {
                             item(key = "studio-" + p.entry.section.name, contentType = "studio-" + p.entry.style.name) {
-                                BoxWithConstraints(Modifier.fillMaxWidth().homeReveal("studio-" + p.entry.section.name)) {
+                                BoxWithConstraints(Modifier.fillMaxWidth()) {
                                     HomeStudioSectionView(p.entry, p.shelf, maxWidth, { onItemClick(it, p.shelf.title) }, onItemLongPress)
                                 }
                             }
@@ -339,7 +339,7 @@ fun HomeScreen(
                         arranged.more?.let { more ->
                             arranged.rest.forEachIndexed { index, shelf ->
                                 item(key = "studio-rest-" + shelf.title + index) {
-                                    BoxWithConstraints(Modifier.fillMaxWidth().homeReveal("studio-rest-" + shelf.title + index)) {
+                                    BoxWithConstraints(Modifier.fillMaxWidth()) {
                                         HomeStudioSectionView(more, shelf, maxWidth, { onItemClick(it, shelf.title) }, onItemLongPress)
                                     }
                                 }
@@ -364,7 +364,6 @@ fun HomeScreen(
                             onItemLongPress = onItemLongPress,
                             onMoodSlot = onMoodClick?.let { mood -> { item(key = "find-your-mood") { FindYourMoodShelf(mood, onMoodsShowAll) } } },
                             onNearEnd = { onLoadMore?.invoke() },
-                            listState = listState,
                         )
                     }
                     if (loadingMore) feedMoreSkeleton()

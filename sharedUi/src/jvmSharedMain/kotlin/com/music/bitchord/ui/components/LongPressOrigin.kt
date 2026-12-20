@@ -1,11 +1,7 @@
 package com.music.bitchord.ui.components
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -17,8 +13,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.graphicsLayer
-import com.music.bitchord.ui.velora.VeloraMotion
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.translate
@@ -143,24 +137,9 @@ fun Modifier.longPressMenuClickable(
             held()
         }
     }
-    // A card (no gutter of its own) gives under the finger while it is held; a full-width row doesn't.
-    val interaction = remember { MutableInteractionSource() }
-    val held by interaction.collectIsPressedAsState()
-    val press by animateFloatAsState(
-        if (held && liftPadding == NoLiftPadding) 0.96f else 1f,
-        VeloraMotion.lively(),
-        label = "cardPress",
-    )
     return this
-        .graphicsLayer { scaleX = press; scaleY = press }
         .onPlaced { capture.coordinates = it }
-        .combinedClickable(
-            interactionSource = interaction,
-            indication = LocalIndication.current,
-            enabled = enabled,
-            onClick = onClick,
-            onLongClick = longClick,
-        )
+        .combinedClickable(enabled = enabled, onClick = onClick, onLongClick = longClick)
         .drawWithContent {
             drawContent()
             // Reading the counter is what subscribes this draw to a hold;
