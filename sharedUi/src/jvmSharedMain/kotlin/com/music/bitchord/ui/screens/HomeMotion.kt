@@ -24,9 +24,9 @@ import com.music.bitchord.ui.velora.VeloraMotion
 /** Keys already revealed on this launch: a section never re-animates when it scrolls back in. */
 private val revealed = HashSet<String>()
 
-/** Rises 16 dp, fades and un-blurs once the first time [key] is drawn. */
+/** Rises 16 dp and fades (Reel also un-blurs) once the first time [key] is drawn. */
 @Composable
-internal fun Modifier.homeReveal(key: String, enabled: Boolean = true): Modifier {
+internal fun Modifier.homeReveal(key: String, enabled: Boolean = true, blurs: Boolean = false): Modifier {
     val reduce by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val skip = !enabled || reduce || key in revealed
     val progress = remember(key) { Animatable(if (skip) 1f else 0f) }
@@ -43,7 +43,7 @@ internal fun Modifier.homeReveal(key: String, enabled: Boolean = true): Modifier
         alpha = p
         translationY = (1f - p) * 16.dp.toPx()
         val blur = (1f - p) * 14.dp.toPx()
-        if (blur > 0.5f) renderEffect = BlurEffect(blur, blur, TileMode.Decal)
+        if (blurs && blur > 0.5f) renderEffect = BlurEffect(blur, blur, TileMode.Decal)
     }
 }
 

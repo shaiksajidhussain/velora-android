@@ -254,7 +254,7 @@ internal fun LazyListScope.veloraShelves(
             BoxWithConstraints(
                 Modifier.fillMaxWidth()
                     .homeScrollAway(listState, itemKey, enabled = index == heroIndex && style != HomeStyle.REEL)
-                    .homeReveal(itemKey, enabled = !(index == heroIndex && style == HomeStyle.REEL)),
+                    .homeReveal(itemKey, enabled = !(index == heroIndex && style == HomeStyle.REEL), blurs = style == HomeStyle.REEL),
             ) {
                 val width = maxWidth
                 when {
