@@ -55,6 +55,18 @@ private val LightColors = lightColorScheme(
 )
 
 /**
+ * Inter, the app's default face (the one Mochy's screens use; SIL Open Font License, bundled in
+ * res/font). Each weight draws its own cut, so a weight names the cut it draws.
+ */
+val InterFamily = FontFamily(
+    Font(R.font.inter_regular, FontWeight.W400),
+    Font(R.font.inter_medium, FontWeight.W500),
+    Font(R.font.inter_semibold, FontWeight.W600),
+    Font(R.font.inter_bold, FontWeight.W700),
+    Font(R.font.inter_extrabold, FontWeight.W800),
+)
+
+/**
  * SF Pro Display, the face Apple Music itself is set in, drawn one weight
  * lighter than it is asked for.
  *
@@ -98,7 +110,7 @@ private val BitChordTypography = Typography(
     bodyMedium = TextStyle(fontWeight = FontWeight.W400, fontSize = 14.sp, letterSpacing = 0.3.sp),
     labelMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 12.sp, letterSpacing = 0.25.sp),
     labelSmall = TextStyle(fontWeight = FontWeight.W600, fontSize = 11.sp, letterSpacing = 0.3.sp),
-).withFamily(SFProDisplay)
+).withFamily(InterFamily)
 
 /**
  * SF Pro Display as the app first shipped it, before [SFProDisplay] moved every
@@ -182,7 +194,7 @@ fun installVeloraFonts() {
     )
     com.music.bitchord.ui.velora.VeloraFonts.resolve = { choice ->
         when (choice) {
-            com.music.bitchord.ui.velora.FontFamilyChoice.MODERN -> SFProDisplay
+            com.music.bitchord.ui.velora.FontFamilyChoice.MODERN -> InterFamily
             com.music.bitchord.ui.velora.FontFamilyChoice.MINIMAL -> device("sans-serif-light")
             com.music.bitchord.ui.velora.FontFamilyChoice.ROUNDED -> device("google-sans")
             com.music.bitchord.ui.velora.FontFamilyChoice.EDITORIAL -> FontFamily.Serif
@@ -193,7 +205,7 @@ fun installVeloraFonts() {
     }
     com.music.bitchord.ui.velora.VeloraFonts.names = { choice ->
         when (choice) {
-            com.music.bitchord.ui.velora.FontFamilyChoice.MODERN -> "SF Pro Display"
+            com.music.bitchord.ui.velora.FontFamilyChoice.MODERN -> "Inter"
             com.music.bitchord.ui.velora.FontFamilyChoice.MINIMAL -> "Roboto Light"
             com.music.bitchord.ui.velora.FontFamilyChoice.ROUNDED -> "Google Sans (Pixel), else Roboto"
             com.music.bitchord.ui.velora.FontFamilyChoice.EDITORIAL -> "Noto Serif"

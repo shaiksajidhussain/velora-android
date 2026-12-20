@@ -1381,7 +1381,7 @@
     <string name="font">Carattere</string>
     <string name="font_default">Predefinito</string>
     <string name="font_legacy">Classico</string>
-    <string name="font_default_subtitle">SF Pro Display · Pesi di Apple Music</string>
+    <string name="font_default_subtitle">Inter</string>
     <string name="font_legacy_subtitle">SF Pro Display · Pesi marcati originali</string>
     <string name="font_footer">Classico riporta il carattere più marcato e compatto che l\'app usava prima di essere allineata ad Apple Music.</string>
     <string name="bit_perfect_output">Uscita bit-perfect</string>
