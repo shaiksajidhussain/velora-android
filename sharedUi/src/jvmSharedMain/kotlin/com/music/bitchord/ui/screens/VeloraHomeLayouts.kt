@@ -224,6 +224,7 @@ internal fun LazyListScope.veloraShelves(
     onItemLongPress: ((ShelfItem) -> Unit)?,
     onMoodSlot: (LazyListScope.() -> Unit)?,
     onNearEnd: () -> Unit = {},
+    listState: androidx.compose.foundation.lazy.LazyListState? = null,
 ) {
     // The caller puts the layout's own opening first and Recents second (homeLeadOrdered).
     val heroIndex = 0
@@ -246,9 +247,15 @@ internal fun LazyListScope.veloraShelves(
         // Dot Matrix draws Recents inside its opening.
         if (dot && index > 0 && shelf.isRecents()) return@forEachIndexed
         if (index > 0 && shelf === mixes) return@forEachIndexed
-        item(key = "velora-" + shelf.title + index, contentType = style.raw + (if (index == heroIndex) "-hero" else "-row")) {
+        val itemKey = "velora-" + shelf.title + index
+        item(key = itemKey, contentType = style.raw + (if (index == heroIndex) "-hero" else "-row")) {
             val open: (ShelfItem) -> Unit = { onItemClick(it, shelf.title) }
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
+            // Every layout's sections blur in once; its lead leaves softly (Reel's hero has its own).
+            BoxWithConstraints(
+                Modifier.fillMaxWidth()
+                    .homeScrollAway(listState, itemKey, enabled = index == heroIndex && style != HomeStyle.REEL)
+                    .homeReveal(itemKey, enabled = !(index == heroIndex && style == HomeStyle.REEL)),
+            ) {
                 val width = maxWidth
                 when {
                     shelf.items.isEmpty() -> Unit
