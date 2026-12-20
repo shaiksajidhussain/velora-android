@@ -1042,9 +1042,21 @@ internal fun CircleGlyph(
         label = "glyphDisc",
     )
     val chrome = LocalPlayerChrome.current
+    // Mochy-style like: the button gives a quick spring pop as it turns on (not when the player
+    // simply opens on a song that is already liked).
+    val pop = remember { androidx.compose.animation.core.Animatable(1f) }
+    var wasActive by remember { mutableStateOf(active) }
+    LaunchedEffect(active) {
+        if (active && !wasActive) {
+            pop.snapTo(0.72f)
+            pop.animateTo(1f, com.music.bitchord.ui.velora.VeloraMotion.lively())
+        }
+        wasActive = active
+    }
     Box(
         modifier = modifier
             .size(34.dp)
+            .graphicsLayer { scaleX = pop.value; scaleY = pop.value }
             .clip(CircleShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
