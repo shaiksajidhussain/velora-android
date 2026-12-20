@@ -16,7 +16,7 @@ import com.music.bitchord.ui.player.PlayerSettings
 import com.music.bitchord.ui.velora.VeloraMotion
 
 // Home motion shared by every layout, after Mochy's Home (and the iOS Home): a section blurs and
-// rises in the first time it is drawn, and the lead section drifts and fades as it scrolls
+// rises in the first time it is drawn, and the lead section fades as it scrolls
 // away. The layouts draw only their own content; the motion is applied where the feed's items are
 // declared, so a new layout gets it for free. Cards give under the finger in
 // `longPressMenuClickable`. Everything holds still with "Reduce animation".
@@ -47,7 +47,7 @@ internal fun Modifier.homeReveal(key: String, enabled: Boolean = true, blurs: Bo
     }
 }
 
-/** The lead item leaves softly: at a fifth of the scroll, fading. */
+/** The lead item leaves softly: fading (no drift: a translation doesn't move the items below, so it would slide over them). */
 @Composable
 internal fun Modifier.homeScrollAway(state: LazyListState?, key: String, enabled: Boolean = true): Modifier {
     if (state == null) return this
@@ -57,7 +57,6 @@ internal fun Modifier.homeScrollAway(state: LazyListState?, key: String, enabled
         val offset = state.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.offset ?: return@graphicsLayer
         val away = (-offset).coerceAtLeast(0).toFloat()
         if (away <= 0f) return@graphicsLayer
-        translationY = away * 0.2f
         alpha = 1f - (away / 1200.dp.toPx()).coerceAtMost(0.45f)
     }
 }
