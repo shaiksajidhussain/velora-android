@@ -45,6 +45,8 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.drawBehind
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -1042,21 +1044,36 @@ internal fun CircleGlyph(
         label = "glyphDisc",
     )
     val chrome = LocalPlayerChrome.current
-    // Mochy-style like: the button gives a quick spring pop as it turns on (not when the player
-    // simply opens on a song that is already liked).
+    // Liking: the disc shrinks, springs past full size and settles, and a ring spreads out from it
+    // (not when the player simply opens on a song that is already liked).
     val pop = remember { androidx.compose.animation.core.Animatable(1f) }
+    val ring = remember { androidx.compose.animation.core.Animatable(0f) }
     var wasActive by remember { mutableStateOf(active) }
     LaunchedEffect(active) {
         if (active && !wasActive) {
-            pop.snapTo(0.72f)
+            ring.snapTo(0f)
+            launch { ring.animateTo(1f, tween(500, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
+            pop.snapTo(0.6f)
+            pop.animateTo(1.25f, spring(dampingRatio = 0.5f, stiffness = 700f))
             pop.animateTo(1f, com.music.bitchord.ui.velora.VeloraMotion.lively())
         }
         wasActive = active
     }
+    val ringInk = androidx.compose.ui.graphics.Color.White
     Box(
         modifier = modifier
             .size(34.dp)
             .graphicsLayer { scaleX = pop.value; scaleY = pop.value }
+            .drawBehind {
+                val r = ring.value
+                if (r > 0f && r < 1f) {
+                    drawCircle(
+                        color = ringInk.copy(alpha = (1f - r) * 0.7f),
+                        radius = size.minDimension / 2f * (1f + r * 0.9f),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()),
+                    )
+                }
+            }
             .clip(CircleShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
