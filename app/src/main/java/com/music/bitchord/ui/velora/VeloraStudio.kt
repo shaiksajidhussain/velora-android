@@ -1570,8 +1570,8 @@ private fun DrawScope.homeSketch(st: HomeStyle, k: Sketch) {
     val (a, t, s) = Triple(k.accent, k.tile, k.strong)
     when (st) {
         // Drawn above, as a screen of their own.
-        HomeStyle.MATRIX_TERMINAL, HomeStyle.AMBER_CRT, HomeStyle.CYBER_TERMINAL, HomeStyle.UNIX_MINIMAL,
-        HomeStyle.RETRO_SYSTEM, HomeStyle.DOS_CLASSIC -> Unit
+        HomeStyle.MATRIX_TERMINAL, HomeStyle.UNIX_MINIMAL,
+        HomeStyle.RETRO_SYSTEM -> Unit
         HomeStyle.DOT_WIDGETS, HomeStyle.BRUTAL_POSTER -> Unit
         // Two glowing blob cards over a row of covers.
         HomeStyle.PRISM -> {
@@ -1589,22 +1589,11 @@ private fun DrawScope.homeSketch(st: HomeStyle, k: Sketch) {
             repeat(3) { box(if (it == 0) a.copy(alpha = 0.85f) else t, 0.08f + it * 0.3f, 0.34f, 0.26f, 0.4f) }
             repeat(4) { i -> val y = 0.86f + i * 0.15f; box(t, 0.08f, y, 0.11f, 0.11f, 0.02f); dot(a, 0.25f, y + 0.055f, 0.018f); lines(s, 0.31f, y + 0.02f, 2, 0.5f, 0.05f) }
         }
-        HomeStyle.SOUND_INDEX -> {
-            box(s, 0.08f, 0.12f, 0.8f, 0.16f, 0.01f)
-            box(a, 0.08f, 0.35f, 0.16f, 0.015f, 0f); lines(s, 0.08f, 0.42f, 1, 0.45f)
-            repeat(4) { i -> val y = 0.56f + i * 0.22f; box(t, 0.08f, y, 0.26f, 0.17f, 0.03f); lines(s, 0.39f, y + 0.05f, 2, 0.45f, 0.06f) }
-        }
         HomeStyle.GLASS_CONSOLE -> {
             box(t, 0.08f, 0.1f, 0.84f, 0.88f, 0.14f)
             dot(s.copy(alpha = 0.18f), 0.5f, 0.52f, 0.28f); dot(a, 0.5f, 0.52f, 0.12f)
             repeat(4) { dot(s.copy(alpha = 0.4f), 0.23f + it * 0.18f, 0.88f, 0.04f) }
             repeat(2) { box(t, 0.08f + it * 0.43f, 1.06f, 0.41f, 0.36f, 0.09f) }
-        }
-        HomeStyle.HELLO -> {
-            dot(t, 0.15f, 0.17f, 0.07f); dot(t, 0.85f, 0.17f, 0.05f)
-            box(s, 0.08f, 0.31f, 0.5f, 0.08f, 0.01f)
-            box(a.copy(alpha = 0.85f), 0.08f, 0.48f, 0.84f, 0.42f, 0.1f)
-            repeat(3) { i -> val y = 1.0f + i * 0.17f; box(t, 0.08f, y, 0.13f, 0.13f, 0.05f); lines(s, 0.26f, y + 0.03f, 2, 0.45f, 0.05f); dot(t, 0.86f, y + 0.065f, 0.05f) }
         }
         HomeStyle.SOFT_PRESS -> {
             lines(s, 0.08f, 0.12f, 1, 0.5f)
@@ -1612,30 +1601,12 @@ private fun DrawScope.homeSketch(st: HomeStyle, k: Sketch) {
             dot(t, 0.24f, 1.08f, 0.07f); dot(a, 0.5f, 1.08f, 0.1f); dot(t, 0.76f, 1.08f, 0.07f)
             repeat(2) { box(t, 0.08f + it * 0.44f, 1.28f, 0.4f, 0.26f, 0.08f) }
         }
-        HomeStyle.AFTERGLOW -> {
-            dot(a.copy(alpha = 0.22f), 0.5f, 0.52f, 0.46f)
-            box(a.copy(alpha = 0.85f), 0.21f, 0.23f, 0.58f, 0.58f, 0.07f)
-            box(s, 0.3f, 0.9f, 0.4f, 0.04f, 0.01f)
-            dot(s, 0.5f, 1.1f, 0.09f)
-            repeat(5) { box(t, 0.1f + it * 0.17f, 1.31f, 0.12f, 0.12f, 0.03f) }
-        }
-        HomeStyle.OFFSET -> {
-            box(s, 0.08f, 0.1f, 0.4f, 0.07f, 0.005f)
-            box(a.copy(alpha = 0.85f), 0.08f, 0.28f, 0.5f, 0.64f, 0.01f); box(t, 0.62f, 0.46f, 0.3f, 0.3f, 0.01f)
-            box(t, 0.08f, 1.12f, 0.3f, 0.3f, 0.01f); box(t, 0.42f, 1.0f, 0.5f, 0.55f, 0.01f)
-        }
         HomeStyle.DAYLIGHT -> {
             drawRect(Brush.verticalGradient(listOf(a.copy(alpha = 0.45f), Color.Transparent), 0f, size.height * 0.6f))
             box(s, 0.08f, 0.14f, 0.46f, 0.1f, 0.01f)
             repeat(12) { i -> val h = 0.06f + ((i * 5) % 7) * 0.035f; box(s.copy(alpha = if (i == 7) 1f else 0.35f), 0.08f + i * 0.071f, 0.66f - h, 0.04f, h, 0.02f) }
             box(t, 0.08f, 0.78f, 0.84f, 0.4f, 0.08f); box(a.copy(alpha = 0.85f), 0.13f, 0.83f, 0.3f, 0.3f, 0.05f)
             repeat(2) { box(t, 0.08f, 1.27f + it * 0.17f, 0.84f, 0.13f, 0.065f) }
-        }
-        HomeStyle.ORBIT -> {
-            lines(s, 0.08f, 0.12f, 1, 0.45f)
-            dot(a.copy(alpha = 0.85f), 0.46f, 0.7f, 0.25f); dot(t, 0.8f, 0.42f, 0.13f); dot(t, 0.2f, 1.04f, 0.15f)
-            dot(t, 0.74f, 1.02f, 0.17f); dot(t, 0.17f, 0.42f, 0.1f); dot(t, 0.47f, 1.14f, 0.09f)
-            repeat(4) { dot(t, 0.17f + it * 0.22f, 1.43f, 0.09f) }
         }
         HomeStyle.DAILY_FEED -> {
             // Nine tiles, page dots, then song rows.
@@ -1647,34 +1618,11 @@ private fun DrawScope.homeSketch(st: HomeStyle, k: Sketch) {
                 box(t, 0.08f, y, 0.11f, 0.11f, 0.02f); lines(s, 0.23f, y + 0.02f, 2, 0.5f, 0.05f)
             }
         }
-        HomeStyle.NATIVE_ELEGANCE -> {
-            box(a.copy(alpha = 0.75f), 0.08f, 0.12f, 0.84f, 0.5f, 0.06f)
-            lines(s, 0.08f, 0.7f, 1, 0.4f)
-            repeat(3) { box(t, 0.08f + it * 0.3f, 0.8f, 0.26f, 0.26f) }
-            lines(s, 0.08f, 1.16f, 1, 0.4f)
-            repeat(3) { box(t, 0.08f + it * 0.3f, 1.26f, 0.26f, 0.26f) }
-        }
-        HomeStyle.CINEMATIC -> {
-            drawRect(Brush.verticalGradient(listOf(a, a.copy(alpha = 0f)), 0f, size.height * 0.5f), size = Size(size.width, size.height * 0.5f))
-            lines(s, 0.08f, 0.62f, 2, 0.5f)
-            repeat(2) { box(t, 0.08f + it * 0.5f, 0.9f, 0.44f, 0.26f) }
-            repeat(2) { box(t, 0.08f + it * 0.5f, 1.26f, 0.44f, 0.26f) }
-        }
-        HomeStyle.MOSAIC_FLOW -> {
-            box(a.copy(alpha = 0.8f), 0.04f, 0.1f, 0.6f, 0.6f, 0.02f); box(t, 0.66f, 0.1f, 0.3f, 0.29f, 0.02f); box(t, 0.66f, 0.41f, 0.3f, 0.29f, 0.02f)
-            box(t, 0.04f, 0.72f, 0.3f, 0.3f, 0.02f); box(s, 0.36f, 0.72f, 0.6f, 0.3f, 0.02f)
-            box(t, 0.04f, 1.04f, 0.45f, 0.5f, 0.02f); box(t, 0.51f, 1.04f, 0.45f, 0.24f, 0.02f); box(a.copy(alpha = 0.5f), 0.51f, 1.3f, 0.45f, 0.24f, 0.02f)
-        }
         HomeStyle.EDITORIAL_STUDIO -> {
             lines(s, 0.08f, 0.1f, 1, 0.5f)
             box(a.copy(alpha = 0.8f), 0.08f, 0.18f, 0.84f, 0.56f, 0.01f)
             lines(s, 0.08f, 0.8f, 2, 0.7f)
             repeat(5) { i -> box(s, 0.08f, 1.0f + i * 0.12f, 0.06f, 0.06f, 0.01f); box(t, 0.2f, 1.0f + i * 0.12f, 0.72f, 0.02f, 0.01f) }
-        }
-        HomeStyle.COVER_STORIES -> {
-            box(a.copy(alpha = 0.85f), 0.06f, 0.1f, 0.88f, 1.2f, 0.06f)
-            lines(Color.White.copy(alpha = 0.6f), 0.12f, 1.05f, 2, 0.5f)
-            repeat(4) { dot(if (it == 0) s else t, 0.38f + it * 0.08f, 1.45f, 0.015f) }
         }
         HomeStyle.COMPACT_DAILY -> {
             repeat(3) { r -> repeat(2) { c -> box(if (r == 0 && c == 0) a.copy(alpha = 0.7f) else t, 0.06f + c * 0.45f, 0.1f + r * 0.15f, 0.43f, 0.12f, 0.03f) } }
@@ -1698,30 +1646,6 @@ private fun DrawScope.homeSketch(st: HomeStyle, k: Sketch) {
             repeat(3) { box(t, 0.06f + it * 0.3f, 1.0f, 0.26f, 0.26f) }
             repeat(3) { box(t, 0.06f + it * 0.3f, 1.32f, 0.26f, 0.26f) }
         }
-        HomeStyle.GALLERY_WALL -> {
-            // Matted frames: a pale mat round each cover, mixed sizes.
-            val mat = Color(0xFFF2F2F2)
-            fun framed(x: Float, y: Float, w: Float, h: Float, fill: Color) { box(Color(0xFF1F1F1F), x, y, w, h, 0f); box(mat, x + 0.01f, y + 0.01f, w - 0.02f, h - 0.02f, 0f); box(fill, x + 0.05f, y + 0.05f, w - 0.1f, h - 0.1f, 0f) }
-            lines(s, 0.08f, 0.1f, 1, 0.5f)
-            framed(0.06f, 0.2f, 0.52f, 0.66f, a.copy(alpha = 0.85f))
-            framed(0.62f, 0.2f, 0.32f, 0.31f, t); framed(0.62f, 0.55f, 0.32f, 0.31f, t)
-            framed(0.06f, 1.0f, 0.26f, 0.34f, t); framed(0.36f, 1.0f, 0.28f, 0.28f, t); framed(0.68f, 1.0f, 0.28f, 0.22f, t)
-        }
-        HomeStyle.RECORD_CRATE -> {
-            // Sleeves with the disc half out.
-            lines(s, 0.08f, 0.1f, 1, 0.5f)
-            dot(Color(0xFF111111), 0.62f, 0.52f, 0.3f); dot(a, 0.62f, 0.52f, 0.1f)
-            box(a.copy(alpha = 0.8f), 0.06f, 0.2f, 0.62f, 0.62f, 0.01f)
-            repeat(2) { i -> dot(Color(0xFF111111), 0.32f + i * 0.46f, 1.16f, 0.14f); box(t, 0.06f + i * 0.46f, 1.0f, 0.3f, 0.3f, 0.01f) }
-        }
-        HomeStyle.CARD_DECK -> {
-            // A deck: the top card large, two edges beneath.
-            lines(s, 0.08f, 0.1f, 1, 0.5f)
-            box(s.copy(alpha = 0.18f), 0.14f, 0.36f, 0.72f, 0.9f, 0.06f)
-            box(s.copy(alpha = 0.3f), 0.1f, 0.28f, 0.8f, 0.9f, 0.06f)
-            box(a.copy(alpha = 0.85f), 0.06f, 0.2f, 0.88f, 0.9f, 0.06f)
-            lines(Color.White.copy(alpha = 0.6f), 0.12f, 0.9f, 2, 0.5f)
-        }
         HomeStyle.POLAROID_WALL -> {
             // Instant photos at a tilt: a white print, the picture, the caption strip.
             fun print(cx: Float, cy: Float, w: Float, deg: Float, fill: Color) = rotate(deg, Offset(size.width * cx, size.width * cy)) {
@@ -1732,15 +1656,6 @@ private fun DrawScope.homeSketch(st: HomeStyle, k: Sketch) {
             print(0.3f, 0.6f, 0.42f, -8f, t); print(0.72f, 0.64f, 0.42f, 7f, t); print(0.5f, 0.6f, 0.52f, -2f, a.copy(alpha = 0.85f))
             print(0.2f, 1.25f, 0.28f, 3f, t); print(0.5f, 1.25f, 0.28f, -2f, t); print(0.8f, 1.25f, 0.28f, 2f, t)
         }
-        HomeStyle.RADIO_DIAL -> {
-            // A large cover under the needle, smaller to each side, the scale beneath, then presets.
-            lines(s, 0.08f, 0.1f, 1, 0.4f)
-            box(t, 0.02f, 0.34f, 0.22f, 0.22f, 0.04f); box(t, 0.76f, 0.34f, 0.22f, 0.22f, 0.04f)
-            box(a.copy(alpha = 0.85f), 0.24f, 0.2f, 0.52f, 0.52f, 0.05f)
-            repeat(17) { i -> box(s, 0.08f + i * 0.05f, if (i % 5 == 0) 0.78f else 0.8f, 0.006f, if (i % 5 == 0) 0.06f else 0.04f, 0f) }
-            box(a, 0.495f, 0.76f, 0.012f, 0.1f, 0f)
-            repeat(3) { i -> box(t, 0.06f + i * 0.31f, 1.0f, 0.27f, 0.27f, 0.04f); dot(a, 0.1f + i * 0.31f, 1.04f, 0.02f) }
-        }
         HomeStyle.SPOTLIGHT -> {
             // Shelf tabs, one cover lit on the stage, its neighbours dim, then a grid.
             box(a, 0.06f, 0.08f, 0.28f, 0.07f, 0.035f); box(t, 0.37f, 0.08f, 0.24f, 0.07f, 0.035f); box(t, 0.64f, 0.08f, 0.24f, 0.07f, 0.035f)
@@ -1749,41 +1664,6 @@ private fun DrawScope.homeSketch(st: HomeStyle, k: Sketch) {
             box(a.copy(alpha = 0.85f), 0.22f, 0.22f, 0.56f, 0.56f, 0.05f)
             lines(s, 0.3f, 0.84f, 1, 0.4f)
             repeat(3) { i -> box(t, 0.06f + i * 0.31f, 0.98f, 0.27f, 0.27f, 0.03f) }
-        }
-        HomeStyle.TOP_PICKS -> {
-            // Tall picture cards with a tinted foot, then a row of squares.
-            lines(s, 0.08f, 0.1f, 1, 0.4f)
-            repeat(2) { i ->
-                val x = 0.06f + i * 0.62f
-                box(a.copy(alpha = if (i == 0) 0.85f else 0.5f), x, 0.2f, 0.56f, 0.56f, 0.04f)
-                box(a.copy(alpha = if (i == 0) 0.45f else 0.3f), x, 0.74f, 0.56f, 0.2f, 0.02f)
-                lines(Color.White.copy(alpha = 0.7f), x + 0.04f, 0.8f, 2, 0.4f)
-            }
-            lines(s, 0.08f, 1.04f, 1, 0.36f)
-            repeat(3) { i -> box(t, 0.06f + i * 0.31f, 1.12f, 0.27f, 0.27f, 0.03f) }
-        }
-        HomeStyle.QUICK_PICKS -> {
-            // Song rows four to a column, the next column peeking in; then small covers.
-            box(s.copy(alpha = 0.4f), 0.08f, 0.08f, 0.2f, 0.02f, 0.01f)
-            lines(s, 0.08f, 0.13f, 1, 0.5f)
-            repeat(4) { r ->
-                val y = 0.24f + r * 0.17f
-                box(if (r == 0) a.copy(alpha = 0.85f) else t, 0.08f, y, 0.13f, 0.13f, 0.01f)
-                lines(s, 0.25f, y + 0.02f, 2, 0.42f, 0.06f)
-                box(t, 0.9f, y, 0.13f, 0.13f, 0.01f)
-            }
-            lines(s, 0.08f, 0.98f, 1, 0.4f)
-            repeat(2) { row -> repeat(4) { i -> box(t, 0.06f + i * 0.23f, 1.06f + row * 0.24f, 0.2f, 0.2f, 0.02f) } }
-        }
-        HomeStyle.SHORTCUT_GRID -> {
-            // Chips, then eight shortcut tiles two to a row, then big squares.
-            box(a, 0.06f, 0.08f, 0.18f, 0.07f, 0.035f); box(t, 0.27f, 0.08f, 0.22f, 0.07f, 0.035f); box(t, 0.52f, 0.08f, 0.3f, 0.07f, 0.035f)
-            repeat(4) { r -> repeat(2) { c ->
-                val x = 0.06f + c * 0.46f; val y = 0.22f + r * 0.15f
-                box(t, x, y, 0.42f, 0.12f, 0.015f); box(a.copy(alpha = 0.8f), x, y, 0.12f, 0.12f, 0.01f); lines(s, x + 0.15f, y + 0.045f, 1, 0.2f)
-            } }
-            lines(s, 0.06f, 0.86f, 1, 0.4f)
-            repeat(2) { box(t, 0.06f + it * 0.46f, 0.94f, 0.42f, 0.42f, 0.03f) }
         }
         HomeStyle.STORY_RINGS -> {
             // Rings along the top, then tall cards.
@@ -1794,116 +1674,6 @@ private fun DrawScope.homeSketch(st: HomeStyle, k: Sketch) {
             }
             lines(s, 0.08f, 0.34f, 1, 0.4f)
             repeat(2) { i -> box(if (i == 0) a.copy(alpha = 0.8f) else t, 0.06f + i * 0.6f, 0.44f, 0.56f, 0.84f, 0.05f) }
-        }
-        HomeStyle.NEON_NIGHT -> {
-            drawRect(Color(0xFF05030A))
-            dot(a, 0.08f, 0.1f, 0.022f); lines(Color.White.copy(alpha = 0.8f), 0.14f, 0.09f, 1, 0.4f)
-            box(t, 0.06f, 0.18f, 0.88f, 0.6f, 0.04f)
-            drawRoundRect(a, Offset(size.width * 0.06f, size.width * 0.18f), Size(size.width * 0.88f, size.width * 0.6f), CornerRadius(size.width * 0.04f), style = Stroke(size.width * 0.01f))
-            repeat(3) { r ->
-                val y = 0.86f + r * 0.16f
-                box(a, 0.06f, y + 0.03f, 0.06f, 0.04f, 0.005f)
-                drawRoundRect(a.copy(alpha = 0.7f), Offset(size.width * 0.16f, size.width * y), Size(size.width * 0.11f, size.width * 0.11f), CornerRadius(size.width * 0.015f), style = Stroke(size.width * 0.006f))
-                lines(Color.White.copy(alpha = 0.7f), 0.32f, y + 0.03f, 1, 0.5f)
-            }
-        }
-        HomeStyle.DAILY_MIX_TILES -> {
-            lines(s, 0.08f, 0.08f, 1, 0.4f)
-            val colors = listOf(Color(0xFF1C9973), Color(0xFFDB5433), Color(0xFF524DD1), Color(0xFFD69E1F))
-            repeat(2) { r -> repeat(2) { c ->
-                val x = 0.06f + c * 0.46f; val y = 0.18f + r * 0.56f
-                box(colors[r * 2 + c], x, y, 0.42f, 0.5f, 0.04f)
-                box(t, x + 0.18f, y + 0.12f, 0.2f, 0.2f, 0.02f)
-                lines(Color.White, x + 0.04f, y + 0.4f, 1, 0.24f)
-            } }
-        }
-        HomeStyle.MAGAZINE_COVER -> {
-            box(a.copy(alpha = 0.85f), 0.06f, 0.08f, 0.88f, 1.12f, 0.02f)
-            box(Color.White, 0.1f, 0.12f, 0.5f, 0.08f, 0.01f)
-            repeat(3) { lines(Color.White.copy(alpha = 0.8f), 0.12f, 0.5f + it * 0.08f, 1, 0.36f) }
-            box(Color.White, 0.1f, 0.98f, 0.7f, 0.07f, 0.01f)
-            lines(s, 0.08f, 1.3f, 1, 0.5f)
-        }
-        HomeStyle.VINYL_WALL -> {
-            fun sleeve(x: Float, y: Float, side: Float) {
-                dot(Color(0xFF151515), x + side / 2, y + side * 0.45f, side * 0.45f)
-                box(t, x, y + side * 0.16f, side, side, 0.01f)
-            }
-            lines(s, 0.08f, 0.06f, 1, 0.4f)
-            sleeve(0.06f, 0.14f, 0.58f); sleeve(0.68f, 0.14f, 0.26f); sleeve(0.68f, 0.48f, 0.26f)
-            repeat(3) { sleeve(0.06f + it * 0.31f, 0.86f, 0.26f) }
-        }
-        HomeStyle.MINIMAL_MONO -> {
-            lines(s.copy(alpha = 0.4f), 0.08f, 0.06f, 1, 0.3f)
-            box(Color(0xFF8A8A8A), 0.08f, 0.14f, 0.84f, 0.6f, 0f)
-            lines(s, 0.08f, 0.8f, 1, 0.6f)
-            repeat(3) { r ->
-                val y = 0.94f + r * 0.16f
-                box(s.copy(alpha = 0.2f), 0.08f, y, 0.84f, 0.004f, 0f)
-                lines(s.copy(alpha = 0.6f), 0.08f, y + 0.05f, 1, 0.5f)
-                box(Color(0xFF9A9A9A), 0.8f, y + 0.03f, 0.1f, 0.1f, 0f)
-            }
-        }
-        HomeStyle.TIMELINE -> {
-            // A rail down the edge, a stop at each shelf.
-            box(a.copy(alpha = 0.4f), 0.075f, 0.12f, 0.01f, 1.4f, 0f)
-            drawCircle(a, size.width * 0.03f, Offset(size.width * 0.08f, size.width * 0.12f), style = Stroke(size.width * 0.012f))
-            lines(s, 0.16f, 0.1f, 1, 0.4f)
-            box(a.copy(alpha = 0.85f), 0.16f, 0.2f, 0.78f, 0.48f, 0.04f)
-            dot(a, 0.08f, 0.82f, 0.03f); lines(s, 0.16f, 0.8f, 1, 0.4f)
-            repeat(3) { box(t, 0.16f + it * 0.27f, 0.9f, 0.24f, 0.24f, 0.03f) }
-            dot(a, 0.08f, 1.26f, 0.03f); lines(s, 0.16f, 1.24f, 1, 0.4f)
-            repeat(3) { box(t, 0.16f + it * 0.27f, 1.34f, 0.24f, 0.24f, 0.03f) }
-        }
-        HomeStyle.MIXTAPE -> {
-            // Cassettes: a grey shell, the label with its white strip, two reels in a dark window.
-            fun tape(x: Float, y: Float, w: Float, fill: Color) {
-                val h = w * 0.64f
-                box(Color(0xFF333333), x, y, w, h, 0.03f)
-                box(fill, x + w * 0.06f, y + h * 0.07f, w * 0.88f, h * 0.56f, 0.01f)
-                box(Color(0xFFF2F2F2), x + w * 0.06f, y + h * 0.07f, w * 0.88f, h * 0.14f, 0f)
-                box(Color.Black.copy(alpha = 0.7f), x + w * 0.27f, y + h * 0.68f, w * 0.46f, h * 0.2f, h * 0.1f)
-                dot(Color.White, x + w * 0.4f, y + h * 0.78f, w * 0.045f); dot(Color.White, x + w * 0.6f, y + h * 0.78f, w * 0.045f)
-            }
-            lines(s, 0.08f, 0.1f, 1, 0.4f)
-            tape(0.06f, 0.2f, 0.88f, a.copy(alpha = 0.85f))
-            tape(0.06f, 0.86f, 0.42f, t); tape(0.52f, 0.86f, 0.42f, t)
-            tape(0.06f, 1.2f, 0.42f, t); tape(0.52f, 1.2f, 0.42f, t)
-        }
-        HomeStyle.FILM_STRIP -> {
-            // Frames on black film, sprocket holes along both edges.
-            fun strip(y: Float, h: Float, frames: Int, first: Color) {
-                box(Color(0xFF111111), 0f, y, 1f, h + 0.12f, 0f)
-                repeat(16) { i -> box(Color(0xFFDDDDDD), 0.02f + i * 0.0625f, y + 0.02f, 0.025f, 0.025f, 0.004f); box(Color(0xFFDDDDDD), 0.02f + i * 0.0625f, y + h + 0.075f, 0.025f, 0.025f, 0.004f) }
-                val fw = 1f / frames
-                repeat(frames) { i -> box(if (i == 0) first else t, i * fw + 0.015f, y + 0.06f, fw - 0.03f, h, 0.005f) }
-            }
-            lines(s, 0.08f, 0.1f, 1, 0.4f)
-            strip(0.18f, 0.52f, 1, a.copy(alpha = 0.85f))
-            lines(s, 0.08f, 0.9f, 1, 0.5f)
-            strip(1.02f, 0.28f, 3, t)
-        }
-        HomeStyle.BOOKSHELF -> {
-            // One cover facing out, spines beside it, on wooden boards.
-            val wood = Color(0xFF66452B)
-            lines(s, 0.08f, 0.1f, 1, 0.4f)
-            box(a.copy(alpha = 0.85f), 0.06f, 0.22f, 0.4f, 0.52f, 0.01f)
-            repeat(5) { i -> box(t.copy(alpha = 0.9f), 0.5f + i * 0.09f, 0.3f + (i % 3) * 0.04f, 0.075f, 0.44f - (i % 3) * 0.04f, 0.005f) }
-            box(wood, 0f, 0.74f, 1f, 0.03f, 0f)
-            repeat(10) { i -> box(t.copy(alpha = 0.9f), 0.04f + i * 0.095f, 1.02f + (i % 3) * 0.04f, 0.08f, 0.36f - (i % 3) * 0.04f, 0.005f) }
-            box(wood, 0f, 1.38f, 1f, 0.03f, 0f)
-        }
-        HomeStyle.TICKET_STUBS -> {
-            // Tickets: cover, two lines, the dashed tear and the stub.
-            lines(s, 0.08f, 0.1f, 1, 0.4f)
-            repeat(4) { i ->
-                val y = 0.2f + i * 0.33f
-                box(a.copy(alpha = 0.18f), 0.06f, y, 0.88f, 0.28f, 0.04f)
-                box(if (i == 0) a.copy(alpha = 0.85f) else t, 0.1f, y + 0.04f, 0.2f, 0.2f, 0.02f)
-                box(a, 0.34f, y + 0.06f, 0.18f, 0.02f, 0.01f); box(s, 0.34f, y + 0.11f, 0.3f, 0.03f, 0.01f)
-                repeat(5) { d -> box(s, 0.71f, y + 0.03f + d * 0.05f, 0.006f, 0.025f, 0f) }
-                box(a, 0.77f, y + 0.12f, 0.12f, 0.04f, 0.01f)
-            }
         }
     }
 }
@@ -1931,11 +1701,6 @@ private fun DrawScope.playerSketch(st: PlayerStyle, k: Sketch) {
         }
         PlayerStyle.GLASS -> { drawRect(a.copy(alpha = 0.8f)); box(Color.White.copy(alpha = 0.22f), 0.06f, 1.08f, 0.88f, 0.44f, 0.08f); lines(Color.White.copy(alpha = 0.7f), 0.12f, 1.14f, 2, 0.5f); controls(1.28f, Color.White.copy(alpha = 0.8f)) }
         // A rounded cover floating over a soft glow of its own colours.
-        PlayerStyle.PRISM -> {
-            drawRect(Brush.verticalGradient(listOf(a.copy(alpha = 0.55f), a.copy(alpha = 0.2f), Color.Black.copy(alpha = 0.5f))))
-            box(a.copy(alpha = 0.9f), 0.1f, 0.16f, 0.8f, 0.8f, 0.09f)
-            lines(Color.White.copy(alpha = 0.75f), 0.1f, 1.1f, 2, 0.5f); controls(1.3f, Color.White.copy(alpha = 0.85f))
-        }
         // A cover cut by a curve, pill controls down the right, the title low on the left.
         PlayerStyle.ARC -> {
             drawRect(Brush.verticalGradient(listOf(a.copy(alpha = 0.5f), Color.Black.copy(alpha = 0.7f))))
@@ -2303,7 +2068,6 @@ private fun MiniPackCard(pack: ExperiencePack, selected: Boolean, onClick: () ->
 private fun ExperiencePack.symbol(): ImageVector = when (this) {
     ExperiencePack.ESSENTIAL -> Icons.Outlined.Eco
     ExperiencePack.MONTHLY_PULSE -> Icons.Outlined.GraphicEq
-    ExperiencePack.SOUND_INDEX -> Icons.Outlined.TextFields
     ExperiencePack.DAYLIGHT -> Icons.Outlined.WbTwilight
     ExperiencePack.OLED -> Icons.Rounded.Circle
     ExperiencePack.EDITORIAL -> Icons.Outlined.Newspaper

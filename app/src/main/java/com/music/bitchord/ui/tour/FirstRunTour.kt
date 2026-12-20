@@ -248,7 +248,7 @@ fun FirstRunTour(ready: Boolean, onOpenAppearance: () -> Unit) {
         LaunchedEffect(Unit) { finish() }
         return
     }
-    AnimatedVisibility(visible = shown != null, enter = fadeIn(tween(250)), exit = fadeOut(tween(200))) {
+    AnimatedVisibility(visible = shown != null, enter = fadeIn(tween(250)), exit = fadeOut(com.music.bitchord.ui.velora.VeloraMotion.fade())) {
         val current = shown ?: 0
         val step = TOUR_STEPS[current]
         BackHandler(onBack = finish)
@@ -292,10 +292,10 @@ private fun Spotlight(
     val pad = with(density) { 8.dp.toPx() }
     // The hole, in this layer's own coordinates, padded a little and eased between steps.
     val target = hole?.translate(-origin.x, -origin.y)?.inflate(pad)
-    val left by animateFloatAsState(target?.left ?: layerSize.width / 2, tween(320), label = "left")
-    val top by animateFloatAsState(target?.top ?: layerSize.height / 2, tween(320), label = "top")
-    val right by animateFloatAsState(target?.right ?: layerSize.width / 2, tween(320), label = "right")
-    val bottom by animateFloatAsState(target?.bottom ?: layerSize.height / 2, tween(320), label = "bottom")
+    val left by animateFloatAsState(target?.left ?: layerSize.width / 2, com.music.bitchord.ui.velora.VeloraMotion.emphasized(), label = "left")
+    val top by animateFloatAsState(target?.top ?: layerSize.height / 2, com.music.bitchord.ui.velora.VeloraMotion.emphasized(), label = "top")
+    val right by animateFloatAsState(target?.right ?: layerSize.width / 2, com.music.bitchord.ui.velora.VeloraMotion.emphasized(), label = "right")
+    val bottom by animateFloatAsState(target?.bottom ?: layerSize.height / 2, com.music.bitchord.ui.velora.VeloraMotion.emphasized(), label = "bottom")
     val accent = MaterialTheme.colorScheme.primary
 
     Box(

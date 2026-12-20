@@ -94,7 +94,10 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
@@ -537,7 +540,7 @@ fun DetailScreen(
     AnimatedContent(
         targetState = activeShelf,
         transitionSpec = {
-            fadeIn(animationSpec = tween(220)) togetherWith fadeOut(animationSpec = tween(180))
+            fadeIn(animationSpec = com.music.bitchord.ui.velora.VeloraMotion.ease()) togetherWith fadeOut(animationSpec = com.music.bitchord.ui.velora.VeloraMotion.fade())
         },
         label = "artist_shelf_transition",
         modifier = modifier.fillMaxSize(),
@@ -548,7 +551,24 @@ fun DetailScreen(
             // dissolve, so it takes the same [ArtworkPalette.background] the
             // bars at either end of the screen are already fading into.
             val pageColor = if (isArtist) palette.wash else palette.background
-            BoxWithConstraints(Modifier.fillMaxSize().background(pageColor)) {
+            // A release's page keeps the cover's colour all the way down instead of fading to near-black
+            // under the sleeve: the accent, half-settled into the page colour, held to 70% of the screen
+            // and eased to a deeper shade at the foot (iOS: ArtworkWash).
+            val washTop = remember(palette.accent, palette.background) { lerp(palette.wash, palette.accent, 0.3f) }
+            val washFoot = remember(washTop, palette.background) { lerp(washTop, palette.background, 0.5f) }
+            val pageModifier = if (isArtist) Modifier.fillMaxSize().background(pageColor) else Modifier.fillMaxSize().drawBehind {
+                drawRect(
+                    Brush.verticalGradient(
+                        0f to washTop, 0.7f to washTop, 1f to washFoot,
+                    ),
+                )
+            }
+            // How far a pull-down has dragged the page, so the cover can stretch to keep filling the top.
+            val topPull = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.foundation.LocalOverscrollFactory provides com.music.bitchord.ui.utils.rememberIosOverscrollFactory(topPull),
+            ) {
+            BoxWithConstraints(pageModifier) {
                 // Measured rather than read off the window. The player runs
                 // full-screen at every window size, so this page's own width in
                 // landscape is the *whole* window. Straight off that width, the ratio hands back
@@ -558,6 +578,7 @@ fun DetailScreen(
                 // math honest once the width it's fed is no longer guaranteed to be
                 // the narrow one it was written for.
                 val artHeight = (maxWidth / ARTIST_PHOTO_RATIO).coerceAtMost(maxHeight * 0.6f)
+                val headerPx = with(androidx.compose.ui.platform.LocalDensity.current) { maxWidth.toPx() }.coerceAtLeast(1f)
                 val sleeveSize = (maxWidth * SLEEVE_FRACTION).coerceAtMost(maxHeight * SLEEVE_MAX_HEIGHT)
                 val fullBleedSleeve = fullBleedArtwork && maxWidth <= maxHeight * FULL_BLEED_MAX_HEIGHT
                 // A folder's grid view: the same column count the Library's
@@ -596,6 +617,12 @@ fun DetailScreen(
                     ReleaseHeader(
                         page = page,
                         palette = palette,
+                        pull = { topPull.floatValue },
+                        scrollAway = {
+                            // 0 at rest to 1 once the header's height has scrolled off; read while drawing.
+                            if (listState.firstVisibleItemIndex > 0) 1f
+                            else (listState.firstVisibleItemScrollOffset / headerPx).coerceIn(0f, 1f)
+                        },
                         sleeveSize = sleeveSize,
                         fullBleed = fullBleedSleeve,
                         canvas = visibleCanvas,
@@ -895,6 +922,7 @@ fun DetailScreen(
                 }
 
     }
+            }
 } else {
     ArtistShelfGridPage(
         shelf = targetShelf,
@@ -921,6 +949,10 @@ fun DetailScreen(
 private fun ReleaseHeader(
     page: DetailPage,
     palette: ArtworkPalette,
+    /** How far the page has scrolled the header away, 0 to 1. The cover zooms, dims and dissolves with it. */
+    scrollAway: () -> Float,
+    /** How far the page is pulled down past its top, in pixels; the cover stretches by it. */
+    pull: () -> Float,
     sleeveSize: Dp,
     /**
      * Runs the sleeve the page's width off the top of the screen, dissolving
@@ -937,6 +969,15 @@ private fun ReleaseHeader(
     /** The Cached songs folder's: saves every track on it to Downloads. Null hides it. */
     onDownloadAll: (() -> Unit)? = null,
 ) {
+    // Softening the cover as it leaves is a blur pass on the GPU: Android 12 and up only, and never when
+    // the person has reduced blur, turned on high performance, or the phone is a low-memory one.
+    val reduceBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val highPerformance by AppSettings.highPerformanceMode.collectAsStateWithLifecycle()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val softenCover = remember(reduceBlur, highPerformance) {
+        android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S && !reduceBlur && !highPerformance &&
+            !(context.getSystemService(android.content.Context.ACTIVITY_SERVICE) as? android.app.ActivityManager)!!.isLowRamDevice
+    }
     val (credit, meta) = page.headerLines(songs.size, songs.playtime())
     // Every row on a release carries the same credit — see [pageCredit] — so
     // the first one speaks for the whole page, the same source the rows'
@@ -966,7 +1007,8 @@ private fun ReleaseHeader(
                         val height = (placeable.height - FULL_BLEED_TITLE_OVERLAP.roundToPx()).coerceAtLeast(0)
                         layout(placeable.width, height) { placeable.place(0, 0) }
                     }
-                    .aspectRatio(1f),
+                    .aspectRatio(1f)
+                    .headerScrollAway(scrollAway, pull, softenCover),
             ) {
                 var canvasCover by remember(canvas) { mutableStateOf(0f) }
                 AsyncImage(
@@ -2531,5 +2573,43 @@ private fun List<Song>.playtime(): String? {
         minutes <= 0 -> null
         minutes < 60 -> stringResource(R.string.minutes_short, minutes.toInt())
         else -> stringResource(R.string.hours_minutes_short, (minutes / 60).toInt(), (minutes % 60).toInt())
+    }
+}
+
+
+/** 0 up to [from], 1 from [to] on, an S-curve between: the easing the header's scroll-away shares. */
+internal fun detailSmoothstep(from: Float, to: Float, x: Float): Float {
+    val t = ((x - from) / (to - from)).coerceIn(0f, 1f)
+    return t * t * (3f - 2f * t)
+}
+
+/**
+ * What a big cover does as the list scrolls it away: rides up a little slower than the list, zooms,
+ * dims and dissolves. Read while drawing (a graphics layer), so scrolling never recomposes the header.
+ */
+private fun Modifier.headerScrollAway(progress: () -> Float, pull: () -> Float, soften: Boolean): Modifier = graphicsLayer {
+    val stretch = pull()
+    if (stretch > 0f) {
+        // Pulled down: the page rides down with the finger, so the cover grows from its top edge by the same
+        // amount and is lifted back, which keeps it filling the top instead of leaving a gap.
+        val height = size.height.coerceAtLeast(1f)
+        scaleX = 1f + stretch / height
+        scaleY = 1f + stretch / height
+        transformOrigin = TransformOrigin(0.5f, 0f)
+        translationY = -stretch
+        return@graphicsLayer
+    }
+    val p = progress()
+    if (p > 0f) {
+        translationY = p * size.height * 0.2f
+        val zoom = 1f + 0.22f * p
+        scaleX = zoom
+        scaleY = zoom
+        transformOrigin = TransformOrigin(0.5f, 0.35f)
+        alpha = 1f - detailSmoothstep(0.2f, 0.85f, p)
+        if (soften && p > 0.02f) {
+            val radius = 18f * density * detailSmoothstep(0f, 0.55f, p)
+            if (radius > 0.5f) renderEffect = androidx.compose.ui.graphics.BlurEffect(radius, radius, androidx.compose.ui.graphics.TileMode.Clamp)
+        }
     }
 }

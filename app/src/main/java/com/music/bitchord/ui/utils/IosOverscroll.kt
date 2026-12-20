@@ -58,7 +58,7 @@ private fun rubberBand(rawDistance: Float, containerPx: Float): Float {
  * It replaces Android's stretch/glow with a UIScrollView-like rubber band during a
  * drag, then critically damps the content back to its resting position on release.
  */
-private class IosOverscrollEffect : OverscrollEffect {
+private class IosOverscrollEffect(private val topPull: MutableFloatState? = null) : OverscrollEffect {
     private val rawPullX = mutableFloatStateOf(0f)
     private val rawPullY = mutableFloatStateOf(0f)
     private var containerWidthPx = 0f
@@ -164,7 +164,12 @@ private class IosOverscrollEffect : OverscrollEffect {
 
     override val node: DelegatableNode = IosOverscrollNode(
         offsetX = { rubberBand(rawPullX.floatValue, containerWidthPx) },
-        offsetY = { rubberBand(rawPullY.floatValue, containerHeightPx) },
+        offsetY = {
+            val y = rubberBand(rawPullY.floatValue, containerHeightPx)
+            // Tells a header how far the page is pulled down, so it can stretch to follow.
+            topPull?.let { sink -> val pulled = y.coerceAtLeast(0f); if (sink.floatValue != pulled) sink.floatValue = pulled }
+            y
+        },
         onMeasured = { width, height ->
             containerWidthPx = width
             containerHeightPx = height
@@ -198,19 +203,20 @@ private class IosOverscrollNode(
 private class IosOverscrollFactory(
     private val density: Density,
     private val scope: CoroutineScope,
+    private val topPull: MutableFloatState? = null,
 ) : OverscrollFactory {
-    override fun createOverscrollEffect(): OverscrollEffect = IosOverscrollEffect()
+    override fun createOverscrollEffect(): OverscrollEffect = IosOverscrollEffect(topPull)
 
     override fun equals(other: Any?): Boolean =
-        other is IosOverscrollFactory && other.density == density && other.scope === scope
+        other is IosOverscrollFactory && other.density == density && other.scope === scope && other.topPull === topPull
 
     override fun hashCode(): Int = 31 * density.hashCode() + scope.hashCode()
 }
 
 /** Provides iOS-style rubber-band overscroll to every descendant scroll container. */
 @Composable
-fun rememberIosOverscrollFactory(): OverscrollFactory {
+fun rememberIosOverscrollFactory(topPull: MutableFloatState? = null): OverscrollFactory {
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
-    return remember(density, scope) { IosOverscrollFactory(density, scope) }
+    return remember(density, scope, topPull) { IosOverscrollFactory(density, scope, topPull) }
 }

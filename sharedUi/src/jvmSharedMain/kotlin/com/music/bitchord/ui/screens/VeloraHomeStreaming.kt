@@ -63,7 +63,7 @@ import com.music.bitchord.ui.velora.HomeStyle
 private val Gutter = 20.dp
 
 /** The two streaming-style layouts, drawn by this file. */
-internal val HomeStyle.isStreaming: Boolean get() = this == HomeStyle.TOP_PICKS || this == HomeStyle.QUICK_PICKS
+internal val HomeStyle.isStreaming: Boolean get() = false
 
 /** Whether the shelf is songs (things that play) rather than albums, playlists or artists. */
 internal val HomeShelf.isMostlySongs: Boolean get() = items.isNotEmpty() && items.count { it.videoId != null } * 2 > items.size
@@ -85,7 +85,7 @@ private fun Modifier.tile(item: ShelfItem, open: (ShelfItem) -> Unit, hold: ((Sh
 private fun StreamingHeader(style: HomeStyle, shelf: HomeShelf) {
     val onBg = MaterialTheme.colorScheme.onBackground
     Column(Modifier.fillMaxWidth().padding(horizontal = Gutter).padding(top = 8.dp, bottom = 10.dp)) {
-        if (style == HomeStyle.TOP_PICKS) {
+        if (false) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(localizeShelfTitle(shelf.title), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = onBg, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
@@ -107,7 +107,6 @@ internal fun StreamingRow(style: HomeStyle, shelf: HomeShelf, index: Int, width:
     Column(Modifier.padding(bottom = 26.dp)) {
         StreamingHeader(style, shelf)
         when {
-            style == HomeStyle.TOP_PICKS -> Squares(shelf.items, 150.dp, 8.dp, 12.dp, open, hold)
             shelf.isMostlySongs -> SongColumns(shelf.items, width, open, hold)
             index % 2 == 0 -> SmallCoverGrid(shelf.items, open, hold)
             else -> Squares(shelf.items, 168.dp, 6.dp, 14.dp, open, hold)
@@ -182,7 +181,7 @@ private fun SmallCoverGrid(items: List<ShelfItem>, open: (ShelfItem) -> Unit, ho
 @Composable
 internal fun StreamingHero(style: HomeStyle, shelf: HomeShelf, width: Dp, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
     Column(Modifier.padding(bottom = 26.dp)) {
-        if (style == HomeStyle.TOP_PICKS) {
+        if (false) {
             Text(localizeShelfTitle(shelf.title), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.padding(horizontal = Gutter).padding(top = 8.dp, bottom = 10.dp))
             Picks(shelf, width, open, hold)

@@ -209,6 +209,9 @@
     <string name="import_spotify_subtitle">From a playlist link</string>
     <string name="sign_in_with_google">Sign in with Google</string>
     <string name="top_picks_for_you">Top Picks for You</string>
+    <string name="top_picks_layout">Top Picks layout</string>
+    <string name="top_picks_layout_cards">Cards</string>
+    <string name="top_picks_layout_reel">Reel (full screen)</string>
     <string name="top_pick_made_for_you">Made for You</string>
     <string name="mixes_yours">Your Mixes</string>
     <string name="mixes_none">No mixes yet. Keep listening and YouTube Music will make some for you.</string>

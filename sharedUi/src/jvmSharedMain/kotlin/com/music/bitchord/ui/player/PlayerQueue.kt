@@ -273,7 +273,7 @@ internal fun splitQueue(queue: List<Song>, currentIndex: Int, showHistory: Boole
 /** Heading visibility is owned by its live slot, never a detached lazy exit layer. */
 private fun LazyItemScope.queueMotion(reduceAnimation: Boolean, heading: Boolean = false): Modifier =
     if (reduceAnimation) Modifier else Modifier.animateItem(
-        fadeInSpec = if (heading) null else tween(160),
+        fadeInSpec = if (heading) null else com.music.bitchord.ui.velora.VeloraMotion.quick(),
         fadeOutSpec = null,
         placementSpec = QUEUE_ROW_MOTION,
     )
@@ -308,9 +308,9 @@ private fun LazyListScope.queueHeadingItem(
             // Keep outward-aligned actions inside the heading's animated clip.
             modifier = queueMotion(reduceAnimation, heading = true).bleedHorizontally(PLAYER_GUTTER),
             enter = if (reduceAnimation) EnterTransition.None else
-                fadeIn(tween(160)) + expandVertically(tween(160), expandFrom = Alignment.Top),
+                fadeIn(com.music.bitchord.ui.velora.VeloraMotion.quick()) + expandVertically(com.music.bitchord.ui.velora.VeloraMotion.quick(), expandFrom = Alignment.Top),
             exit = if (reduceAnimation) ExitTransition.None else
-                fadeOut(tween(140)) + shrinkVertically(tween(140), shrinkTowards = Alignment.Top),
+                fadeOut(com.music.bitchord.ui.velora.VeloraMotion.quick()) + shrinkVertically(com.music.bitchord.ui.velora.VeloraMotion.quick(), shrinkTowards = Alignment.Top),
             label = key,
         ) {
             Box(Modifier.padding(horizontal = PLAYER_GUTTER)) { content() }

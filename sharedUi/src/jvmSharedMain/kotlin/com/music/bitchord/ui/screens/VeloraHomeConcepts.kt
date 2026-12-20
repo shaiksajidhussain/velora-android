@@ -156,8 +156,8 @@ internal val LocalPulsePicks = compositionLocalOf<(@Composable () -> Unit)?> { n
 /** The nine layouts drawn by this file. */
 val HomeStyle.isConcept: Boolean
     get() = when (this) {
-        HomeStyle.MONTHLY_PULSE, HomeStyle.SOUND_INDEX, HomeStyle.GLASS_CONSOLE, HomeStyle.HELLO, HomeStyle.SOFT_PRESS,
-        HomeStyle.AFTERGLOW, HomeStyle.OFFSET, HomeStyle.DAYLIGHT, HomeStyle.ORBIT -> true
+        HomeStyle.MONTHLY_PULSE, HomeStyle.GLASS_CONSOLE, HomeStyle.SOFT_PRESS,
+        HomeStyle.DAYLIGHT -> true
         else -> false
     }
 
@@ -165,13 +165,9 @@ val HomeStyle.isConcept: Boolean
 private val HomeStyle.conceptTint: Color
     get() = when (this) {
         HomeStyle.MONTHLY_PULSE -> Color(0xFFB02E32)
-        HomeStyle.SOUND_INDEX -> Color(0xFFFF7A1F)
         HomeStyle.GLASS_CONSOLE -> Color(0xFFC8641F)
-        HomeStyle.HELLO -> Color(0xFFA0378C)
         HomeStyle.SOFT_PRESS -> Color(0xFF4C5BD4)
-        HomeStyle.AFTERGLOW -> Color(0xFF2AA7B5)
         HomeStyle.DAYLIGHT -> Color(0xFFC25C6A)
-        HomeStyle.ORBIT -> Color(0xFF3F4C96)
         else -> Color.Black
     }
 
@@ -198,12 +194,8 @@ internal fun DrawScope.conceptBackdrop(style: HomeStyle, canvas: Color) {
         // Raised surfaces only read on a page of their own shade.
         HomeStyle.SOFT_PRESS -> drawRect(softBase(canvas))
         HomeStyle.MONTHLY_PULSE -> glow(tint, 0.7f, 1f, 0f, w * 0.95f)
-        HomeStyle.SOUND_INDEX -> { glow(tint, 0.75f, 1.05f, 0.12f, w * 0.85f); glow(tint, 0.55f, 0.8f, 1.05f, w * 0.8f) }
         HomeStyle.GLASS_CONSOLE -> { glow(tint, 0.75f, 0f, 0.45f, w); glow(tint, 0.5f, 1f, 0.78f, w * 0.8f) }
-        HomeStyle.HELLO -> { glow(tint, 0.65f, 0.1f, 0f, w * 0.8f); glow(Color(0xFFC0603F), 0.45f, 0.75f, 0.02f, w * 0.55f) }
-        HomeStyle.AFTERGLOW -> { glow(tint, 0.55f, 0.2f, 0.22f, w); glow(Color(0xFF2D4D9C), 0.5f, 0.95f, 0.5f, w * 0.9f) }
         HomeStyle.DAYLIGHT -> drawRect(Brush.verticalGradient(daylightSky(hourNow()).map { it.copy(alpha = 0.7f * strength) } + Color.Transparent))
-        HomeStyle.ORBIT -> glow(tint, 0.6f, 0.46f, 0.3f, w)
         else -> Unit
     }
 }
@@ -342,15 +334,7 @@ private fun Run(items: List<ShelfItem>, spacing: Dp = 12.dp, alignment: Alignmen
 @Composable
 private fun ConceptHeader(style: HomeStyle, title: String) {
     when (style) {
-        HomeStyle.SOUND_INDEX -> Column(Modifier.fillMaxWidth().padding(horizontal = Gutter).padding(top = 8.dp, bottom = 12.dp)) {
-            Box(Modifier.size(48.dp, 2.dp).background(LocalVeloraTheme.current.accentColor))
-            Text(title.uppercase(), fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.5.sp, color = ink, maxLines = 1,
-                overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
-        }
-        HomeStyle.AFTERGLOW -> Title(title, 15.sp, FontWeight.SemiBold, quiet)
-        HomeStyle.OFFSET -> Title(title, 26.sp, FontWeight.ExtraBold)
         HomeStyle.DAYLIGHT -> Title(title, 22.sp, FontWeight.Light)
-        HomeStyle.HELLO -> Title(title, 22.sp, FontWeight.SemiBold)
         else -> Title(title)
     }
 }
@@ -363,17 +347,11 @@ internal fun ConceptRow(style: HomeStyle, shelf: HomeShelf, index: Int, width: D
         when (style) {
             HomeStyle.MONTHLY_PULSE ->
                 if (shelf.isMostlySongs) RankedSongs(shelf.items, width, open, hold) else RankedCards(shelf.items, open, hold)
-            HomeStyle.SOUND_INDEX -> SidewaysPages(shelf.items, 3, pageWidth, spacing = 12.dp) { _, page ->
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { page.forEach { IndexRow(it, Modifier.press(it, open, hold)) } }
-            }
             HomeStyle.GLASS_CONSOLE -> Run(shelf.items) { _, item ->
                 Column(Modifier.width(156.dp).pane(28.dp).press(item, open, hold).padding(12.dp)) {
                     Art(item.thumbnailUrl, Modifier.size(132.dp), 18.dp)
                     Words(item, modifier = Modifier.padding(top = 10.dp))
                 }
-            }
-            HomeStyle.HELLO -> SidewaysPages(shelf.items, 3, pageWidth, spacing = 12.dp) { _, page ->
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { page.forEach { PlayRow(it, Modifier.press(it, open, hold)) } }
             }
             HomeStyle.SOFT_PRESS -> Run(shelf.items, 18.dp) { _, item ->
                 Column(Modifier.padding(vertical = 10.dp).width(160.dp).soft(26.dp).press(item, open, hold).padding(12.dp)) {
@@ -381,30 +359,9 @@ internal fun ConceptRow(style: HomeStyle, shelf: HomeShelf, index: Int, width: D
                     Words(item, modifier = Modifier.padding(top = 10.dp))
                 }
             }
-            HomeStyle.AFTERGLOW -> Run(shelf.items, 14.dp) { _, item ->
-                Column(Modifier.width(108.dp).press(item, open, hold)) {
-                    Art(item.thumbnailUrl, Modifier.size(108.dp), 16.dp)
-                    Line(item.title, 12.sp, FontWeight.Medium, modifier = Modifier.padding(top = 8.dp))
-                }
-            }
             // A large cover, then a small one dropped below the line, and so on.
-            HomeStyle.OFFSET -> Run(shelf.items, 18.dp) { position, item ->
-                val large = position % 2 == 0
-                val side = if (large) 190.dp else 118.dp
-                Column(Modifier.padding(top = if (large) 0.dp else 64.dp).width(side).press(item, open, hold)) {
-                    Art(item.thumbnailUrl, Modifier.size(side, if (large) 230.dp else side), 4.dp)
-                    Words(item, modifier = Modifier.padding(top = 8.dp))
-                }
-            }
             HomeStyle.DAYLIGHT -> SidewaysPages(shelf.items, 3, pageWidth, spacing = 12.dp) { _, page ->
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { page.forEach { RoundRow(it, Modifier.press(it, open, hold)) } }
-            }
-            HomeStyle.ORBIT -> Run(shelf.items, 14.dp, Alignment.CenterVertically) { position, item ->
-                val side = if (position % 2 == 0) 132.dp else 100.dp
-                Column(Modifier.width(side).press(item, open, hold), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Art(item.thumbnailUrl, Modifier.size(side), shape = CircleShape)
-                    Line(item.title, 12.sp, FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
-                }
             }
             else -> Unit
         }
@@ -488,30 +445,23 @@ private var lastMonth: ConceptMonth? = null
 @Composable
 internal fun ConceptHero(style: HomeStyle, shelf: HomeShelf, width: Dp, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
     val home = LocalConceptHome.current
-    val needsMonth = style == HomeStyle.MONTHLY_PULSE || style == HomeStyle.DAYLIGHT || style == HomeStyle.ORBIT
+    val needsMonth = style == HomeStyle.MONTHLY_PULSE || style == HomeStyle.DAYLIGHT
     val month by produceState(if (needsMonth) lastMonth else null, style, home == null) {
         if (needsMonth) home?.loadMonth?.invoke()?.let { value = it; lastMonth = it }
     }
     Column(Modifier.fillMaxWidth()) {
         when (style) {
             HomeStyle.MONTHLY_PULSE -> Pulse(month, home, width, open, hold)
-            HomeStyle.SOUND_INDEX -> SoundIndex()
             HomeStyle.GLASS_CONSOLE -> Console(shelf, home, open, hold)
-            HomeStyle.HELLO -> Hello(shelf.items.take(HeroPicks), home, open, hold)
             HomeStyle.SOFT_PRESS -> SoftPress(shelf.items.firstOrNull(), home, open, hold)
-            HomeStyle.AFTERGLOW -> Afterglow(shelf, open, hold)
-            HomeStyle.OFFSET -> OffsetOpening(shelf, width, open, hold)
             HomeStyle.DAYLIGHT -> Daylight(shelf.items.take(HeroPicks), month, open, hold)
-            HomeStyle.ORBIT -> Orbit(shelf, month, width, open, hold)
             else -> Unit
         }
         // What the opening didn't already show of the first shelf.
         val shown = when (style) {
             HomeStyle.GLASS_CONSOLE -> 3
-            HomeStyle.HELLO, HomeStyle.DAYLIGHT -> HeroPicks
+            HomeStyle.DAYLIGHT -> HeroPicks
             HomeStyle.SOFT_PRESS -> 1
-            HomeStyle.AFTERGLOW -> 6
-            HomeStyle.OFFSET -> 4
             else -> 0
         }
         val rest = shelf.items.drop(shown)

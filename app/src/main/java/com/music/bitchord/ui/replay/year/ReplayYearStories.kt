@@ -324,7 +324,7 @@ fun ReplayYearStories(
  * a cut rather than a page.
  */
 private fun transitionInto(slide: YearSlide, forward: Boolean, reduceMotion: Boolean): ContentTransform {
-    if (reduceMotion) return fadeIn(tween(220)) togetherWith fadeOut(tween(180))
+    if (reduceMotion) return fadeIn(com.music.bitchord.ui.velora.VeloraMotion.ease()) togetherWith fadeOut(com.music.bitchord.ui.velora.VeloraMotion.fade())
     val enterMs = 420
     val exitMs = 320
     return when (slide.ordinal % 3) {

@@ -1468,4 +1468,6 @@
     <string name="replay_year_summary_minutes">감상한 시간(분)</string>
     <string name="replay_year_mute">스토리 음소거</string>
     <string name="replay_year_unmute">스토리 음소거 해제</string>
+    <string name="stop_animated_cover">애니메이션 커버 중지</string>
+    <string name="play_animated_cover">애니메이션 커버 재생</string>
 </resources>

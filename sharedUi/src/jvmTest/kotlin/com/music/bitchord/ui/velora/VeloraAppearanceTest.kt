@@ -29,22 +29,21 @@ class VeloraAppearanceTest {
 
     @Test
     fun catalogueSizesMatchIos() {
-        assertEquals(49, HomeStyle.entries.size)
-        assertEquals(listOf(HomeStyle.COVERFLOW) + HomeStyle.entries.filter { it.isTerminal } + HomeStyle.entries.filter { it.isConcept }, HomeStyle.entries.take(16))
-        assertEquals(listOf(HomeStyle.RADIO_DIAL, HomeStyle.POLAROID_WALL, HomeStyle.NATIVE_ELEGANCE), HomeStyle.entries.drop(16).take(3))
+        assertEquals(20, HomeStyle.entries.size)
+        assertEquals(listOf(HomeStyle.COVERFLOW) + HomeStyle.entries.filter { it.isTerminal } + HomeStyle.entries.filter { it.isConcept }, HomeStyle.entries.take(8))
         assertEquals(HomeStyle.REEL, HomeStyle.entries.last())
-        for (retired in listOf("signature", "typeset", "strata", "moodGradient", "chapters", "glassGallery")) {
+        for (retired in listOf("signature", "typeset", "strata", "moodGradient", "chapters", "glassGallery", "afterglow", "neonNight", "bookshelf", "cinematic")) {
             assertEquals(HomeStyle.default, HomeStyle.stored(retired), "$retired opens on the default layout")
         }
         assertEquals(HomeStyle.COVERFLOW, HomeStyle.entries.first())
         assertEquals(HomeStyle.MONTHLY_PULSE, HomeStyle.default)
-        assertEquals(17, PlayerStyle.entries.size)
+        assertEquals(16, PlayerStyle.entries.size)
         assertEquals(11, LibraryAppearance.entries.size)
         assertEquals(9, ProgressStyle.entries.size)
         assertEquals(10, MiniPlayerStyle.entries.size)
         assertEquals(41, AppBackground.entries.size)
         assertEquals(listOf(AppBackground.ARTWORK_GLOW, AppBackground.ARTWORK_ADAPTIVE, AppBackground.ARTWORK_SILK, AppBackground.ARTWORK_LIQUID), AppBackground.entries.filter { it.followsArtwork })
-        assertEquals(19, ExperiencePack.entries.size)
+        assertEquals(18, ExperiencePack.entries.size)
         assertEquals(8, CustomTheme.templates.size)
         // Twenty selectable themes plus the studio slot.
         assertEquals(36, ThemeId.entries.count { it != ThemeId.STUDIO })
@@ -90,18 +89,18 @@ class VeloraAppearanceTest {
     @Test
     fun settersPersistUnderIosKeysAndReload() {
         VeloraAppearance.setTheme(ThemeId.OCEAN)
-        VeloraAppearance.setHomeStyle(HomeStyle.MOSAIC_FLOW)
+        VeloraAppearance.setHomeStyle(HomeStyle.DAYLIGHT)
         VeloraAppearance.setPlayerStyle(PlayerStyle.GLASS)
         VeloraAppearance.setProgress(ProgressOptions(style = ProgressStyle.WAVE, thickness = 8.0))
         assertEquals("ocean", store.get("appearance.theme"))
-        assertEquals("mosaicFlow", store.get("appearance.homeStyle"))
+        assertEquals("daylight", store.get("appearance.homeStyle"))
         assertEquals("glass", store.get("appearance.playerStyle"))
 
         VeloraAppearance.attach(MemoryStorage())
         assertEquals(ThemeId.SYSTEM, VeloraAppearance.theme.value)
         VeloraAppearance.attach(store)
         assertEquals(ThemeId.OCEAN, VeloraAppearance.theme.value)
-        assertEquals(HomeStyle.MOSAIC_FLOW, VeloraAppearance.homeStyle.value)
+        assertEquals(HomeStyle.DAYLIGHT, VeloraAppearance.homeStyle.value)
         assertEquals(PlayerStyle.GLASS, VeloraAppearance.playerStyle.value)
         assertEquals(ProgressStyle.WAVE, VeloraAppearance.progress.value.style)
         assertEquals(8.0, VeloraAppearance.progress.value.thickness)
@@ -133,7 +132,7 @@ class VeloraAppearanceTest {
     @Test
     fun changingAPartLeavesThePack() {
         VeloraAppearance.apply(ExperiencePack.OLED)
-        VeloraAppearance.setHomeStyle(HomeStyle.MOSAIC_FLOW.takeIf { it != ExperiencePack.OLED.home } ?: HomeStyle.CINEMATIC)
+        VeloraAppearance.setHomeStyle(HomeStyle.DAYLIGHT.takeIf { it != ExperiencePack.OLED.home } ?: HomeStyle.COVERFLOW)
         assertNull(VeloraAppearance.experience.value)
     }
 

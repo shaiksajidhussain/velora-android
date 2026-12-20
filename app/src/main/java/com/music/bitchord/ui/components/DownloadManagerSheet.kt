@@ -100,7 +100,7 @@ fun TopBarDownloadButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
             failed -> MaterialTheme.colorScheme.error
             else -> MaterialTheme.colorScheme.primary
         },
-        animationSpec = tween(220),
+        animationSpec = com.music.bitchord.ui.velora.VeloraMotion.ease(),
         label = "downloadRingTint",
     )
 
@@ -111,7 +111,7 @@ fun TopBarDownloadButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
         // new width. Siblings move with the expanding slot and make room rather
         // than jumping directly to their final positions.
         enter = expandHorizontally(
-            animationSpec = tween(260),
+            animationSpec = com.music.bitchord.ui.velora.VeloraMotion.ease(),
             expandFrom = Alignment.End,
         ) + fadeIn(
             animationSpec = tween(durationMillis = 160, delayMillis = 100),

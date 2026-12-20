@@ -186,7 +186,7 @@ fun FrostedTopBar(
         (LocalLiquidGlassEnabled.current && isGlassSupported())
     val titleAlpha by animateFloatAsState(
         targetValue = if (scrolled() || trailingTitle != null) 1f else 0f,
-        animationSpec = tween(220),
+        animationSpec = com.music.bitchord.ui.velora.VeloraMotion.ease(),
         label = "topBarTitleAlpha",
     )
     // Every bounded bar uses the same hairline, whether its pane is blurred or
@@ -198,7 +198,7 @@ fun FrostedTopBar(
                 else -> 0.6f
             },
         ),
-        animationSpec = tween(220),
+        animationSpec = com.music.bitchord.ui.velora.VeloraMotion.ease(),
         label = "topBarDivider",
     )
 
@@ -226,8 +226,8 @@ fun FrostedTopBar(
                 AnimatedContent(
                     targetState = trailingTitle,
                     transitionSpec = {
-                        (fadeIn(animationSpec = tween(260)) + slideInHorizontally(animationSpec = tween(260)) { it / 3 }) togetherWith
-                            (fadeOut(animationSpec = tween(200)) + slideOutHorizontally(animationSpec = tween(200)) { -it / 3 })
+                        (fadeIn(animationSpec = com.music.bitchord.ui.velora.VeloraMotion.ease()) + slideInHorizontally(animationSpec = com.music.bitchord.ui.velora.VeloraMotion.ease()) { it / 3 }) togetherWith
+                            (fadeOut(animationSpec = com.music.bitchord.ui.velora.VeloraMotion.fade()) + slideOutHorizontally(animationSpec = com.music.bitchord.ui.velora.VeloraMotion.fade()) { -it / 3 })
                     },
                     label = "topBarTitleAnimation",
                     modifier = Modifier

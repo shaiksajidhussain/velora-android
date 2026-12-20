@@ -51,51 +51,22 @@ enum class HomeStyle(val raw: String, val title: String, val summary: String) {
     // The gallery's order, as on iOS (stored values are the raw names, so reordering moves nothing anyone chose).
     COVERFLOW("coverflow", "Coverflow", "A swipeable cover stage with depth while you swipe, then compact shelves."),
     MATRIX_TERMINAL("matrixTerminal", "Matrix Terminal", "A shell session: your shelves as directory listings in green."),
-    AMBER_CRT("amberCRT", "Amber CRT", "Amber instrument panels with double borders and preset keys."),
-    CYBER_TERMINAL("cyberTerminal", "Cyber Terminal", "A sci-fi readout: notched panels, hex-numbered rows, cyan light."),
     UNIX_MINIMAL("unixMinimal", "Unix Minimal", "Plain text on near-black. No boxes, no pictures, just the list."),
     RETRO_SYSTEM("retroSystem", "Retro System", "An early desktop: windows with striped title bars and folders."),
-    DOS_CLASSIC("dosClassic", "DOS Classic", "White on blue, double lines and file names in capitals."),
     MONTHLY_PULSE("monthlyPulse", "Monthly Pulse", "Your month first: minutes listened, your top artists ranked large, your top songs."),
-    SOUND_INDEX("soundIndex", "Sound Index", "A huge headline in a warm light, then wide rows you read like a table of contents."),
     GLASS_CONSOLE("glassConsole", "Glass Console", "A frosted control panel: resume, a round dial of controls and two quick picks."),
-    HELLO("hello", "Hello", "A greeting with your name, one big card to start with, then playlists with play buttons."),
     SOFT_PRESS("softPress", "Soft Press", "Soft raised and pressed-in surfaces around a round cover you can feel."),
-    AFTERGLOW("afterglow", "Afterglow", "One pick in the glow of its own cover, and almost nothing else."),
-    OFFSET("offset", "Offset", "Covers of different sizes set off the grid, with room to breathe."),
     DAYLIGHT("daylight", "Daylight", "The sky of this hour, when you usually listen, and what to play right now."),
-    ORBIT("orbit", "Orbit", "Your artists as circles, each as big as the time you give them."),
-    RADIO_DIAL("radioDial", "Radio Dial", "A tuning scale with the cover under the needle large, then numbered presets."),
     POLAROID_WALL("polaroidWall", "Polaroid Wall", "Instant photos pinned at a slight tilt, captioned by hand in the white strip."),
-    NATIVE_ELEGANCE("nativeElegance", "Native Elegance", "System-native: calm cards and clear hierarchy."),
     DAILY_FEED(
         "dailyFeed", "Daily Feed",
         "Nine tiles to a page up top, songs four to a column with Play all, wide videos and large mixes.",
     ),
-    CINEMATIC("cinematic", "Cinematic", "A full-bleed hero and wide landscape cards, like opening titles."),
     COMPACT_DAILY("compactDaily", "Compact Daily", "The most on one screen: shortcuts and list rows, no hero."),
-    TICKET_STUBS("ticketStubs", "Ticket Stubs", "Each release on a ticket: the cover, Admit One and a numbered stub to tear."),
-    TOP_PICKS("topPicks", "Top Picks", "Tall picture cards for your top picks, then rows of square covers with the title under each."),
-    QUICK_PICKS("quickPicks", "Quick Picks", "Songs four to a column you swipe through, collections in a two-row grid, a label over every heading."),
-    SHORTCUT_GRID("shortcutGrid", "Shortcut Grid", "Filter chips over eight shortcut tiles two to a row, then big square cards on every shelf."),
     STORY_RINGS("storyRings", "Story Rings", "Round covers in glowing rings along the top, then tall picture cards you swipe through."),
-    NEON_NIGHT("neonNight", "Neon Night", "Near-black, covers outlined in neon glow, monospace labels and a softly pulsing dot."),
-    DAILY_MIX_TILES("dailyMixTiles", "Daily Mix Tiles", "Big colour-blocked tiles, each with a large number and its cover inset at a tilt, two to a row."),
-    MAGAZINE_COVER("magazineCover", "Magazine Cover", "The opening as a magazine cover with a masthead and cover lines; every shelf an article spread."),
-    VINYL_WALL("vinylWall", "Vinyl Wall", "Record sleeves hung on a wall, the lead one large, each with its disc peeking out above."),
-    MINIMAL_MONO("minimalMono", "Minimal Mono", "Black and white only: grey covers, hairlines and large, light lowercase type."),
-    MOSAIC_FLOW("mosaicFlow", "Mosaic Flow", "Artwork first: an asymmetric mosaic from edge to edge."),
     EDITORIAL_STUDIO("editorialStudio", "Editorial Studio", "A dated front page: one lead story, then numbered lists under hairlines."),
-    COVER_STORIES("coverStories", "Cover Stories", "One release per card, the cover filling the screen; swipe through each shelf."),
     MODULAR_BENTO("modularBento", "Modular Bento", "Tiles of different sizes, arranged like a bento box."),
     ARTIST_FIRST("artistFirst", "Artist First", "People before playlists: round portraits and artist-led cards."),
-    GALLERY_WALL("galleryWall", "Gallery Wall", "Covers hung like framed art: matted frames of mixed sizes, each with a placard."),
-    RECORD_CRATE("recordCrate", "Record Crate", "Record sleeves with the disc half out, flipped through sideways like a crate."),
-    CARD_DECK("cardDeck", "Card Deck", "Each shelf a deck of cards: the top card large, the rest stacked behind as you swipe."),
-    TIMELINE("timeline", "Timeline", "Your listening along a line: each shelf a stop on a thin rail, read top to bottom."),
-    MIXTAPE("mixtape", "Mixtape", "Every release a cassette: the cover on the label, reels in the window, Side A and B."),
-    FILM_STRIP("filmStrip", "Film Strip", "Covers as frames on a strip of film, sprocket holes and frame numbers along the edge."),
-    BOOKSHELF("bookshelf", "Bookshelf", "Spines standing on a shelf, one cover facing out; pull any title from the row."),
     SPOTLIGHT("spotlight", "Spotlight", "One shelf at a time on a stage: switch shelves from the tabs, swipe the covers under the light."),
     DOT_WIDGETS("dotWidgets", "Dot Matrix", "A dot-matrix clock and round widgets."),
     BRUTAL_POSTER("brutalPoster", "Neo Brutalism", "A loud poster of lopsided blocks with hard shadows."),
@@ -108,10 +79,14 @@ enum class HomeStyle(val raw: String, val title: String, val summary: String) {
         fun stored(raw: String?): HomeStyle = when (raw) {
             null -> default
             "modernLuxury", "editorialBento" -> EDITORIAL_STUDIO
-            "livingCinema" -> COVER_STORIES
+            "livingCinema" -> EDITORIAL_STUDIO
             "spatialGlass" -> COVERFLOW
             // Retired: these now open on the default layout.
-            "signature", "typeset", "strata", "moodGradient", "chapters", "glassGallery" -> default
+            "signature", "typeset", "strata", "moodGradient", "chapters", "glassGallery",
+            "afterglow", "offset", "amberCRT", "cyberTerminal", "dosClassic", "soundIndex", "hello", "orbit", "radioDial",
+            "nativeElegance", "cinematic", "ticketStubs", "topPicks", "quickPicks", "shortcutGrid", "neonNight",
+            "dailyMixTiles", "magazineCover", "vinylWall", "minimalMono", "mosaicFlow", "coverStories", "galleryWall",
+            "recordCrate", "cardDeck", "timeline", "mixtape", "filmStrip", "bookshelf" -> default
             else -> entries.firstOrNull { it.raw == raw } ?: default
         }
     }
@@ -134,13 +109,13 @@ enum class PlayerStyle(val raw: String, val title: String, val summary: String) 
     SOFT_TOUCH("softTouch", "Soft Touch", "Sculpted, soft-shadowed surfaces in pastel or your theme's colours."),
     DOT_TURNTABLE("dotTurntable", "Dot Turntable", "A record with a red stylus and pixel progress."),
     BRUTAL_SLAB("brutalSlab", "Slab Keys", "A boxed cover, a huge title and three slab keys."),
-    PRISM("prism", "Prism", "A large rounded cover floating over the artwork's own glowing colour mesh."),
     ARC("arc", "Arc", "A big cover cut by a curve, the seek line along it, pill controls on the right and the title low on the left; songs blur in as they change.");
 
     companion object {
         val default = CINEMATIC
         fun stored(raw: String?): PlayerStyle = when (raw) {
             null -> default
+            "prism" -> default
             "minimal" -> ESSENTIAL_OLED
             "immersive", "livingCinema", "mosaicFlow" -> FULL_BLEED
             "editorial" -> TYPOGRAPHY_FIRST
@@ -570,7 +545,7 @@ enum class ExperiencePack(
     EDITORIAL("editorial", "Editorial", "Type and whitespace, like a well-set magazine.",
         ThemeId.PORCELAIN, AppBackground.THEME_CANVAS, HomeStyle.EDITORIAL_STUDIO, PlayerStyle.TYPOGRAPHY_FIRST, LibraryAppearance.INDEX, GlassIntensity.STANDARD),
     CINEMA("cinema", "Cinema", "Artwork large and edge to edge, in warm espresso tones.",
-        ThemeId.ESPRESSO, AppBackground.ARTWORK_ADAPTIVE, HomeStyle.COVER_STORIES, PlayerStyle.FULL_BLEED, LibraryAppearance.POSTER_WALL, GlassIntensity.REDUCED),
+        ThemeId.ESPRESSO, AppBackground.ARTWORK_ADAPTIVE, HomeStyle.SPOTLIGHT, PlayerStyle.FULL_BLEED, LibraryAppearance.POSTER_WALL, GlassIntensity.REDUCED),
     STUDIO("studio", "Studio", "Precise and technical, for listening closely.",
         ThemeId.CARBON, AppBackground.LIQUID_METAL, HomeStyle.MODULAR_BENTO, PlayerStyle.HIFI_STUDIO, LibraryAppearance.STANDARD, GlassIntensity.STANDARD),
     LIQUID("liquid", "Liquid", "Glass surfaces on still midnight satin.",
@@ -582,19 +557,17 @@ enum class ExperiencePack(
     BLUSH("blush", "Blush", "Warm peach and rose, soft keys and gentle light.",
         ThemeId.ROSE_QUARTZ, AppBackground.SOFT_BLUSH, HomeStyle.MONTHLY_PULSE, PlayerStyle.SOFT_TOUCH, LibraryAppearance.MOSAIC_FLOW, GlassIntensity.STANDARD),
     LAVENDER("lavender", "Lavender", "Lilac calm with a turning record.",
-        ThemeId.AMETHYST, AppBackground.SOFT_LAVENDER, HomeStyle.NATIVE_ELEGANCE, PlayerStyle.VINYL, LibraryAppearance.AURORA_GLASS, GlassIntensity.STANDARD),
+        ThemeId.AMETHYST, AppBackground.SOFT_LAVENDER, HomeStyle.MONTHLY_PULSE, PlayerStyle.VINYL, LibraryAppearance.AURORA_GLASS, GlassIntensity.STANDARD),
     COAST("coast", "Coast", "Pale sky and sea, tall covers like posters.",
-        ThemeId.OCEAN, AppBackground.SOFT_SKY, HomeStyle.MOSAIC_FLOW, PlayerStyle.PORTRAIT_CINEMA, LibraryAppearance.POSTER_WALL, GlassIntensity.STANDARD),
+        ThemeId.OCEAN, AppBackground.SOFT_SKY, HomeStyle.DAYLIGHT, PlayerStyle.PORTRAIT_CINEMA, LibraryAppearance.POSTER_WALL, GlassIntensity.STANDARD),
     NORDIC("nordic", "Nordic", "Cool mint and clean lines, everything close at hand.",
         ThemeId.NORDIC, AppBackground.SOFT_MINT, HomeStyle.COMPACT_DAILY, PlayerStyle.QUEUE_FOCUS, LibraryAppearance.INDEX, GlassIntensity.REDUCED),
     CHROME("chrome", "Chrome", "Polished steel and glass, covers in orbit.",
         ThemeId.TITANIUM, AppBackground.LIQUID_METAL, HomeStyle.COVERFLOW, PlayerStyle.ORBIT_GLASS, LibraryAppearance.LIQUID_GLASS, GlassIntensity.RICH),
     STAGE("stage", "Stage", "Deep crimson and the cover's own colours, like a concert hall.",
-        ThemeId.CRIMSON, AppBackground.ARTWORK_ADAPTIVE, HomeStyle.CINEMATIC, PlayerStyle.PORTRAIT_CINEMA, LibraryAppearance.POSTER_WALL, GlassIntensity.REDUCED),
+        ThemeId.CRIMSON, AppBackground.ARTWORK_ADAPTIVE, HomeStyle.EDITORIAL_STUDIO, PlayerStyle.PORTRAIT_CINEMA, LibraryAppearance.POSTER_WALL, GlassIntensity.REDUCED),
     MONTHLY_PULSE("monthlyPulse", "Monthly Pulse", "Your month up front in a deep red light, the cover edge to edge in the player.",
         ThemeId.DARK, AppBackground.THEME_CANVAS, HomeStyle.MONTHLY_PULSE, PlayerStyle.FULL_BLEED, LibraryAppearance.POSTER_WALL, GlassIntensity.STANDARD),
-    SOUND_INDEX("soundIndex", "Sound Index", "Big headlines in a warm orange light, and a player led by type.",
-        ThemeId.TERMINAL_PAPER, AppBackground.THEME_CANVAS, HomeStyle.SOUND_INDEX, PlayerStyle.TYPOGRAPHY_FIRST, LibraryAppearance.INDEX, GlassIntensity.STANDARD),
     DAYLIGHT("daylight", "Daylight", "The sky of this hour behind your music, with soft rounded controls.",
         ThemeId.ADAPTIVE, AppBackground.THEME_CANVAS, HomeStyle.DAYLIGHT, PlayerStyle.SOFT_TOUCH, LibraryAppearance.MOSAIC_FLOW, GlassIntensity.STANDARD),
     DOT_PACK("dotPack", "Dot Matrix", "Home, player, mini player, Library, theme and backdrop of Dot Matrix.",
@@ -646,7 +619,6 @@ val PlayerStyle.sleeveScale: Float
         PlayerStyle.HIFI_STUDIO -> 0.56f
         PlayerStyle.ORBIT_GLASS -> 0.62f
         PlayerStyle.SOFT_TOUCH -> 0.74f
-        PlayerStyle.PRISM -> 0.9f
         PlayerStyle.ARC -> 1f
         else -> 1f
     }

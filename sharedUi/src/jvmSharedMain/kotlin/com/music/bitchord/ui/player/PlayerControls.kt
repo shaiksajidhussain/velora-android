@@ -831,7 +831,7 @@ internal fun PlayerActionRow(
         val compactness = animateFloatAsState(
             targetValue = if (compact) 1f else 0f,
             // In step with the capsule's own width change.
-            animationSpec = tween(220),
+            animationSpec = com.music.bitchord.ui.velora.VeloraMotion.ease(),
             label = "actionRowCompact",
         )
         Box(
@@ -856,11 +856,11 @@ internal fun PlayerActionRow(
             AnimatedContent(
                 targetState = queueOpen,
                 transitionSpec = {
-                    (fadeIn(tween(180, delayMillis = 140)) togetherWith fadeOut(tween(140)))
+                    (fadeIn(tween(180, delayMillis = 140)) togetherWith fadeOut(com.music.bitchord.ui.velora.VeloraMotion.quick()))
                         // Unclipped: the capsule's own rounded ends are what
                         // the eye follows through the width change, and the
                         // default clip cuts them square while it happens.
-                        .using(SizeTransform(clip = false) { _, _ -> tween(220) })
+                        .using(SizeTransform(clip = false) { _, _ -> com.music.bitchord.ui.velora.VeloraMotion.ease() })
                 },
                 label = "playerBottomPill",
             ) { showQueueModes ->

@@ -125,7 +125,7 @@ internal fun ReelHero(
     val pager = rememberPagerState(initialPage = REEL_START) { REEL_PAGES }
     val dragged by pager.interactionSource.collectIsDraggedAsState()
     // A swipe bows the wipe's edge; the automatic turn keeps it straight.
-    val bow by animateFloatAsState(if (dragged) 1f else 0f, tween(260), label = "reelBow")
+    val bow by animateFloatAsState(if (dragged) 1f else 0f, com.music.bitchord.ui.velora.VeloraMotion.ease(), label = "reelBow")
     LaunchedEffect(pager, dragged, cards.size) {
         if (dragged) return@LaunchedEffect
         delay(REEL_REST_MS)

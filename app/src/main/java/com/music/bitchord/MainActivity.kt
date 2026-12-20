@@ -1842,8 +1842,8 @@ private fun BitChordApp(
                 subtitle = pick.artistName.orEmpty(),
                 thumbnailUrl = pick.images.firstOrNull(),
             )
-        } else if (com.music.bitchord.ui.velora.VeloraAppearance.homeStyle.value == com.music.bitchord.ui.velora.HomeStyle.PRISM) {
-            // Prism: the card opens its track list first; Play and Shuffle are on that page.
+        } else if (com.music.bitchord.ui.velora.VeloraAppearance.homeStyle.value.let { it == com.music.bitchord.ui.velora.HomeStyle.PRISM || it == com.music.bitchord.ui.velora.HomeStyle.REEL }) {
+            // Prism and Reel: the card opens its track list first; Play and Shuffle are on that page.
             navigator.push(AppRoute.PickPage(pick, label))
         } else if (controller != null && !refusedByHost()) {
             val request = ++playRequestGeneration
@@ -3097,7 +3097,7 @@ private fun BitChordApp(
                         if (tabSwap || libraryShowAllSwap) {
                             EnterTransition.None togetherWith ExitTransition.None
                         } else {
-                            fadeIn(tween(180)) togetherWith fadeOut(tween(180))
+                            fadeIn(com.music.bitchord.ui.velora.VeloraMotion.fade()) togetherWith fadeOut(com.music.bitchord.ui.velora.VeloraMotion.fade())
                         }
                     },
                     modifier = Modifier

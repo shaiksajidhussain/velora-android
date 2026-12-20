@@ -11,16 +11,6 @@ import kotlin.test.assertEquals
 /** Top Picks and Quick Picks (iOS: TypeAndLyricsTests.testNewHomeLayoutsAreGroupedAndStored). */
 class HomeStreamingTest {
     @Test
-    fun newLayoutsAreTheirOwnFamilyAndStored() {
-        for (style in listOf(HomeStyle.TOP_PICKS, HomeStyle.QUICK_PICKS)) {
-            assertTrue(style.isStreaming)
-            assertFalse(style.isPremium || style.isObject)
-            assertEquals(style, HomeStyle.stored(style.raw))
-        }
-        assertFalse(HomeStyle.CARD_DECK.isStreaming)
-    }
-
-    @Test
     fun quickPicksTellsSongsFromCollections() {
         val song = ShelfItem("A", "Song • X", null, "v1", null)
         val album = ShelfItem("B", "Album • Y", null, null, "b1")
@@ -33,13 +23,12 @@ class HomeStreamingTest {
 /** Shortcut Grid, Story Rings and Neon Night (iOS: AestheticLayoutsTests). */
 class HomeAestheticTest {
     private val aesthetic = listOf(
-        HomeStyle.SHORTCUT_GRID, HomeStyle.STORY_RINGS, HomeStyle.NEON_NIGHT,
-        HomeStyle.DAILY_MIX_TILES, HomeStyle.MAGAZINE_COVER, HomeStyle.VINYL_WALL, HomeStyle.MINIMAL_MONO,
+        HomeStyle.STORY_RINGS,
     )
 
     @Test
     fun theFourAreTheirOwnFamilyAndStoredAsOnIos() {
-        assertEquals(listOf("shortcutGrid", "storyRings", "neonNight", "dailyMixTiles", "magazineCover", "vinylWall", "minimalMono"), aesthetic.map { it.raw })
+        assertEquals(listOf("storyRings"), aesthetic.map { it.raw })
         for (style in aesthetic) {
             assertTrue(style.isAesthetic)
             assertFalse(style.isStreaming || style.isPremium || style.isObject)

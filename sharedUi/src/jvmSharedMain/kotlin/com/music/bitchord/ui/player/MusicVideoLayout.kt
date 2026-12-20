@@ -119,7 +119,7 @@ internal fun FullscreenVideoPlayer(
 
         AnimatedVisibility(
             visible = controlsShown,
-            enter = fadeIn(tween(200)),
+            enter = fadeIn(com.music.bitchord.ui.velora.VeloraMotion.fade()),
             exit = fadeOut(tween(300)),
             modifier = Modifier.fillMaxSize(),
         ) {
@@ -269,7 +269,7 @@ private fun VideoQualityBox(onClick: () -> Unit) {
     ) {
         AnimatedContent(
             targetState = label,
-            transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(220)) },
+            transitionSpec = { fadeIn(com.music.bitchord.ui.velora.VeloraMotion.ease()) togetherWith fadeOut(com.music.bitchord.ui.velora.VeloraMotion.ease()) },
             label = "videoQualityLabel",
         ) { text ->
             Text(

@@ -73,11 +73,8 @@ enum class TerminalLook(val screen: Long, val ink: Long, val accent: Long, val b
 val HomeStyle.terminalLook: TerminalLook?
     get() = when (this) {
         HomeStyle.MATRIX_TERMINAL -> TerminalLook.MATRIX
-        HomeStyle.AMBER_CRT -> TerminalLook.AMBER
-        HomeStyle.CYBER_TERMINAL -> TerminalLook.CYBER
         HomeStyle.UNIX_MINIMAL -> TerminalLook.UNIX
         HomeStyle.RETRO_SYSTEM -> TerminalLook.RETRO
-        HomeStyle.DOS_CLASSIC -> TerminalLook.DOS
         else -> null
     }
 
@@ -112,11 +109,8 @@ val TerminalLook.miniStyle: MiniPlayerStyle
 /** The Terminal collection as one-tap looks, beside the Experience Packs (iOS: RetroStyle). */
 enum class RetroStyle(val home: HomeStyle, val library: LibraryAppearance, val theme: ThemeId) {
     MATRIX(HomeStyle.MATRIX_TERMINAL, LibraryAppearance.DIRECTORY_TREE, ThemeId.TERMINAL_GREEN),
-    AMBER(HomeStyle.AMBER_CRT, LibraryAppearance.DIRECTORY_TREE, ThemeId.TERMINAL_AMBER),
-    CYBER(HomeStyle.CYBER_TERMINAL, LibraryAppearance.DIRECTORY_TREE, ThemeId.TERMINAL_CYAN),
     UNIX(HomeStyle.UNIX_MINIMAL, LibraryAppearance.SORTABLE_TABLE, ThemeId.TERMINAL_PAPER),
-    RETRO(HomeStyle.RETRO_SYSTEM, LibraryAppearance.DESKTOP_FOLDERS, ThemeId.TERMINAL_BEIGE),
-    DOS(HomeStyle.DOS_CLASSIC, LibraryAppearance.DIRECTORY_TREE, ThemeId.TERMINAL_DOS);
+    RETRO(HomeStyle.RETRO_SYSTEM, LibraryAppearance.DESKTOP_FOLDERS, ThemeId.TERMINAL_BEIGE);
 
     val title: String get() = home.title
 

@@ -153,10 +153,6 @@ private fun StyledHeader(style: HomeStyle, shelf: HomeShelf, count: Int = shelf.
                 subtitle?.let { Eyebrow(it, theme.accentColor) }
                 Text(title, style = displayStyle(24.sp, FontWeight.SemiBold), color = onBg)
             }
-            HomeStyle.COVER_STORIES -> Row(verticalAlignment = Alignment.Bottom) {
-                Text(title, fontSize = 22.sp, fontWeight = FontWeight.Black, color = onBg, modifier = Modifier.weight(1f), maxLines = 2)
-                if (count > 0) Text("$count", fontSize = 15.sp, color = secondary)
-            }
             HomeStyle.COMPACT_DAILY -> Text(title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = onBg)
             HomeStyle.MODULAR_BENTO -> {
                 Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = onBg)
@@ -190,34 +186,22 @@ private fun StyledHeader(style: HomeStyle, shelf: HomeShelf, count: Int = shelf.
 internal fun HomeStyle.topPickForm(count: Int): TopPickForm? {
     val header: @Composable (String) -> Unit = { title -> StyledHeader(this, HomeShelf(title, emptyList()), count) }
     return when (this) {
-        HomeStyle.NATIVE_ELEGANCE -> null
         // The concept layouts open with something of their own; HomeScreen shows them no Top Picks row.
-        HomeStyle.MONTHLY_PULSE, HomeStyle.SOUND_INDEX, HomeStyle.GLASS_CONSOLE, HomeStyle.HELLO, HomeStyle.SOFT_PRESS,
-        HomeStyle.AFTERGLOW, HomeStyle.OFFSET, HomeStyle.DAYLIGHT, HomeStyle.ORBIT -> null
-        HomeStyle.MATRIX_TERMINAL, HomeStyle.AMBER_CRT, HomeStyle.CYBER_TERMINAL, HomeStyle.UNIX_MINIMAL,
-        HomeStyle.RETRO_SYSTEM, HomeStyle.DOS_CLASSIC -> null
+        HomeStyle.MONTHLY_PULSE, HomeStyle.GLASS_CONSOLE, HomeStyle.SOFT_PRESS,
+        HomeStyle.DAYLIGHT -> null
+        HomeStyle.MATRIX_TERMINAL, HomeStyle.UNIX_MINIMAL,
+        HomeStyle.RETRO_SYSTEM -> null
         HomeStyle.DOT_WIDGETS, 
         HomeStyle.BRUTAL_POSTER -> null
         HomeStyle.REEL -> null
         HomeStyle.PRISM -> TopPickForm({ w -> minOf(w * 0.62f, 260.dp) }, 0.75f, RoundedCornerShape(20.dp), spacing = 14.dp, prism = true, header = header)
         HomeStyle.DAILY_FEED -> TopPickForm({ 164.dp }, 1f, RoundedCornerShape(12.dp), spacing = 14.dp, captionBelow = true, header = header)
-        HomeStyle.CINEMATIC -> TopPickForm({ 248.dp }, 248f / 148f, RoundedCornerShape(14.dp), header = header)
-        HomeStyle.MOSAIC_FLOW -> TopPickForm({ 168.dp }, 168f / 210f, RoundedCornerShape(6.dp), spacing = 4.dp, gutter = 4.dp, header = header)
         HomeStyle.EDITORIAL_STUDIO -> TopPickForm({ 132.dp }, 132f / 172f, RoundedCornerShape(2.dp), captionBelow = true, header = header)
-        HomeStyle.COVER_STORIES -> TopPickForm({ w -> w - Gutter * 2 - 20.dp }, 1f / 1.15f, RoundedCornerShape(24.dp), spacing = 12.dp, header = header)
         HomeStyle.COMPACT_DAILY -> TopPickForm({ 112.dp }, 1f, RoundedCornerShape(8.dp), spacing = 10.dp, captionBelow = true, bottom = 14.dp, header = header)
         HomeStyle.MODULAR_BENTO -> TopPickForm({ 156.dp }, 1f, RoundedCornerShape(18.dp), spacing = 8.dp, header = header)
         HomeStyle.ARTIST_FIRST -> TopPickForm({ 120.dp }, 1f, CircleShape, spacing = 16.dp, captionBelow = true, centred = true, header = header)
         HomeStyle.COVERFLOW -> TopPickForm({ 112.dp }, 1f, RoundedCornerShape(10.dp), spacing = 10.dp, captionBelow = true, header = header)
-        HomeStyle.TOP_PICKS -> TopPickForm({ 150.dp }, 1f, RoundedCornerShape(8.dp), spacing = 12.dp, captionBelow = true, header = header)
-        HomeStyle.QUICK_PICKS -> TopPickForm({ 104.dp }, 1f, RoundedCornerShape(6.dp), spacing = 12.dp, captionBelow = true, header = header)
-        HomeStyle.SHORTCUT_GRID -> TopPickForm({ 164.dp }, 1f, RoundedCornerShape(10.dp), spacing = 14.dp, captionBelow = true, header = header)
         HomeStyle.STORY_RINGS -> TopPickForm({ 150.dp }, 150f / 220f, RoundedCornerShape(18.dp), spacing = 12.dp, header = header)
-        HomeStyle.NEON_NIGHT -> TopPickForm({ 148.dp }, 1f, RoundedCornerShape(12.dp), spacing = 16.dp, captionBelow = true, header = header)
-        HomeStyle.DAILY_MIX_TILES -> TopPickForm({ 156.dp }, 156f / 196f, RoundedCornerShape(14.dp), spacing = 12.dp, header = header)
-        HomeStyle.MAGAZINE_COVER -> TopPickForm({ 210.dp }, 210f / 150f, RoundedCornerShape(2.dp), spacing = 18.dp, captionBelow = true, header = header)
-        HomeStyle.VINYL_WALL -> TopPickForm({ 140.dp }, 1f, RoundedCornerShape(3.dp), spacing = 14.dp, captionBelow = true, header = header)
-        HomeStyle.MINIMAL_MONO -> TopPickForm({ 128.dp }, 1f, RoundedCornerShape(0.dp), spacing = 16.dp, captionBelow = true, header = header)
         HomeStyle.SPOTLIGHT ->
             TopPickForm({ 132.dp }, 1f, RoundedCornerShape(14.dp), spacing = 12.dp, captionBelow = true, header = header)
         else -> objectTopPickForm(count)
@@ -296,11 +280,11 @@ internal fun HomeStudioSectionView(
     hold: ((ShelfItem) -> Unit)?,
 ) {
     when (entry.style) {
-        com.music.bitchord.ui.velora.HomeSectionStyle.CINEMATIC_HERO -> StyledHero(HomeStyle.CINEMATIC, shelf, width, open, hold)
-        com.music.bitchord.ui.velora.HomeSectionStyle.MOSAIC -> StyledHero(HomeStyle.MOSAIC_FLOW, shelf, width, open, hold)
+        com.music.bitchord.ui.velora.HomeSectionStyle.CINEMATIC_HERO -> StyledHero(HomeStyle.EDITORIAL_STUDIO, shelf, width, open, hold)
+        com.music.bitchord.ui.velora.HomeSectionStyle.MOSAIC -> StyledHero(HomeStyle.MODULAR_BENTO, shelf, width, open, hold)
         com.music.bitchord.ui.velora.HomeSectionStyle.BENTO -> StyledHero(HomeStyle.MODULAR_BENTO, shelf, width, open, hold)
         com.music.bitchord.ui.velora.HomeSectionStyle.PORTRAITS -> StyledRow(HomeStyle.ARTIST_FIRST, shelf, 1, width, open, hold)
-        com.music.bitchord.ui.velora.HomeSectionStyle.COMPACT_GRID -> StyledRow(HomeStyle.QUICK_PICKS, shelf, 1, width, open, hold)
+        com.music.bitchord.ui.velora.HomeSectionStyle.COMPACT_GRID -> StyledRow(HomeStyle.COMPACT_DAILY, shelf, 1, width, open, hold)
         com.music.bitchord.ui.velora.HomeSectionStyle.CAROUSEL -> Shelf(shelf, open, hold)
         else -> {
             // Any Home layout: its big opening or its plain shelf rows, as the listener chose.
@@ -336,7 +320,6 @@ private fun StyledRow(style: HomeStyle, shelf: HomeShelf, index: Int, width: Dp,
                     Cover(item.thumbnailUrl, CARD_ART_PX, Modifier.size(132.dp, 172.dp).clip(RoundedCornerShape(2.dp)))
                     Caption(item, serif = true)
                 } }
-            HomeStyle.COVER_STORIES -> StoryCarousel(shelf.items, localizeShelfTitle(shelf.title), width, open, hold)
             HomeStyle.COMPACT_DAILY -> SidewaysPages(shelf.items, 4, inner) { _, page -> CompactRows(page, open, hold, inset = 0.dp) }
             HomeStyle.MODULAR_BENTO -> SidewaysPages(shelf.items, 4, inner) { _, page -> BentoBlock(page, index % 2 == 1, inner, open, hold) }
             HomeStyle.ARTIST_FIRST -> Sideways(shelf, 16.dp) { item ->
@@ -350,19 +333,6 @@ private fun StyledRow(style: HomeStyle, shelf: HomeShelf, index: Int, width: Dp,
                 Column(Modifier.width(112.dp).card(item, open, hold)) {
                     Cover(item.thumbnailUrl, CARD_ART_PX, Modifier.size(112.dp).clip(RoundedCornerShape(10.dp)))
                     Caption(item, small = true)
-                }
-            }
-            HomeStyle.CINEMATIC -> Sideways(shelf, 14.dp) { item ->
-                Box(Modifier.size(248.dp, 148.dp).clip(RoundedCornerShape(14.dp)).card(item, open, hold)) {
-                    Cover(item.thumbnailUrl, HEADER_ART_PX, Modifier.fillMaxSize())
-                    OverlayCaption(item, 16.sp, Modifier.align(Alignment.BottomStart))
-                }
-            }
-            HomeStyle.MOSAIC_FLOW -> MosaicRow(shelf, open, hold)
-            HomeStyle.NATIVE_ELEGANCE -> Sideways(shelf, 14.dp) { item ->
-                Column(Modifier.width(150.dp).card(item, open, hold)) {
-                    Cover(item.thumbnailUrl, CARD_ART_PX, Modifier.size(150.dp).shadow(8.dp, RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)))
-                    Caption(item)
                 }
             }
             else -> Unit // the object layouts returned above
@@ -578,47 +548,6 @@ private fun StyledHero(style: HomeStyle, shelf: HomeShelf, width: Dp, open: (She
     val rest = shelf.copy(items = items.drop(1))
     Column(Modifier.padding(bottom = 26.dp)) {
         when (style) {
-            HomeStyle.NATIVE_ELEGANCE -> {
-                StyledHeader(style, shelf)
-                val cardWidth = (width * 0.7f).coerceAtMost(320.dp)
-                Sideways(shelf, 14.dp) { item ->
-                    Box(Modifier.size(cardWidth, cardWidth / 0.8f).shadow(10.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).card(item, open, hold)) {
-                        Cover(item.thumbnailUrl, HEADER_ART_PX, Modifier.fillMaxSize())
-                        OverlayCaption(item, 20.sp, Modifier.align(Alignment.BottomStart))
-                    }
-                }
-            }
-            HomeStyle.CINEMATIC -> {
-                // A full-bleed hero like opening titles, fading into the page, then the rest as wide cards.
-                Box(
-                    Modifier.size(width, width * 1.1f).card(first, open, hold),
-                ) {
-                    Cover(first.thumbnailUrl, HEADER_ART_PX, Modifier.fillMaxSize())
-                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to MaterialTheme.colorScheme.background)))
-                    Column(Modifier.align(Alignment.BottomStart).padding(Gutter)) {
-                        Eyebrow(localizeShelfTitle(shelf.title), MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f))
-                        Text(first.title, fontSize = 34.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onBackground, maxLines = 2, lineHeight = 36.sp)
-                    }
-                }
-                if (rest.items.isNotEmpty()) StyledRow(style, rest, 1, width, open, hold)
-            }
-            HomeStyle.MOSAIC_FLOW -> {
-                // Five covers edge to edge: a large square, two beside it, two wide beneath.
-                val unit = (width - 8.dp) / 3
-                @Composable
-                fun t(item: ShelfItem, w: Dp, h: Dp, size: TextUnit) = Box(Modifier.size(w, h).card(item, open, hold)) {
-                    Cover(item.thumbnailUrl, HEADER_ART_PX, Modifier.fillMaxSize())
-                    OverlayCaption(item, size, Modifier.align(Alignment.BottomStart))
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        t(first, unit * 2 + 4.dp, unit * 2 + 4.dp, 20.sp)
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { items.drop(1).take(2).forEach { t(it, unit, unit, 13.sp) } }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { items.drop(3).take(2).forEach { t(it, (width - 4.dp) / 2, unit, 13.sp) } }
-                }
-                if (items.size > 5) { Spacer(Modifier.height(14.dp)); StyledRow(style, shelf.copy(items = items.drop(5)), 1, width, open, hold) }
-            }
             HomeStyle.EDITORIAL_STUDIO -> {
                 // A dated front page: dateline, "Today", the lead story, then the rest as a numbered list.
                 Column(Modifier.padding(horizontal = Gutter)) {
@@ -640,13 +569,6 @@ private fun StyledHero(style: HomeStyle, shelf: HomeShelf, width: Dp, open: (She
                     Box(Modifier.padding(horizontal = Gutter).fillMaxWidth().height(0.5.dp).background(MaterialTheme.colorScheme.outline))
                     SidewaysPages(items.drop(1), 4, inner) { start, page -> EditorialList(page, start + 1, open, hold, inset = 0.dp) }
                 }
-            }
-            HomeStyle.COVER_STORIES -> {
-                val title = localizeShelfTitle(shelf.title)
-                Box(Modifier.padding(horizontal = Gutter)) {
-                    StoryCard(first, "$title · 1 / ${items.size}", inner, inner * 1.3f, open, hold, 32.sp)
-                }
-                if (items.size > 1) { Spacer(Modifier.height(14.dp)); StoryCarousel(items.drop(1), title, width, open, hold) }
             }
             HomeStyle.COMPACT_DAILY -> {
                 // A 2 × 3 grid of shortcut rows: art at the edge, the title beside it. Dense.

@@ -155,7 +155,7 @@ fun OnboardingScreen(
                 val slide = tween<IntOffset>(420)
                 (slideInHorizontally(slide) { if (forward) it / 3 else -it / 3 } + fadeIn(tween(320, 100)))
                     .togetherWith(
-                        slideOutHorizontally(slide) { if (forward) -it / 3 else it / 3 } + fadeOut(tween(200)),
+                        slideOutHorizontally(slide) { if (forward) -it / 3 else it / 3 } + fadeOut(com.music.bitchord.ui.velora.VeloraMotion.fade()),
                     )
             },
             label = "onboardingPage",
@@ -375,7 +375,7 @@ private fun PillButton(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.97f else 1f, spring(stiffness = 900f), label = "pillScale")
-    val alpha by animateFloatAsState(if (enabled) 1f else 0.4f, tween(180), label = "pillAlpha")
+    val alpha by animateFloatAsState(if (enabled) 1f else 0.4f, com.music.bitchord.ui.velora.VeloraMotion.fade(), label = "pillAlpha")
     Row(
         Modifier
             .fillMaxWidth()

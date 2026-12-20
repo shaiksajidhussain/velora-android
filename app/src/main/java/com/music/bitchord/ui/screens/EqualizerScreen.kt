@@ -144,7 +144,7 @@ fun EqualizerScreen(
         // Initial pass to force it took the page's own scrolling down too.
         val settingsAlpha by animateFloatAsState(
             targetValue = if (enabled) 1f else 0.38f,
-            animationSpec = tween(220),
+            animationSpec = com.music.bitchord.ui.velora.VeloraMotion.ease(),
             label = "equalizerEnabled",
         )
         Column(modifier = Modifier.graphicsLayer { alpha = settingsAlpha }) {

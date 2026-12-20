@@ -164,7 +164,7 @@ internal fun MixViewPopup(
     val progress = PlayerSettings.smartMixProgress.collectAsStateWithLifecycle()
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(visible) { shown = visible }
-    val scrimAlpha by animateFloatAsState(if (shown) 1f else 0f, tween(200), label = "mixViewScrim")
+    val scrimAlpha by animateFloatAsState(if (shown) 1f else 0f, com.music.bitchord.ui.velora.VeloraMotion.fade(), label = "mixViewScrim")
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
 
     Box(
@@ -188,7 +188,7 @@ internal fun MixViewPopup(
     ) {
         AnimatedVisibility(
             visible = shown,
-            enter = fadeIn(tween(180)) + scaleIn(tween(220, easing = FastOutSlowInEasing), initialScale = 0.92f),
+            enter = fadeIn(com.music.bitchord.ui.velora.VeloraMotion.fade()) + scaleIn(tween(220, easing = FastOutSlowInEasing), initialScale = 0.92f),
             exit = fadeOut(tween(150)) + scaleOut(tween(150), targetScale = 0.95f),
         ) {
             Column(

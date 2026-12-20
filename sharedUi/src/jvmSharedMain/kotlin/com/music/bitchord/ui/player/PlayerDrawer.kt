@@ -194,7 +194,7 @@ fun PlayerDrawer(
         AnimatedVisibility(
             visible = shown,
             enter = slideInVertically(tween(260, easing = FastOutSlowInEasing)) { it },
-            exit = slideOutVertically(tween(180)) { it },
+            exit = slideOutVertically(com.music.bitchord.ui.velora.VeloraMotion.fade()) { it },
         ) {
         Column(
             modifier = Modifier

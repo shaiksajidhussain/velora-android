@@ -6,6 +6,7 @@ import com.music.bitchord.data.model.ArtistRef
 import com.music.bitchord.data.model.HomeShelf
 import com.music.bitchord.data.model.ShelfItem
 import com.music.bitchord.data.model.Song
+import com.music.bitchord.data.model.durationMillis
 import com.music.bitchord.data.model.TopPick
 import com.music.bitchord.data.model.TopPickKind
 import com.music.bitchord.data.model.TopPickMood
@@ -139,6 +140,41 @@ object TopPicks {
 
     /** The queue a card starts. Never called for [TopPickKind.LATEST_RELEASE], which opens a page. */
     suspend fun queue(pick: TopPick): Result<List<Song>> {
+        val result = queueUnfiltered(pick)
+        return when (pick.kind) {
+            TopPickKind.MOOD, TopPickKind.ARTIST_AND_SIMILAR, TopPickKind.FEATURED_ARTIST, TopPickKind.DISCOVERY_STATION ->
+                result.map { withoutRepeats(it) }
+            else -> result
+        }
+    }
+
+    /**
+     * YouTube Music lists a song twice when it has an album track and a video upload: another video id,
+     * the same title, an artist in common (in any order) and a length a few seconds apart. Keeps the
+     * first of each. A different title ("Tu Mil Jaaye" and "Tu Mil Jaaye (From "KING")") is another song.
+     */
+    internal fun withoutRepeats(songs: List<Song>): List<Song> {
+        fun plain(text: String) = text.lowercase(Locale.ROOT).filter { it.isLetterOrDigit() }
+        class Seen(val title: String, val artists: Set<String>, val seconds: Long?)
+        val kept = ArrayList<Seen>()
+        val result = ArrayList<Song>()
+        for (song in songs) {
+            val artists = song.artist.split(',', '&', '·').map { plain(it) }.filter { it.isNotEmpty() }.toSet()
+            val millis = song.durationMillis()
+            val mine = Seen(plain(song.title), artists, if (millis > 0) millis / 1000 else null)
+            val twin = kept.any { other ->
+                other.title == mine.title &&
+                    (other.artists.isEmpty() || mine.artists.isEmpty() || other.artists.any { it in mine.artists }) &&
+                    (other.seconds == null || mine.seconds == null || kotlin.math.abs(other.seconds - mine.seconds) <= 5)
+            }
+            if (twin) continue
+            kept += mine
+            result += song
+        }
+        return result
+    }
+
+    private suspend fun queueUnfiltered(pick: TopPick): Result<List<Song>> {
         if (pick.kind == TopPickKind.MOOD) return moodQueue(pick)
         // VELORA: the listener's own station is what they have already played and liked. With
         // neither (signed out), it stays the mix-and-radio station below.

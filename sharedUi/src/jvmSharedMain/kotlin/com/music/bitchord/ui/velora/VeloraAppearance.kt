@@ -39,6 +39,7 @@ object VeloraAppearance {
         const val theme = "appearance.theme"
         const val customAccent = "appearance.customAccent"
         const val homeStyle = "appearance.homeStyle"
+        const val topPicksReel = "appearance.topPicksLook"
         const val playerStyle = "appearance.playerStyle"
         const val library = "appearance.libraryAppearance"
         const val motion = "appearance.motionIntensity"
@@ -77,6 +78,7 @@ object VeloraAppearance {
     private val _theme = MutableStateFlow(ThemeId.SYSTEM)
     private val _customAccent = MutableStateFlow(AppearanceTheme.defaultAccent)
     private val _homeStyle = MutableStateFlow(HomeStyle.default)
+    private val _topPicksReel = MutableStateFlow(false)
     private val _playerStyle = MutableStateFlow(PlayerStyle.default)
     private val _library = MutableStateFlow(LibraryAppearance.STANDARD)
     private val _motion = MutableStateFlow(MotionIntensity.BALANCED)
@@ -111,6 +113,9 @@ object VeloraAppearance {
     val theme: StateFlow<ThemeId> = _theme.asStateFlow()
     val customAccent: StateFlow<Rgb> = _customAccent.asStateFlow()
     val homeStyle: StateFlow<HomeStyle> = _homeStyle.asStateFlow()
+
+    /** Top Picks drawn as the full-width Reel hero instead of the row of cards (iOS: TopPicksLook.reel). */
+    val topPicksReel: StateFlow<Boolean> = _topPicksReel.asStateFlow()
     val playerStyle: StateFlow<PlayerStyle> = _playerStyle.asStateFlow()
     val library: StateFlow<LibraryAppearance> = _library.asStateFlow()
     val motion: StateFlow<MotionIntensity> = _motion.asStateFlow()
@@ -172,6 +177,7 @@ object VeloraAppearance {
         _theme.value = ThemeId.stored(s.get(Key.theme))
         _customAccent.value = s.get(Key.customAccent)?.let(Rgb::parse) ?: AppearanceTheme.defaultAccent
         _homeStyle.value = HomeStyle.stored(s.get(Key.homeStyle))
+        _topPicksReel.value = s.get(Key.topPicksReel) == "reel"
         _playerStyle.value = PlayerStyle.stored(s.get(Key.playerStyle))
         _library.value = LibraryAppearance.stored(s.get(Key.library))
         _motion.value = MotionIntensity.stored(s.get(Key.motion))
@@ -217,6 +223,7 @@ object VeloraAppearance {
 
     fun setTheme(v: ThemeId) { _theme.value = v; storage.put(Key.theme, v.raw); refreshPack() }
     fun setCustomAccent(v: Rgb) { _customAccent.value = v; storage.put(Key.customAccent, v.hex) }
+    fun setTopPicksReel(v: Boolean) { _topPicksReel.value = v; storage.put(Key.topPicksReel, if (v) "reel" else "cards") }
     fun setHomeStyle(v: HomeStyle) { _homeStyle.value = v; storage.put(Key.homeStyle, v.raw); refreshPack(); leaveHomeStudio() }
     fun setHomeStudio(v: HomeStudioConfig) { val o = v.sanitised(); _homeStudio.value = o; storage.put(Key.homeStudio, encode(o)) }
     /** Picking a layout puts it on Home: the custom Home steps aside. */

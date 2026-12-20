@@ -172,7 +172,7 @@ fun VeloraLaunchSplash(reduceMotion: Boolean) {
             launch { sweep.animateTo(1f, tween(350, delayMillis = 280, easing = LinearOutSlowInEasing)) }
             launch { word.animateTo(1f, tween(300, delayMillis = 420)) }
             launch { tag.animateTo(1f, tween(300, delayMillis = 580)) }
-            launch { delay(920); leave.animateTo(1f, tween(260)) }
+            launch { delay(920); leave.animateTo(1f, com.music.bitchord.ui.velora.VeloraMotion.ease()) }
         }
         visible = false
     }

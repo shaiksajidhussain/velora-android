@@ -80,13 +80,13 @@ class HomeStudioTest {
     @Test
     fun everyHomeLayoutIsAStyleAndStoredByItsName() {
         assertEquals(HomeStyle.entries.size, HomeSectionStyle.layouts.size)
-        assertEquals(HomeStyle.NEON_NIGHT, HomeSectionStyle.of(HomeStyle.NEON_NIGHT).layout)
-        assertEquals("vinylWall", HomeSectionStyle.of(HomeStyle.VINYL_WALL).raw)
+        assertEquals(HomeStyle.STORY_RINGS, HomeSectionStyle.of(HomeStyle.STORY_RINGS).layout)
+        assertEquals("storyRings", HomeSectionStyle.of(HomeStyle.STORY_RINGS).raw)
         assertEquals(6, HomeSectionStyle.studio.size)
         val text = VeloraAppearance.json.encodeToString(HomeStudioConfig.serializer(),
-            HomeStudioConfig(sections = HomeStudioConfig.DEFAULT_SECTIONS.map { if (it.section == HomeSection.LIKED) it.copy(style = HomeSectionStyle.of(HomeStyle.MAGAZINE_COVER)) else it }))
-        assertTrue(text.contains("\"magazineCover\""), "the name iOS reads")
-        assertEquals(HomeSectionStyle.of(HomeStyle.MAGAZINE_COVER), HomeStudioConfig.decode(VeloraAppearance.json, text).sections[0].style)
+            HomeStudioConfig(sections = HomeStudioConfig.DEFAULT_SECTIONS.map { if (it.section == HomeSection.LIKED) it.copy(style = HomeSectionStyle.of(HomeStyle.MODULAR_BENTO)) else it }))
+        assertTrue(text.contains("\"modularBento\""), "the name iOS reads")
+        assertEquals(HomeSectionStyle.of(HomeStyle.MODULAR_BENTO), HomeStudioConfig.decode(VeloraAppearance.json, text).sections[0].style)
     }
 
     @Test

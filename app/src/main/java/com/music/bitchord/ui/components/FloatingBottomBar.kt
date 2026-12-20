@@ -448,7 +448,7 @@ private fun BottomBarItem(
         } else {
             unselectedTint ?: MaterialTheme.colorScheme.onSurfaceVariant
         },
-        animationSpec = tween(200),
+        animationSpec = com.music.bitchord.ui.velora.VeloraMotion.fade(),
         label = "tabTint",
     )
 

@@ -1621,4 +1621,6 @@
     <string name="replay_year_summary_minutes">सुने गए मिनट</string>
     <string name="replay_year_mute">स्टोरी म्यूट करें</string>
     <string name="replay_year_unmute">स्टोरी अनम्यूट करें</string>
+    <string name="stop_animated_cover">एनिमेटेड कवर रोकें</string>
+    <string name="play_animated_cover">एनिमेटेड कवर चलाएँ</string>
 </resources>

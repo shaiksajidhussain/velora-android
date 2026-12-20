@@ -1532,4 +1532,6 @@
     <string name="replay_year_summary_minutes">Số phút đã nghe</string>
     <string name="replay_year_mute">Tắt tiếng câu chuyện</string>
     <string name="replay_year_unmute">Bật tiếng câu chuyện</string>
+    <string name="stop_animated_cover">Dừng ảnh bìa động</string>
+    <string name="play_animated_cover">Phát ảnh bìa động</string>
 </resources>

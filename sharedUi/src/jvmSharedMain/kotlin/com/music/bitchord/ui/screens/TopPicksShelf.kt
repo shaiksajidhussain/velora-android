@@ -23,6 +23,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.foundation.lazy.LazyListLayoutInfo
@@ -40,6 +42,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -168,9 +171,18 @@ internal fun TopPicksShelf(
         snapshotFlow { rowState.isScrollInProgress to clipOwner(rowState.layoutInfo, hasClip) }
             .collect { (scrolling, next) -> if (!scrolling) owner = next }
     }
+    val reelLook by com.music.bitchord.ui.velora.VeloraAppearance.topPicksReel.collectAsState()
     Column(Modifier.padding(bottom = form?.bottom ?: 26.dp)) {
         val heading = stringResource(Res.string.top_picks_for_you)
-        if (form != null) form.header(heading) else SectionHeader(heading)
+        // The heading, with the layout menu at its end: cards, or the Reel hero full width.
+        Box(Modifier.fillMaxWidth()) {
+            if (form != null) form.header(heading) else SectionHeader(heading)
+            TopPicksLookMenu(reelLook, Modifier.align(Alignment.CenterEnd).padding(end = PAGE_GUTTER - 8.dp))
+        }
+        if (reelLook) {
+            ReelHero(picks = picks, listenerName = listenerName, topInset = 0.dp, onClick = onClick)
+            return@Column
+        }
         BoxWithConstraints {
             val cardWidth = form?.cardWidth?.invoke(maxWidth) ?: topPickWidth(maxWidth)
             PausedWhileScrolling(rowState) {
@@ -1810,5 +1822,30 @@ private fun String?.croppedAt(width: Int, height: Int = width): String? {
         replace(GOOGLE_SIZE_SUFFIX, "=w$width-h$height-p-l90-rj")
     } else {
         artworkAt(maxOf(width, height))
+    }
+}
+
+/** The Top Picks layout choice: the row of cards, or the Reel hero across the page. */
+@Composable
+private fun TopPicksLookMenu(reel: Boolean, modifier: Modifier = Modifier) {
+    var open by remember { mutableStateOf(false) }
+    Box(modifier) {
+        androidx.compose.material3.IconButton(onClick = { open = true }) {
+            Icon(
+                Icons.Rounded.MoreHoriz,
+                contentDescription = stringResource(Res.string.top_picks_layout),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            androidx.compose.material3.DropdownMenuItem(
+                text = { Text(stringResource(Res.string.top_picks_layout_cards) + if (!reel) "  ✓" else "") },
+                onClick = { open = false; com.music.bitchord.ui.velora.VeloraAppearance.setTopPicksReel(false) },
+            )
+            androidx.compose.material3.DropdownMenuItem(
+                text = { Text(stringResource(Res.string.top_picks_layout_reel) + if (reel) "  ✓" else "") },
+                onClick = { open = false; com.music.bitchord.ui.velora.VeloraAppearance.setTopPicksReel(true) },
+            )
+        }
     }
 }

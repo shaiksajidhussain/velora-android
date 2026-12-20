@@ -307,7 +307,7 @@ fun HomeScreen(
                         MessageState(picked.message, actionLabel = stringResource(Res.string.retry), onAction = extras.onRetry)
                     }
                     is UiState.Success ->
-                        if (homeStyle == com.music.bitchord.ui.velora.HomeStyle.NATIVE_ELEGANCE) {
+                        if (false) {
                             itemsIndexedShelves(picked.data, onItemClick, onItemLongPress, currentSong, isPlaying)
                         } else {
                             veloraShelves(homeStyle, picked.data, onItemClick, onItemLongPress, onMoodSlot = null)
@@ -346,7 +346,7 @@ fun HomeScreen(
                             }
                         }
                         arranged.placed.drop(arranged.moreAt).forEach { placedItem(it) }
-                    } else if (homeStyle == com.music.bitchord.ui.velora.HomeStyle.NATIVE_ELEGANCE) {
+                    } else if (false) {
                         itemsIndexedShelves(
                             shelves = homeLeadOrdered(state.data),
                             onMoodClick = onMoodClick,

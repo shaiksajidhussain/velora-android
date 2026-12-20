@@ -1598,4 +1598,6 @@
     <string name="replay_year_summary_minutes">Minutos escuchados</string>
     <string name="replay_year_mute">Silenciar la historia</string>
     <string name="replay_year_unmute">Activar el sonido de la historia</string>
+    <string name="stop_animated_cover">Detener portada animada</string>
+    <string name="play_animated_cover">Reproducir portada animada</string>
 </resources>

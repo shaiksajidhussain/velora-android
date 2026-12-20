@@ -1593,4 +1593,6 @@
     <string name="replay_year_summary_minutes">再生時間（分）</string>
     <string name="replay_year_mute">ストーリーをミュート</string>
     <string name="replay_year_unmute">ストーリーのミュートを解除</string>
+    <string name="stop_animated_cover">アニメーションカバーを停止</string>
+    <string name="play_animated_cover">アニメーションカバーを再生</string>
 </resources>

@@ -90,8 +90,7 @@ private val Gutter = 20.dp
 /** The four expressive layouts, drawn by this file. */
 internal val HomeStyle.isAesthetic: Boolean
     get() = when (this) {
-        HomeStyle.SHORTCUT_GRID, HomeStyle.STORY_RINGS, HomeStyle.NEON_NIGHT,
-        HomeStyle.DAILY_MIX_TILES, HomeStyle.MAGAZINE_COVER, HomeStyle.VINYL_WALL, HomeStyle.MINIMAL_MONO -> true
+        HomeStyle.STORY_RINGS -> true
         else -> false
     }
 
@@ -144,22 +143,6 @@ private fun AestheticHeader(style: HomeStyle, shelf: HomeShelf, index: Int) {
     val accent = LocalVeloraTheme.current.accentColor
     Column(Modifier.fillMaxWidth().padding(horizontal = Gutter).padding(top = 8.dp, bottom = 12.dp)) {
         when (style) {
-            HomeStyle.NEON_NIGHT -> {
-                Text("// %02d".format(index + 1), fontFamily = Mono, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = accent)
-                Text(localizeShelfTitle(shelf.title).uppercase(), fontFamily = Mono, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = onBg,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            HomeStyle.MAGAZINE_COVER -> {
-                Text("FEATURE · ${index + 1}", fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(localizeShelfTitle(shelf.title), fontFamily = FontFamily.Serif, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = onBg, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
-            HomeStyle.MINIMAL_MONO -> {
-                HorizontalDivider(thickness = 0.5.dp, color = onBg.copy(alpha = 0.25f))
-                Text(localizeShelfTitle(shelf.title).lowercase(), fontSize = 24.sp, fontWeight = FontWeight.Light, color = onBg, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
-            }
-            HomeStyle.DAILY_MIX_TILES ->
-                Text(localizeShelfTitle(shelf.title), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = onBg, maxLines = 1, overflow = TextOverflow.Ellipsis)
             else ->
                 Text(localizeShelfTitle(shelf.title), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = onBg, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -179,34 +162,6 @@ internal fun AestheticRow(
         when {
             style == HomeStyle.STORY_RINGS && shelf.items.all(HomeStudioArrangement::isArtist) -> RingRun(shelf.items, open, hold)
             style == HomeStyle.STORY_RINGS -> Run(shelf.items, 12.dp) { item -> StoryCard(item, 150.dp, 220.dp, CARD_ART_PX, Modifier.tile(item, open, hold)) }
-            style == HomeStyle.NEON_NIGHT -> Run(shelf.items, 16.dp) { item -> NeonCard(item, 148.dp, CARD_ART_PX, Modifier.tile(item, open, hold)) }
-            style == HomeStyle.DAILY_MIX_TILES -> LazyRow(contentPadding = PaddingValues(horizontal = Gutter), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                itemsIndexed(shelf.items) { i, item -> MixTile(item, i + 1, 156.dp, 196.dp, Modifier.tile(item, open, hold)) }
-            }
-            style == HomeStyle.MAGAZINE_COVER -> Run(shelf.items, 18.dp) { item ->
-                Column(Modifier.width(210.dp).tile(item, open, hold)) {
-                    Cover(item.thumbnailUrl, CARD_ART_PX, Modifier.size(210.dp, 150.dp))
-                    Text(item.title, fontFamily = FontFamily.Serif, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                        color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 6.dp))
-                    val sub = localizeCardSubtitle(item.subtitle)
-                    if (sub.isNotBlank()) Text("By $sub", fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, fontSize = 13.sp, maxLines = 1,
-                        overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            style == HomeStyle.VINYL_WALL -> Run(shelf.items, 14.dp) { item ->
-                Column(Modifier.width(140.dp).tile(item, open, hold)) {
-                    VinylSleeve(item, 140.dp, CARD_ART_PX)
-                    Text(item.title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 6.dp))
-                }
-            }
-            style == HomeStyle.MINIMAL_MONO -> Run(shelf.items, 16.dp) { item ->
-                Column(Modifier.width(128.dp).tile(item, open, hold)) {
-                    Cover(item.thumbnailUrl, CARD_ART_PX, Modifier.size(128.dp).grey())
-                    Text(item.title.lowercase(), fontSize = 14.sp, fontWeight = FontWeight.Light, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                        color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 8.dp))
-                }
-            }
             else -> BigSquares(shelf.items, open, hold)
         }
     }
@@ -270,7 +225,7 @@ private fun ShortcutGridHero(shelf: HomeShelf, width: Dp, open: (ShelfItem) -> U
         val rest = shown.drop(8)
         if (rest.isNotEmpty()) {
             Spacer(Modifier.height(16.dp))
-            AestheticRow(HomeStyle.SHORTCUT_GRID, HomeShelf("", rest), 0, width, open, hold, headed = false)
+            AestheticRow(HomeStyle.STORY_RINGS, HomeShelf("", rest), 0, width, open, hold, headed = false)
         }
     }
 }
@@ -354,7 +309,6 @@ internal fun AestheticHero(style: HomeStyle, shelf: HomeShelf, width: Dp, open: 
 @Composable
 private fun AestheticOpening(style: HomeStyle, shelf: HomeShelf, width: Dp, open: (ShelfItem) -> Unit, hold: ((ShelfItem) -> Unit)?) {
     when (style) {
-        HomeStyle.SHORTCUT_GRID -> ShortcutGridHero(shelf, width, open, hold)
         HomeStyle.STORY_RINGS -> {
             val cardW = minOf((width - Gutter * 2) * 0.62f, 250.dp)
             Column(Modifier.padding(bottom = 26.dp)) {
@@ -363,25 +317,6 @@ private fun AestheticOpening(style: HomeStyle, shelf: HomeShelf, width: Dp, open
                 Run(shelf.items, 12.dp, snap = true) { item -> StoryCard(item, cardW, cardW * 1.5f, HEADER_ART_PX, Modifier.tile(item, open, hold)) }
             }
         }
-        HomeStyle.DAILY_MIX_TILES -> Column(Modifier.padding(bottom = 26.dp)) {
-            // Every mix as a tile, two rows that slide sideways together.
-            AestheticHeader(style, shelf, 0)
-            androidx.compose.foundation.lazy.grid.LazyHorizontalGrid(
-                rows = androidx.compose.foundation.lazy.grid.GridCells.Fixed(2),
-                contentPadding = PaddingValues(horizontal = Gutter),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxWidth().height(196.dp * 2 + 12.dp),
-            ) {
-                items(shelf.items.size) { i ->
-                    val item = shelf.items[i]
-                    MixTile(item, i + 1, 156.dp, 196.dp, Modifier.tile(item, open, hold))
-                }
-            }
-        }
-        HomeStyle.MAGAZINE_COVER -> MagazineHero(shelf, width, open, hold)
-        HomeStyle.VINYL_WALL -> VinylWallHero(style, shelf, width, open, hold)
-        HomeStyle.MINIMAL_MONO -> MonoHero(shelf, width, open, hold)
         else -> NeonHero(shelf, width, open, hold)
     }
 }

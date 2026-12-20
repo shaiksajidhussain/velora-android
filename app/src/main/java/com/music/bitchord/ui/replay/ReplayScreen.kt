@@ -314,7 +314,7 @@ private fun PeriodPicker(selected: ReplayPeriod, onSelect: (ReplayPeriod) -> Uni
             val active = period == selected
             val background by animateColorAsState(
                 if (active) textColor.copy(alpha = 0.92f) else Color.Transparent,
-                tween(160),
+                com.music.bitchord.ui.velora.VeloraMotion.quick(),
                 label = "periodChip",
             )
             Text(

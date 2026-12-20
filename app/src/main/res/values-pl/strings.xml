@@ -1673,4 +1673,6 @@
     <string name="replay_year_summary_minutes">Przesłuchane minuty</string>
     <string name="replay_year_mute">Wycisz historię</string>
     <string name="replay_year_unmute">Włącz dźwięk historii</string>
+    <string name="stop_animated_cover">Zatrzymaj animowaną okładkę</string>
+    <string name="play_animated_cover">Odtwórz animowaną okładkę</string>
 </resources>

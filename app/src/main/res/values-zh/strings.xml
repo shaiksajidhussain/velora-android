@@ -1592,4 +1592,6 @@
     <string name="replay_year_summary_minutes">收听分钟数</string>
     <string name="replay_year_mute">将故事静音</string>
     <string name="replay_year_unmute">取消故事静音</string>
+    <string name="stop_animated_cover">停止动画封面</string>
+    <string name="play_animated_cover">播放动画封面</string>
 </resources>

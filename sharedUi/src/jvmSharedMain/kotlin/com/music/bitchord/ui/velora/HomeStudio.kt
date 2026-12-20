@@ -7,6 +7,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -41,56 +42,34 @@ enum class HomeSectionStyle(val raw: String, val title: String, val layout: Home
     @SerialName("mosaic") MOSAIC("mosaic", "Mosaic"),
     @SerialName("coverflow") L_COVERFLOW("coverflow", "Coverflow", HomeStyle.COVERFLOW),
     @SerialName("matrixTerminal") L_MATRIX_TERMINAL("matrixTerminal", "Matrix Terminal", HomeStyle.MATRIX_TERMINAL),
-    @SerialName("amberCRT") L_AMBER_CRT("amberCRT", "Amber CRT", HomeStyle.AMBER_CRT),
-    @SerialName("cyberTerminal") L_CYBER_TERMINAL("cyberTerminal", "Cyber Terminal", HomeStyle.CYBER_TERMINAL),
     @SerialName("unixMinimal") L_UNIX_MINIMAL("unixMinimal", "Unix Minimal", HomeStyle.UNIX_MINIMAL),
     @SerialName("retroSystem") L_RETRO_SYSTEM("retroSystem", "Retro System", HomeStyle.RETRO_SYSTEM),
-    @SerialName("dosClassic") L_DOS_CLASSIC("dosClassic", "DOS Classic", HomeStyle.DOS_CLASSIC),
     @SerialName("monthlyPulse") L_MONTHLY_PULSE("monthlyPulse", "Monthly Pulse", HomeStyle.MONTHLY_PULSE),
-    @SerialName("soundIndex") L_SOUND_INDEX("soundIndex", "Sound Index", HomeStyle.SOUND_INDEX),
     @SerialName("glassConsole") L_GLASS_CONSOLE("glassConsole", "Glass Console", HomeStyle.GLASS_CONSOLE),
-    @SerialName("hello") L_HELLO("hello", "Hello", HomeStyle.HELLO),
     @SerialName("softPress") L_SOFT_PRESS("softPress", "Soft Press", HomeStyle.SOFT_PRESS),
-    @SerialName("afterglow") L_AFTERGLOW("afterglow", "Afterglow", HomeStyle.AFTERGLOW),
-    @SerialName("offset") L_OFFSET("offset", "Offset", HomeStyle.OFFSET),
     @SerialName("daylight") L_DAYLIGHT("daylight", "Daylight", HomeStyle.DAYLIGHT),
-    @SerialName("orbit") L_ORBIT("orbit", "Orbit", HomeStyle.ORBIT),
     @SerialName("dotWidgets") L_DOT_WIDGETS("dotWidgets", "Dot Matrix", HomeStyle.DOT_WIDGETS),
     @SerialName("brutalPoster") L_BRUTAL_POSTER("brutalPoster", "Neo Brutalism", HomeStyle.BRUTAL_POSTER),
-    @SerialName("radioDial") L_RADIO_DIAL("radioDial", "Radio Dial", HomeStyle.RADIO_DIAL),
     @SerialName("polaroidWall") L_POLAROID_WALL("polaroidWall", "Polaroid Wall", HomeStyle.POLAROID_WALL),
-    @SerialName("nativeElegance") L_NATIVE_ELEGANCE("nativeElegance", "Native Elegance", HomeStyle.NATIVE_ELEGANCE),
     @SerialName("dailyFeed") L_DAILY_FEED("dailyFeed", "Daily Feed", HomeStyle.DAILY_FEED),
-    @SerialName("cinematic") L_CINEMATIC("cinematic", "Cinematic", HomeStyle.CINEMATIC),
     @SerialName("prism") L_PRISM("prism", "Prism", HomeStyle.PRISM),
     @SerialName("reel") L_REEL("reel", "Reel", HomeStyle.REEL),
     @SerialName("compactDaily") L_COMPACT_DAILY("compactDaily", "Compact Daily", HomeStyle.COMPACT_DAILY),
-    @SerialName("ticketStubs") L_TICKET_STUBS("ticketStubs", "Ticket Stubs", HomeStyle.TICKET_STUBS),
-    @SerialName("topPicks") L_TOP_PICKS("topPicks", "Top Picks", HomeStyle.TOP_PICKS),
-    @SerialName("quickPicks") L_QUICK_PICKS("quickPicks", "Quick Picks", HomeStyle.QUICK_PICKS),
-    @SerialName("shortcutGrid") L_SHORTCUT_GRID("shortcutGrid", "Shortcut Grid", HomeStyle.SHORTCUT_GRID),
     @SerialName("storyRings") L_STORY_RINGS("storyRings", "Story Rings", HomeStyle.STORY_RINGS),
-    @SerialName("neonNight") L_NEON_NIGHT("neonNight", "Neon Night", HomeStyle.NEON_NIGHT),
-    @SerialName("dailyMixTiles") L_DAILY_MIX_TILES("dailyMixTiles", "Daily Mix Tiles", HomeStyle.DAILY_MIX_TILES),
-    @SerialName("magazineCover") L_MAGAZINE_COVER("magazineCover", "Magazine Cover", HomeStyle.MAGAZINE_COVER),
-    @SerialName("vinylWall") L_VINYL_WALL("vinylWall", "Vinyl Wall", HomeStyle.VINYL_WALL),
-    @SerialName("minimalMono") L_MINIMAL_MONO("minimalMono", "Minimal Mono", HomeStyle.MINIMAL_MONO),
-    @SerialName("mosaicFlow") L_MOSAIC_FLOW("mosaicFlow", "Mosaic Flow", HomeStyle.MOSAIC_FLOW),
     @SerialName("editorialStudio") L_EDITORIAL_STUDIO("editorialStudio", "Editorial Studio", HomeStyle.EDITORIAL_STUDIO),
-    @SerialName("coverStories") L_COVER_STORIES("coverStories", "Cover Stories", HomeStyle.COVER_STORIES),
     @SerialName("modularBento") L_MODULAR_BENTO("modularBento", "Modular Bento", HomeStyle.MODULAR_BENTO),
     @SerialName("artistFirst") L_ARTIST_FIRST("artistFirst", "Artist First", HomeStyle.ARTIST_FIRST),
-    @SerialName("galleryWall") L_GALLERY_WALL("galleryWall", "Gallery Wall", HomeStyle.GALLERY_WALL),
-    @SerialName("recordCrate") L_RECORD_CRATE("recordCrate", "Record Crate", HomeStyle.RECORD_CRATE),
-    @SerialName("cardDeck") L_CARD_DECK("cardDeck", "Card Deck", HomeStyle.CARD_DECK),
-    @SerialName("timeline") L_TIMELINE("timeline", "Timeline", HomeStyle.TIMELINE),
-    @SerialName("mixtape") L_MIXTAPE("mixtape", "Mixtape", HomeStyle.MIXTAPE),
-    @SerialName("filmStrip") L_FILM_STRIP("filmStrip", "Film Strip", HomeStyle.FILM_STRIP),
-    @SerialName("bookshelf") L_BOOKSHELF("bookshelf", "Bookshelf", HomeStyle.BOOKSHELF),
     @SerialName("spotlight") L_SPOTLIGHT("spotlight", "Spotlight", HomeStyle.SPOTLIGHT),
     ;
 
     companion object {
+        internal val RETIRED_SECTION_STYLES = setOf(
+            "afterglow", "offset", "amberCRT", "cyberTerminal", "dosClassic", "soundIndex", "hello", "orbit", "radioDial",
+            "nativeElegance", "cinematic", "ticketStubs", "topPicks", "quickPicks", "shortcutGrid", "neonNight", "dailyMixTiles",
+            "magazineCover", "vinylWall", "minimalMono", "mosaicFlow", "coverStories", "galleryWall", "recordCrate", "cardDeck",
+            "timeline", "mixtape", "filmStrip", "bookshelf",
+        )
+
         /** The six studio styles. */
         val studio: List<HomeSectionStyle> get() = entries.filter { it.layout == null }
 
@@ -171,7 +150,14 @@ data class HomeStudioConfig(val enabled: Boolean = false, val sections: List<Hom
             val root = runCatching { json.parseToJsonElement(text).jsonObject }.getOrNull() ?: return HomeStudioConfig()
             val enabled = runCatching { root["enabled"]?.jsonPrimitive?.booleanOrNull }.getOrNull() ?: false
             val sections = (root["sections"] as? JsonArray).orEmpty().mapNotNull { element ->
-                runCatching { json.decodeFromJsonElement(HomeStudioEntry.serializer(), element) }.getOrNull()
+                // A layout this version retired reads as the plain carousel, so the section stays.
+                val kept = (element as? kotlinx.serialization.json.JsonObject)?.let { obj ->
+                    val style = (obj["style"] as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull
+                    if (style != null && style in HomeSectionStyle.RETIRED_SECTION_STYLES) {
+                        kotlinx.serialization.json.JsonObject(obj + ("style" to kotlinx.serialization.json.JsonPrimitive("carousel")))
+                    } else obj
+                } ?: element
+                runCatching { json.decodeFromJsonElement(HomeStudioEntry.serializer(), kept) }.getOrNull()
             }
             return HomeStudioConfig(enabled, sections).sanitised()
         }

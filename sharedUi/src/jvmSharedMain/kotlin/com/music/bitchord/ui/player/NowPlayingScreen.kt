@@ -1611,7 +1611,7 @@ fun NowPlayingScreen(
     // A music video sits in the card's place at its own 16:9, never full bleed.
     // Prism keeps its rounded cover until a clip has painted, then lets the clip run edge to edge
     // as a banner, as on iOS.
-    val prismClipBleed = velora.style == com.music.bitchord.ui.velora.PlayerStyle.PRISM && canvasRendered
+    val prismClipBleed = false
     val heroMode = !videoMode && (
         spotifyCanvasOnPhone ||
             ((fullBleedArt || prismClipBleed) && playerFillsWindow(windowWidth))

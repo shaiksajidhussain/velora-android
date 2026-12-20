@@ -1598,4 +1598,6 @@
     <string name="replay_year_summary_minutes">จำนวนนาทีที่ฟัง</string>
     <string name="replay_year_mute">ปิดเสียงสตอรี่</string>
     <string name="replay_year_unmute">เปิดเสียงสตอรี่</string>
+    <string name="stop_animated_cover">หยุดปกเคลื่อนไหว</string>
+    <string name="play_animated_cover">เล่นปกเคลื่อนไหว</string>
 </resources>
