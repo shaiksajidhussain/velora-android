@@ -116,9 +116,13 @@ object TopPicks {
                 )
             }
             artists.getOrNull(2)?.let { andSimilar(it, photos) }?.let(::add)
-            discoveryStation(mixes, artists, history)?.let(::add)
+            discoveryStation(mixes, artists, history, freshCovers(homeShelves, history))?.let { add(it.worded(history)) }
+            addAll(songRecaps(history))
         }.shuffled()
-        listOfNotNull(lead) + rest
+        // The yearly rewrap closes the row, with covers of what was played most lately.
+        val rewrap = history.mapNotNull { it.thumbnailUrl }.distinct().take(3)
+            .takeIf { it.isNotEmpty() }?.let { TopPick(kind = TopPickKind.REPLAY, title = "Your yearly rewrap is here", images = it) }
+        listOfNotNull(lead) + rest + listOfNotNull(rewrap)
     }
 
     /**
@@ -340,7 +344,8 @@ object TopPicks {
                 WatchTarget(playlistId = "RDAMVM${song.videoId}", videoId = song.videoId)
             }
             ?: return null
-        return TopPick(kind = TopPickKind.PERSONAL_STATION, watch = watch)
+        // Four covers of what was played lately: the card draws them as a collage (as on iOS).
+        return TopPick(kind = TopPickKind.PERSONAL_STATION, watch = watch, images = history.mapNotNull { it.thumbnailUrl }.distinct().take(4))
     }
 
     private fun moodPick(now: LocalDateTime, local: LocalTaste): TopPick =
@@ -388,9 +393,10 @@ object TopPicks {
         mixes: Map<Mix, ShelfItem>,
         artists: List<ArtistCard>,
         history: List<Song>,
+        covers: List<String> = emptyList(),
     ): TopPick? {
         mixes[Mix.DISCOVER]?.watchTarget()?.let { watch ->
-            return TopPick(kind = TopPickKind.DISCOVERY_STATION, watch = watch)
+            return TopPick(kind = TopPickKind.DISCOVERY_STATION, watch = watch, images = covers)
         }
         // No Discover Mix: the top artist's Mix with everything already heard
         // filtered out at play time — see [queue].
@@ -400,8 +406,52 @@ object TopPicks {
             kind = TopPickKind.DISCOVERY_STATION,
             artistName = seed.name,
             watch = radio,
+            images = covers,
             exclude = history.take(200).map { it.videoId },
         )
+    }
+
+    private var lastDiscoveryLine = -1
+
+    /** A Discovery card's own line, never the same twice running (as on iOS): the card's eyebrow. */
+    private fun TopPick.worded(history: List<Song>): TopPick {
+        val song = history.firstOrNull()?.title
+        val artist = artistName ?: history.firstOrNull()?.artist
+        val lines = buildList {
+            add("You may also like")
+            artist?.takeIf { it.isNotBlank() }?.let { add("More from $it") }
+            song?.takeIf { it.isNotBlank() }?.let { add("Because you like $it"); add("Because you played $it"); add("Inspired by $it") }
+        }
+        var i = lines.indices.random()
+        if (lines.size > 1 && i == lastDiscoveryLine) i = (i + 1) % lines.size
+        lastDiscoveryLine = i
+        return copy(title = lines[i])
+    }
+
+    /**
+     * "On repeat" (the song played most lately, at least twice) and "Back in rotation" (a song played
+     * three or more times that is not the top one), each a card that starts the song's radio.
+     */
+    private fun songRecaps(history: List<Song>): List<TopPick> {
+        val counts = history.groupingBy { it.videoId }.eachCount()
+        val byId = history.associateBy { it.videoId }
+        val ranked = counts.entries.sortedByDescending { it.value }
+        fun pick(label: String, id: String) = byId[id]?.let { song ->
+            TopPick(
+                kind = TopPickKind.SONG_RECAP, title = label, subtitle = "${song.title} · ${song.artist}", artistName = song.artist,
+                images = listOfNotNull(song.thumbnailUrl),
+                watch = WatchTarget(playlistId = "RDAMVM${song.videoId}", videoId = song.videoId),
+            )
+        }
+        val top = ranked.firstOrNull()?.takeIf { it.value >= 2 }
+        val back = ranked.drop(1).firstOrNull { it.value >= 3 }
+        return listOfNotNull(top?.let { pick("On repeat", it.key) }, back?.let { pick("Back in rotation", it.key) })
+    }
+
+    /** Four covers from Home's shelves that the listener has not played lately: what a discovery looks like. */
+    private fun freshCovers(shelves: List<HomeShelf>, history: List<Song>): List<String> {
+        val heard = history.mapNotNull { it.thumbnailUrl }.toHashSet()
+        return shelves.flatMap { it.items }.mapNotNull { it.thumbnailUrl }.filter { it !in heard }.distinct().take(4)
     }
 
     // ---- Artists ------------------------------------------------------------

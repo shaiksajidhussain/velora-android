@@ -7,6 +7,7 @@ import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import org.jetbrains.compose.resources.stringResource
@@ -22,6 +23,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -123,6 +127,25 @@ fun LibraryScreen(
 ) {
     val pinnedPlaylists by AppUi.host.pinnedPlaylists.collectAsStateWithLifecycle()
     val onDevice = stringResource(Res.string.on_device)
+    // As on iOS: a search bar and filter chips at the top, and four tiles (Songs, Playlists, Albums,
+    // Artists) that set the filter. Filtering reuses the shelves below.
+    val query = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
+    val filter = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(LibraryFilter.ALL) }
+    val q = query.value.trim()
+    val libraryCounts = (state as? UiState.Success)?.data?.let { page ->
+        LibraryCounts(
+            songs = page.likedSongs.size.coerceAtLeast(page.librarySongs.size),
+            playlists = page.shelves.filter { LibraryFilter.PLAYLISTS.matches(it.title) }.sumOf { it.items.size },
+            albums = page.shelves.filter { LibraryFilter.ALBUMS.matches(it.title) }.sumOf { it.items.size },
+            artists = page.shelves.filter { LibraryFilter.ARTISTS.matches(it.title) }.sumOf { it.items.size },
+            covers = listOf(
+                (page.likedSongs + page.librarySongs).firstNotNullOfOrNull { it.thumbnailUrl },
+                *listOf(LibraryFilter.PLAYLISTS, LibraryFilter.ALBUMS, LibraryFilter.ARTISTS).map { f ->
+                    page.shelves.filter { f.matches(it.title) }.flatMap { it.items }.firstNotNullOfOrNull { it.thumbnailUrl }
+                }.toTypedArray(),
+            ),
+        )
+    }
     // Aurora Glass lays a still band of aurora light behind the page (drawn once, never animated).
     val veloraLibrary by com.music.bitchord.ui.velora.VeloraAppearance.library.collectAsStateWithLifecycle()
     val auroraAccent = com.music.bitchord.ui.velora.LocalVeloraTheme.current.accentColor
@@ -161,12 +184,18 @@ fun LibraryScreen(
                 }
             }
             item(key = "replay") { replay() }
-            if (links.isNotEmpty()) {
+            item(key = "search") { LibrarySearchField(query.value, { query.value = it }) }
+            item(key = "chips") { LibraryChips(filter.value, deviceItems.isNotEmpty()) { filter.value = it } }
+            if (filter.value == LibraryFilter.ALL && q.isEmpty()) {
+                item(key = "tiles") { LibraryTiles(libraryCounts) { filter.value = it } }
+            }
+            if (links.isNotEmpty() && filter.value == LibraryFilter.ALL && q.isEmpty()) {
                 item(key = "links") { LibraryLinkList(links = links, onClick = onShelfItemClick) }
             }
-            if (deviceItems.isNotEmpty()) {
+            val shownDevice = deviceItems.filter { q.isEmpty() || it.title.contains(q, ignoreCase = true) }
+            if (shownDevice.isNotEmpty() && (filter.value == LibraryFilter.ALL || filter.value == LibraryFilter.ON_DEVICE)) {
                 item(key = "shelf:$onDevice") {
-                    val onDeviceShelf = HomeShelf(title = onDevice, items = deviceItems)
+                    val onDeviceShelf = HomeShelf(title = onDevice, items = shownDevice)
                     LibraryGridShelf(
                         shelf = onDeviceShelf,
                         onItemClick = onShelfItemClick,
@@ -207,7 +236,10 @@ fun LibraryScreen(
                     // makes one — so the row is drawn either way, empty but
                     // for the tile that creates the first playlist.
                     val shelves = state.data.shelves
-                    if (shelves.none { it.title == PLAYLISTS }) {
+                        .filter { filter.value.matches(it.title) }
+                        .map { shelf -> if (q.isEmpty()) shelf else shelf.copy(items = shelf.items.filter { it.title.contains(q, ignoreCase = true) }) }
+                        .filter { q.isEmpty() || it.items.isNotEmpty() }
+                    if (q.isEmpty() && filter.value.matches(PLAYLISTS) && shelves.none { it.title == PLAYLISTS }) {
                         item(key = "shelf:$PLAYLISTS") {
                             val emptyPlaylists = HomeShelf(PLAYLISTS, emptyList())
                             PlaylistShelf(
@@ -247,6 +279,118 @@ fun LibraryScreen(
             }
         }
     }
+    }
+}
+
+/** The Library's filter chips. [matches] says which shelves a filter keeps. */
+internal enum class LibraryFilter(val label: String) {
+    ALL("All"), PLAYLISTS("Playlists"), ALBUMS("Albums"), ARTISTS("Artists"), ON_DEVICE("On device");
+
+    fun matches(shelfTitle: String): Boolean = when (this) {
+        ALL -> true
+        ON_DEVICE -> false
+        else -> shelfTitle.contains(label.dropLast(1), ignoreCase = true)
+    }
+}
+
+internal class LibraryCounts(
+    val songs: Int, val playlists: Int, val albums: Int, val artists: Int,
+    /** A cover for each tile, in the same order, drawn tilted in its corner. */
+    val covers: List<String?> = emptyList(),
+)
+
+@Composable
+private fun LibrarySearchField(value: String, onChange: (String) -> Unit) {
+    val ink = MaterialTheme.colorScheme.onBackground
+    androidx.compose.foundation.layout.Row(
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        modifier = Modifier
+            .padding(horizontal = PAGE_GUTTER)
+            .padding(top = 4.dp, bottom = 12.dp)
+            .fillMaxWidth()
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+            .background(ink.copy(alpha = 0.08f))
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+    ) {
+        androidx.compose.material3.Icon(com.music.bitchord.ui.icons.BitChordIcons.TabSearch, null, tint = ink.copy(alpha = 0.6f), modifier = Modifier.size(20.dp))
+        androidx.compose.foundation.layout.Spacer(Modifier.width(10.dp))
+        Box(Modifier.weight(1f)) {
+            if (value.isEmpty()) Text("Search your library", style = MaterialTheme.typography.bodyLarge, color = ink.copy(alpha = 0.55f))
+            androidx.compose.foundation.text.BasicTextField(
+                value = value, onValueChange = onChange, singleLine = true,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = ink),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(ink),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun LibraryChips(selected: LibraryFilter, hasDevice: Boolean, onSelect: (LibraryFilter) -> Unit) {
+    androidx.compose.foundation.lazy.LazyRow(
+        contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(bottom = 14.dp),
+    ) {
+        items(LibraryFilter.entries.filter { it != LibraryFilter.ON_DEVICE || hasDevice }, key = { it.name }) { f ->
+            val on = f == selected
+            Text(
+                f.label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
+                color = if (on) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+                    .background(if (on) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.1f))
+                    .clickable { onSelect(f) }
+                    .padding(horizontal = 16.dp, vertical = 9.dp),
+            )
+        }
+    }
+}
+
+/** Four tiles in two rows, each with its count; tapping one sets the filter. */
+@Composable
+private fun LibraryTiles(counts: LibraryCounts?, onSelect: (LibraryFilter) -> Unit) {
+    val tiles = listOf(
+        Triple("Songs", counts?.songs, null),
+        Triple("Playlists", counts?.playlists, LibraryFilter.PLAYLISTS),
+        Triple("Albums", counts?.albums, LibraryFilter.ALBUMS),
+        Triple("Artists", counts?.artists, LibraryFilter.ARTISTS),
+    )
+    androidx.compose.foundation.layout.Column(
+        Modifier.padding(horizontal = PAGE_GUTTER).padding(bottom = 18.dp),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+    ) {
+        tiles.chunked(2).forEachIndexed { rowIndex, row ->
+            androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+                row.forEachIndexed { col, (name, count, target) ->
+                    val cover = counts?.covers?.getOrNull(rowIndex * 2 + col)
+                    Box(
+                        Modifier.weight(1f)
+                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
+                            .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.09f))
+                            .clickable(enabled = target != null) { target?.let(onSelect) }
+                            .androidxHeightIn(112),
+                    ) {
+                        if (cover != null) {
+                            coil3.compose.AsyncImage(
+                                model = cover, contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                modifier = Modifier.align(androidx.compose.ui.Alignment.BottomEnd).padding(end = 12.dp, bottom = 10.dp)
+                                    .size(56.dp).rotate(9f).clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)),
+                            )
+                        }
+                        androidx.compose.foundation.layout.Column(Modifier.padding(16.dp)) {
+                            Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+                            Text(count?.toString() ?: "–", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        com.music.bitchord.ui.velora.MotionObjectSlot(
+                            name, com.music.bitchord.ui.velora.MotionSpot.TILE, size = 40.dp,
+                            modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(12.dp),
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -528,3 +672,5 @@ private fun HomeShelf.sortedForLibrary(sort: LibrarySort): HomeShelf = when (sor
 
 /** The library feed whose cards are the account's own — see [PlaylistShelf]. */
 private const val PLAYLISTS = YtMusicRepository.PLAYLISTS_SHELF
+
+private fun Modifier.androidxHeightIn(dp: Int): Modifier = this.then(Modifier.heightIn(min = dp.dp))

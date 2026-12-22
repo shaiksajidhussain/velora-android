@@ -58,6 +58,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalFocusManager
@@ -388,6 +389,7 @@ fun SearchScreen(
                                 is SearchResult.TopTrack -> Unit
                                 is SearchResult.Track -> SongRow(
                                     song = row.song,
+                                    modifier = Modifier.searchEaseIn(index),
                                     onClick = {
                                         onSongClick(tracks, tracks.indexOf(row.song).coerceAtLeast(0))
                                     },
@@ -463,7 +465,7 @@ private fun LazyListScope.matchSection(
         val blocked = isBlocked(song)
         SongRow(
             song = song,
-            modifier = if (blocked) Modifier.alpha(BLOCKED_ROW_ALPHA) else Modifier,
+            modifier = (if (blocked) Modifier.alpha(BLOCKED_ROW_ALPHA) else Modifier).searchEaseIn(index),
             onClick = {
                 if (blocked) {
                     onBlockedSongClick(song)
@@ -1138,3 +1140,21 @@ private fun BrowseRow(item: BrowseItem, onClick: () -> Unit, onLongPress: (() ->
 
 /** How far an addon row the quality setting won't play is dimmed; Material's disabled level. */
 private const val BLOCKED_ROW_ALPHA = 0.38f
+
+/**
+ * Search results ease in from the top (as on iOS): the first twelve rows, 0.07 s apart, each rising
+ * from a little above its place over 0.7 s.
+ */
+@Composable
+private fun Modifier.searchEaseIn(index: Int): Modifier {
+    if (index >= 12) return this
+    val progress = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(index * 70L)
+        progress.animateTo(1f, androidx.compose.animation.core.tween(700, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+    }
+    return this.graphicsLayer {
+        alpha = progress.value
+        translationY = -24.dp.toPx() * (1f - progress.value)
+    }
+}

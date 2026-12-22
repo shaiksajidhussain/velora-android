@@ -14,12 +14,17 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -169,8 +174,8 @@ fun MixesScreen(
 }
 
 /**
- * The named mixes as square tiles, three across (six on a wide screen), the
- * way Apple Music opens with its stations.
+ * The named mixes as on iOS: the first (the Supermix) is a wide "On air" card, the rest sit in a
+ * sideways row of stations.
  */
 @Composable
 private fun StationGrid(
@@ -178,28 +183,81 @@ private fun StationGrid(
     onItemClick: (ShelfItem) -> Unit,
     onItemLongPress: ((ShelfItem) -> Unit)?,
 ) {
-    BoxWithConstraints(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = PAGE_GUTTER)
-            .padding(bottom = 26.dp),
-    ) {
-        val columns = if (maxWidth >= WIDE_GRID_WIDTH) 6 else 3
-        Column(verticalArrangement = Arrangement.spacedBy(TILE_SPACING)) {
-            items.chunked(columns).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(TILE_SPACING)) {
-                    row.forEach { item ->
-                        StationTile(
-                            item = item,
-                            onClick = { onItemClick(item) },
-                            onLongPress = onItemLongPress?.let { { it(item) } },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    // Keeps a short last row's tiles the same size as the rest.
-                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+    Column(Modifier.padding(bottom = 26.dp)) {
+        val hero = items.first()
+        RadioHeroCard(
+            item = hero,
+            onClick = { onItemClick(hero) },
+            onLongPress = onItemLongPress?.let { { it(hero) } },
+            modifier = Modifier.padding(horizontal = PAGE_GUTTER),
+        )
+        val rest = items.drop(1)
+        if (rest.isNotEmpty()) {
+            Spacer(Modifier.height(22.dp))
+            SectionHeader("Stations")
+            ShelfRow(
+                contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
+                horizontalArrangement = Arrangement.spacedBy(TILE_SPACING),
+            ) {
+                items(rest, key = { it.browseId ?: it.title }) { item ->
+                    StationTile(
+                        item = item,
+                        onClick = { onItemClick(item) },
+                        onLongPress = onItemLongPress?.let { { it(item) } },
+                        modifier = Modifier.width(168.dp),
+                        forcePrism = true,
+                    )
                 }
             }
+        }
+    }
+}
+
+/** The wide "On air" card: a Prism blob of the mix's colours, its name, and a play disc. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun RadioHeroCard(
+    item: ShelfItem,
+    onClick: () -> Unit,
+    onLongPress: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(28.dp)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(210.dp)
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
+            .contextClick(onLongPress),
+    ) {
+        PrismFluid(item.title, Modifier.fillMaxSize())
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.4f to Color.Transparent, 1f to Color.Black.copy(alpha = .55f))))
+        com.music.bitchord.ui.velora.MotionObjectSlot(
+            item.title, com.music.bitchord.ui.velora.MotionSpot.RADIO, size = 64.dp, tint = Color.White,
+            modifier = Modifier.align(Alignment.TopEnd).padding(16.dp),
+        )
+        Text(
+            "ON AIR",
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = Color.White,
+            modifier = Modifier.align(Alignment.TopStart).padding(16.dp)
+                .clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = .35f))
+                .padding(horizontal = 10.dp, vertical = 5.dp),
+        )
+        Column(Modifier.align(Alignment.BottomStart).padding(start = 18.dp, bottom = 18.dp, end = 84.dp)) {
+            Text(item.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            item.subtitle.takeIf { it.isNotBlank() }?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = .8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        Box(
+            Modifier.align(Alignment.BottomEnd).padding(18.dp).size(52.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color.White),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Rounded.PlayArrow, null, tint = Color.Black, modifier = Modifier.size(30.dp))
         }
     }
 }
@@ -221,11 +279,12 @@ private fun StationTile(
     onClick: () -> Unit,
     onLongPress: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    forcePrism: Boolean = false,
 ) {
     val shape = RoundedCornerShape(TILE_CORNER)
     // Prism draws a station as a glowing blob of its own colours, not its artwork blurred.
     val prism = com.music.bitchord.ui.velora.VeloraAppearance.homeStyle
-        .collectAsStateWithLifecycle().value == com.music.bitchord.ui.velora.HomeStyle.PRISM
+        .collectAsStateWithLifecycle().value == com.music.bitchord.ui.velora.HomeStyle.PRISM || forcePrism
     Box(
         modifier = modifier
             .aspectRatio(1f)
@@ -248,6 +307,10 @@ private fun StationTile(
                     scaleY = TILE_BLUR_OVERSCAN
                 }
                 .blur(TILE_BLUR_RADIUS),
+        )
+        if (forcePrism) com.music.bitchord.ui.velora.MotionObjectSlot(
+            item.title, com.music.bitchord.ui.velora.MotionSpot.RADIO, size = 34.dp, tint = Color.White,
+            modifier = Modifier.align(Alignment.TopEnd).padding(10.dp),
         )
         // A light veil, so a pale wash still carries the white mark and name.
         Box(

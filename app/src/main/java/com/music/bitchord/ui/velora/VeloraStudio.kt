@@ -283,8 +283,6 @@ private fun Hub() {
         RowDivider()
         SettingsRow(Icons.Rounded.PlayCircle, "Player", value = player.title, onClick = { open(VeloraPage.PLAYER) })
         RowDivider()
-        SettingsRow(Icons.Rounded.LibraryMusic, "Library", value = library.title, onClick = { open(VeloraPage.LIBRARY) })
-        RowDivider()
         SettingsRow(Icons.Rounded.LinearScale, "Progress Bar", value = progress.style.title, onClick = { open(VeloraPage.PROGRESS) })
         RowDivider()
         SettingsRow(Icons.Rounded.Tune, "Player Controls", value = controls.title, onClick = { open(VeloraPage.CONTROLS) })
@@ -443,7 +441,7 @@ private fun PackCard(pack: ExperiencePack, selected: Boolean, onClick: () -> Uni
         }
         Text(pack.concept, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 6.dp))
         Text(
-            listOf("${pack.theme.title} theme", pack.background.title, "Home ${pack.home.title}", "Library ${pack.library.title}", "Player ${pack.player.title}").joinToString(" · "),
+            listOf("${pack.theme.title} theme", pack.background.title, "Home ${pack.home.title}", "Player ${pack.player.title}").joinToString(" · "),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp),
         )
     }
@@ -496,6 +494,8 @@ private fun Themes() {
         ToggleRow("OLED Under Battery Saver", oled, VeloraAppearance::setLowPowerOLED)
         RowDivider()
         ToggleRow("Layout Colours", layoutColors, VeloraAppearance::setLayoutColors)
+        RowDivider()
+        ToggleRow("Motion Objects", VeloraAppearance.motionObjects.collectAsStateWithLifecycle().value, VeloraAppearance::setMotionObjects)
     }
     ResetGroup("Reset Themes") { VeloraAppearance.resetThemes() }
 }
@@ -2012,9 +2012,6 @@ fun AppearanceSheet(onDismiss: () -> Unit, onOpen: (VeloraPage) -> Unit) {
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SheetTile("Library", library.title, Modifier.weight(1f).tourTarget(AppearanceTargets.LIBRARY), { go(VeloraPage.LIBRARY) }) {
-                        Canvas(Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true).aspectRatio(0.62f).background(sketch.canvas)) { librarySketch(library, sketch) }
-                    }
                     SheetTile("Fonts", fontsSummary(fonts), Modifier.weight(1f).tourTarget(AppearanceTargets.FONTS), { go(VeloraPage.FONTS) }) {
                         FontTilePreview(fonts, theme.accentColor, theme.canvasColor)
                     }
@@ -2071,8 +2068,8 @@ private fun ExperiencePack.symbol(): ImageVector = when (this) {
     ExperiencePack.DAYLIGHT -> Icons.Outlined.WbTwilight
     ExperiencePack.OLED -> Icons.Rounded.Circle
     ExperiencePack.EDITORIAL -> Icons.Outlined.Newspaper
-    ExperiencePack.CINEMA -> Icons.Outlined.Movie
-    ExperiencePack.STUDIO -> Icons.Outlined.Tune
+    ExperiencePack.REEL -> Icons.Outlined.Movie
+    ExperiencePack.DAILY_FEED -> Icons.Outlined.Newspaper
     ExperiencePack.LIQUID -> Icons.Outlined.WaterDrop
     ExperiencePack.SOFT -> Icons.Outlined.Cloud
     ExperiencePack.AURORA -> Icons.Outlined.AutoAwesome

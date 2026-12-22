@@ -52,6 +52,7 @@ object VeloraAppearance {
         const val experience = "appearance.experience"
         const val playerBackdrop = "appearance.playerBackdropIntensity"
         const val liquidity = "appearance.liquidity"
+        const val motionObjects = "appearance.motionObjects"
         const val progress = "appearance.progress"
         const val controlStyle = "appearance.controlStyle"
         const val controlDensity = "appearance.controlDensity"
@@ -90,6 +91,7 @@ object VeloraAppearance {
     private val _experience = MutableStateFlow<ExperiencePack?>(null)
     private val _playerBackdrop = MutableStateFlow(0.85f)
     private val _liquidity = MutableStateFlow(0.5f)
+    private val _motionObjects = MutableStateFlow(true)
     private val _progress = MutableStateFlow(ProgressOptions())
     private val _controlStyle = MutableStateFlow(ControlStyle.CLASSIC)
     private val _controlDensity = MutableStateFlow(ControlDensity.AUTOMATIC)
@@ -132,6 +134,8 @@ object VeloraAppearance {
      * backgrounds and the glass sheen. Low is calm and nearly still; high is wavy and glossy.
      */
     val liquidity: StateFlow<Float> = _liquidity.asStateFlow()
+    /** Motion Objects: the small line illustrations in cards, headers and tiles (on by default, as on iOS). */
+    val motionObjects: StateFlow<Boolean> = _motionObjects.asStateFlow()
     val progress: StateFlow<ProgressOptions> = _progress.asStateFlow()
     val controlStyle: StateFlow<ControlStyle> = _controlStyle.asStateFlow()
     val controlDensity: StateFlow<ControlDensity> = _controlDensity.asStateFlow()
@@ -179,7 +183,7 @@ object VeloraAppearance {
         _homeStyle.value = HomeStyle.stored(s.get(Key.homeStyle))
         _topPicksReel.value = s.get(Key.topPicksReel) == "reel"
         _playerStyle.value = PlayerStyle.stored(s.get(Key.playerStyle))
-        _library.value = LibraryAppearance.stored(s.get(Key.library))
+        _library.value = LibraryAppearance.STANDARD
         _motion.value = MotionIntensity.stored(s.get(Key.motion))
         _glass.value = GlassIntensity.stored(s.get(Key.glass))
         _layoutColors.value = s.get(Key.layoutColors) == "true"
@@ -192,6 +196,7 @@ object VeloraAppearance {
         _experience.value = ExperiencePack.stored(s.get(Key.experience))
         _playerBackdrop.value = s.get(Key.playerBackdrop)?.toFloatOrNull()?.coerceIn(0.3f, 1f) ?: 0.85f
         _liquidity.value = s.get(Key.liquidity)?.toFloatOrNull()?.coerceIn(0f, 1f) ?: 0.5f
+        _motionObjects.value = s.get(Key.motionObjects) != "false"
         _progress.value = decode(s.get(Key.progress), ProgressOptions()).sanitised()
         _controlStyle.value = ControlStyle.stored(s.get(Key.controlStyle))
         _controlDensity.value = ControlDensity.stored(s.get(Key.controlDensity))
@@ -229,7 +234,8 @@ object VeloraAppearance {
     /** Picking a layout puts it on Home: the custom Home steps aside. */
     private fun leaveHomeStudio() { if (_homeStudio.value.enabled) setHomeStudio(_homeStudio.value.copy(enabled = false)) }
     fun setPlayerStyle(v: PlayerStyle) { _playerStyle.value = v; storage.put(Key.playerStyle, v.raw); refreshPack() }
-    fun setLibrary(v: LibraryAppearance) { _library.value = v; storage.put(Key.library, v.raw); refreshPack() }
+    /** Library has one layout, as on iOS: whatever is asked for, Standard is kept. */
+    fun setLibrary(v: LibraryAppearance) { _library.value = LibraryAppearance.STANDARD; storage.put(Key.library, LibraryAppearance.STANDARD.raw); refreshPack() }
     fun setMotion(v: MotionIntensity) { _motion.value = v; storage.put(Key.motion, v.raw) }
     fun setGlass(v: GlassIntensity) { _glass.value = v; storage.put(Key.glass, v.raw); refreshPack() }
     fun setLayoutColors(v: Boolean) { _layoutColors.value = v; storage.put(Key.layoutColors, v.toString()) }
@@ -241,6 +247,7 @@ object VeloraAppearance {
         storage.put(Key.brightness, t.brightness.toString())
         storage.put(Key.intensity, t.intensity.toString())
     }
+    fun setMotionObjects(v: Boolean) { _motionObjects.value = v; storage.put(Key.motionObjects, v.toString()) }
     fun setLiquidity(v: Float) { _liquidity.value = v.coerceIn(0f, 1f); storage.put(Key.liquidity, _liquidity.value.toString()) }
     fun setPlayerBackdrop(v: Float) { _playerBackdrop.value = v.coerceIn(0.3f, 1f); storage.put(Key.playerBackdrop, _playerBackdrop.value.toString()) }
     fun setProgress(v: ProgressOptions) { val o = v.sanitised(); _progress.value = o; storage.put(Key.progress, encode(o)) }
@@ -310,9 +317,9 @@ object VeloraAppearance {
         fun <T> pick(all: List<T>, current: T): T = all.filter { it != current }.randomOrNull(random) ?: current
         val theme = pick(RANDOM_THEMES, _theme.value)
         val background = pick(AppBackground.entries.filter { it != AppBackground.MY_PHOTO || VeloraPhoto.image.value != null }, _background.value)
-        val home = pick(HomeStyle.entries, _homeStyle.value)
+        val home = pick(HomeStyle.gallery, _homeStyle.value)
         val player = pick(PlayerStyle.entries, _playerStyle.value)
-        val library = pick(LibraryAppearance.entries, _library.value)
+        val library = LibraryAppearance.STANDARD
         _theme.value = theme; storage.put(Key.theme, theme.raw)
         _background.value = background; storage.put(Key.background, background.raw)
         _homeStyle.value = home; storage.put(Key.homeStyle, home.raw); leaveHomeStudio()

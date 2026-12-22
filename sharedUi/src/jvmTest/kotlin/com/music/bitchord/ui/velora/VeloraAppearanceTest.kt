@@ -61,7 +61,7 @@ class VeloraAppearanceTest {
             VeloraAppearance.apply(pack)
             assertEquals(line.miniPlayer, VeloraAppearance.miniPlayer.value)
             assertEquals(line.player, pack.player)
-            assertEquals(line.library, pack.library)
+            assertEquals(LibraryAppearance.STANDARD, pack.library) // one Library layout, as on iOS
             assertEquals(line.background, pack.background)
         }
     }
@@ -69,7 +69,10 @@ class VeloraAppearanceTest {
     @Test
     fun rawValuesAreUniqueAndRoundTrip() {
         ThemeId.entries.forEach { assertEquals(it, ThemeId.stored(it.raw)) }
-        HomeStyle.entries.forEach { assertEquals(it, HomeStyle.stored(it.raw)) }
+        HomeStyle.gallery.forEach { assertEquals(it, HomeStyle.stored(it.raw)) }
+        // Retired layouts open on the default.
+        assertEquals(HomeStyle.default, HomeStyle.stored("modularBento"))
+        assertEquals(HomeStyle.default, HomeStyle.stored("spotlight"))
         PlayerStyle.entries.forEach { assertEquals(it, PlayerStyle.stored(it.raw)) }
         LibraryAppearance.entries.forEach { assertEquals(it, LibraryAppearance.stored(it.raw)) }
         AppBackground.entries.forEach { assertEquals(it, AppBackground.stored(it.raw)) }
@@ -336,10 +339,10 @@ class VeloraAppearanceTest {
         VeloraAppearance.apply(ExperiencePack.ESSENTIAL)
         repeat(40) {
             val before = listOf(VeloraAppearance.theme.value, VeloraAppearance.background.value, VeloraAppearance.homeStyle.value,
-                VeloraAppearance.playerStyle.value, VeloraAppearance.library.value)
+                VeloraAppearance.playerStyle.value)
             VeloraAppearance.applyRandom()
             val after = listOf(VeloraAppearance.theme.value, VeloraAppearance.background.value, VeloraAppearance.homeStyle.value,
-                VeloraAppearance.playerStyle.value, VeloraAppearance.library.value)
+                VeloraAppearance.playerStyle.value)
             before.zip(after).forEach { (b, a) -> assertNotEquals(b, a) }
             assertTrue(VeloraAppearance.theme.value in VeloraAppearance.RANDOM_THEMES)
             assertNull(VeloraAppearance.experience.value)
@@ -368,7 +371,7 @@ class VeloraAppearanceTest {
             VeloraAppearance.apply(style)
             assertEquals(style.home, VeloraAppearance.homeStyle.value)
             assertEquals(style.player, VeloraAppearance.playerStyle.value)
-            assertEquals(style.library, VeloraAppearance.library.value)
+            assertEquals(LibraryAppearance.STANDARD, VeloraAppearance.library.value)
             assertEquals(style.theme, VeloraAppearance.theme.value)
         }
     }

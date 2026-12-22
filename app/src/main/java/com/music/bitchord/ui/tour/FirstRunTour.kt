@@ -172,8 +172,8 @@ internal val APPEARANCE_STEPS = listOf(
         "Choose how Home lays out your music and how the full player looks.",
     ),
     SheetStep(
-        listOf(AppearanceTargets.LIBRARY, AppearanceTargets.FONTS), "Library and fonts",
-        "A grid or a list for your Library, and the typefaces for the app and its titles.",
+        listOf(AppearanceTargets.FONTS), "Fonts",
+        "The typefaces for the app and its titles.",
     ),
     SheetStep(
         listOf(AppearanceTargets.LYRICS, AppearanceTargets.LOCK), "Lyrics and lock screen",

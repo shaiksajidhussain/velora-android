@@ -52,11 +52,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Color
@@ -657,15 +662,53 @@ private fun HomeTitle(
             Spacer(Modifier.width(6.dp))
             DotLevels(MaterialTheme.colorScheme.primary)
         } else {
-            com.music.bitchord.ui.velora.EclipseMark(logoHeight * 0.95f, disc = MaterialTheme.colorScheme.background, glow = 0.8f)
-            Spacer(Modifier.width(8.dp))
-            com.music.bitchord.ui.velora.Wordmark(15f)
+            Row(Modifier.logoIntro(), verticalAlignment = Alignment.CenterVertically) {
+                com.music.bitchord.ui.velora.EclipseMark(logoHeight * 0.95f, disc = MaterialTheme.colorScheme.background, glow = 0.8f)
+                Spacer(Modifier.width(8.dp))
+                com.music.bitchord.ui.velora.Wordmark(15f)
+            }
         }
         if (replayYear != null) {
             Spacer(Modifier.width(14.dp))
             ReplayYearButton(replayYear, height = logoHeight * 0.68f)
         }
     }
+}
+
+/** Whether this launch has already played the logo's entrance (once per launch, as on iOS). */
+private var homeLogoPlayed = false
+
+/**
+ * The logo's entrance: large in the middle of the screen for a moment while Home loads, then it
+ * glides up to its place in the header. Only transforms move (scale and offset), so it stays smooth.
+ */
+@Composable
+private fun Modifier.logoIntro(): Modifier {
+    val play = remember { !homeLogoPlayed }
+    if (!play) return this
+    val progress = remember { androidx.compose.animation.core.Animatable(0f) }
+    var center by remember { androidx.compose.runtime.mutableStateOf<Offset?>(null) }
+    val window = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
+    androidx.compose.runtime.LaunchedEffect(center != null) {
+        if (center != null) {
+            homeLogoPlayed = true
+            kotlinx.coroutines.delay(900)
+            progress.animateTo(1f, androidx.compose.animation.core.tween(800, easing = androidx.compose.animation.core.CubicBezierEasing(0.22f, 0.9f, 0.3f, 1f)))
+        }
+    }
+    return this
+        .onGloballyPositioned { if (center == null) { val at = it.positionInWindow(); center = Offset(at.x + it.size.width / 2f, at.y + it.size.height / 2f) } }
+        .zIndex(10f)
+        .graphicsLayer {
+            val c = center
+            if (c == null) { alpha = 0f } else {
+                val left = 1f - progress.value
+                translationX = (window.width / 2f - c.x) * left
+                translationY = (window.height * 0.38f - c.y) * left
+                val scale = 1f + 1.8f * left
+                scaleX = scale; scaleY = scale
+            }
+        }
 }
 
 /** The wordmark's height against the heading's font size. */
@@ -708,6 +751,10 @@ internal fun SectionHeader(title: String, subtitle: String = "", onShowAll: (() 
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+        }
+        // A small line illustration at the end of some headers (personal shelves always, the rest one in five).
+        if (onShowAll == null && com.music.bitchord.ui.velora.MotionKind.headerShows(displayTitle)) {
+            com.music.bitchord.ui.velora.MotionObjectSlot(displayTitle, com.music.bitchord.ui.velora.MotionSpot.HEADER, size = 30.dp)
         }
         if (onShowAll != null) {
             Text(

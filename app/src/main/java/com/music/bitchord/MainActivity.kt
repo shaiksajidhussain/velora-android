@@ -1435,13 +1435,13 @@ private fun BitChordApp(
     val queueLabel = stringResource(R.string.queue)
     val sharedLinkLabel = stringResource(R.string.shared_link)
     val openedFileLabel = stringResource(R.string.opened_file)
-    val tabs = remember(homeLabel, exploreLabel, radioLabel, libraryLabel, searchLabel) {
+    // Search is not a tab: it opens from Explore (as on iOS), and Explore stays lit while it is up.
+    val tabs = remember(homeLabel, exploreLabel, radioLabel, libraryLabel) {
         listOf(
             BottomTab(homeLabel, BitChordIcons.Home),
             BottomTab(exploreLabel, BitChordIcons.TabExplore),
             BottomTab(radioLabel, BitChordIcons.TabRadio),
             BottomTab(libraryLabel, BitChordIcons.TabLibrary),
-            BottomTab(searchLabel, BitChordIcons.TabSearch),
         )
     }
 
@@ -1835,7 +1835,11 @@ private fun BitChordApp(
      */
     val openTopPick: (TopPick, String) -> Unit = { pick, label ->
         val browseId = pick.browseId
-        if (pick.kind == TopPickKind.LATEST_RELEASE && browseId != null) {
+        if (pick.kind == TopPickKind.REPLAY) {
+            // The yearly rewrap card opens Replay.
+            replayLandingPage = ReplayStoryPage.INTRO
+            navigator.push(AppRoute.Replay)
+        } else if (pick.kind == TopPickKind.LATEST_RELEASE && browseId != null) {
             viewModel.openDetail(
                 browseId = browseId,
                 title = pick.title,
@@ -2996,7 +3000,7 @@ private fun BitChordApp(
     val canGoBack = navigator.entries.isNotEmpty() || detailStack.isNotEmpty() ||
         selectedMoodGenre != null || selectedTab != TAB_HOME
     val goBack: () -> Unit = {
-        if (!navigator.pop() && !viewModel.closeMoodGenre()) selectedTab = TAB_HOME
+        if (!navigator.pop() && !viewModel.closeMoodGenre()) selectedTab = if (selectedTab == TAB_SEARCH) TAB_EXPLORE else TAB_HOME
     }
 
     val veloraBackground = LocalVeloraBackground.current
@@ -3773,6 +3777,13 @@ private fun BitChordApp(
                                 onRefresh = { viewModel.refresh(MainViewModel.Feed.EXPLORE) },
                                 pullState = explorePull,
                                 contentPadding = listPadding,
+                                onSearchClick = {
+                                    navigator.clear()
+                                    viewModel.closeMoodGenre()
+                                    selectedTab = TAB_SEARCH
+                                    viewModel.onQueryChange("")
+                                    searchFocusRequested = true
+                                },
                             )
                             TAB_SEARCH -> SearchScreen(
                                 query = query,
@@ -4120,7 +4131,7 @@ private fun BitChordApp(
                             detail != null && detailActiveShelf != null -> detailActiveShelf?.title.orEmpty()
                             detail != null -> detail.title
                             selectedMoodGenre != null -> selectedMoodGenre?.title.orEmpty()
-                            else -> tabs[selectedTab].let {
+                            else -> tabs[if (selectedTab == TAB_SEARCH) TAB_EXPLORE else selectedTab].let {
                                 // VELORA: Home has no page heading, so its bar names none (as on iOS).
                                 if (it.label == "Play") "" else it.label
                             }
@@ -4151,7 +4162,7 @@ private fun BitChordApp(
                     // The same step the back gesture takes — see [goBack] —
                     // offered on anything pushed over a tab.
                     onBack = when {
-                        route != null || detail != null || selectedMoodGenre != null -> goBack
+                        route != null || detail != null || selectedMoodGenre != null || selectedTab == TAB_SEARCH -> goBack
                         else -> null
                     },
                     modifier = Modifier.align(Alignment.TopCenter),
@@ -4546,7 +4557,7 @@ private fun BitChordApp(
                     // and the pair folds together on scroll. See [GlassNavBar].
                     GlassNavBar(
                         tabs = tabs,
-                        selectedIndex = selectedTab,
+                        selectedIndex = if (selectedTab == TAB_SEARCH) TAB_EXPLORE else selectedTab,
                         onTabSelected = onTabSelected,
                         scrollConnection = navBarScroll,
                         song = player.song,
@@ -4614,11 +4625,11 @@ private fun BitChordApp(
                     }
                     FloatingBottomBar(
                         tabs = tabs,
-                        selectedIndex = selectedTab,
+                        selectedIndex = if (selectedTab == TAB_SEARCH) TAB_EXPLORE else selectedTab,
                         hazeState = hazeState,
                         onTabSelected = onTabSelected,
                         onActiveTabTap = onActiveTabTap,
-                        modifier = Modifier.tourTarget(TourTargets.TABS),
+                        modifier = Modifier.tourTarget(TourTargets.TABS).widthIn(max = 340.dp),
                     )
                 }
             }

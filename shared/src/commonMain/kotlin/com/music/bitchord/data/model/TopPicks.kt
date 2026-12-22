@@ -21,6 +21,12 @@ data class WatchTarget(
  */
 @Serializable
 enum class TopPickKind {
+    /** A song from the listener's own plays ("On repeat", "Back in rotation"): [subtitle] is its artist, [title] the song; a tap starts its radio. */
+    SONG_RECAP,
+
+    /** The yearly rewrap: always the last card (as on iOS); a tap opens Replay. Never queued. */
+    REPLAY,
+
     /** The newest single or album from one of the listener's top artists. Opens the release. */
     LATEST_RELEASE,
 

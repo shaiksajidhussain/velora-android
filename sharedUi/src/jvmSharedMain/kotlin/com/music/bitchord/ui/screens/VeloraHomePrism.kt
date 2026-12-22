@@ -249,9 +249,12 @@ internal fun PrismPickCard(
                 .border(0.5.dp, Color.White.copy(alpha = 0.08f), shape),
         ) {
             when (pick.kind) {
-                TopPickKind.PERSONAL_STATION -> PrismBlobCard(title, fluidKey = "Made for you Station", moodPair = null)
-                TopPickKind.DISCOVERY_STATION -> PrismBlobCard(title, fluidKey = "Discover Mix", moodPair = null)
-                TopPickKind.MOOD -> PrismBlobCard(title, fluidKey = title, moodPair = blobColors)
+                TopPickKind.REPLAY -> RewrapCardArt(pick.images, rewrapYear(), title, Modifier.fillMaxSize())
+                TopPickKind.PERSONAL_STATION ->
+                    if (pick.hasCollage) CoverCollage(pick.images, Modifier.fillMaxSize()) else PrismBlobCard(title, fluidKey = "Made for you Station", moodPair = null)
+                TopPickKind.DISCOVERY_STATION ->
+                    if (pick.hasCollage) CoverCollage(pick.images, Modifier.fillMaxSize()) else PrismBlobCard(title, fluidKey = "Discover Mix", moodPair = null)
+                TopPickKind.MOOD -> MoodGlassCard(title, "", blobColors ?: listOf(Color(0xFF3A6EA5), Color(0xFF8E5EA2)), Modifier.fillMaxSize())
                 TopPickKind.NEW_RELEASE_MIX -> PrismBlobCard(title, fluidKey = title, moodPair = null)
                 else -> PrismPhotoCard(pick.images.firstOrNull(), eyebrow, title)
             }

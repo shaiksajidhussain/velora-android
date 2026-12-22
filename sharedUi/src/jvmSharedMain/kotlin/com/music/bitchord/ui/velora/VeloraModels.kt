@@ -76,11 +76,14 @@ enum class HomeStyle(val raw: String, val title: String, val summary: String) {
     companion object {
         /** Monthly Pulse: the Home of anyone who hasn't picked a layout (as on iOS). */
         val default = MONTHLY_PULSE
+        /** The layouts the gallery, Random and packs offer: Modular Bento and Spotlight are retired (as on iOS). */
+        val gallery: List<HomeStyle> get() = entries.filter { it != MODULAR_BENTO && it != SPOTLIGHT }
         fun stored(raw: String?): HomeStyle = when (raw) {
             null -> default
             "modernLuxury", "editorialBento" -> EDITORIAL_STUDIO
             "livingCinema" -> EDITORIAL_STUDIO
             "spatialGlass" -> COVERFLOW
+            "modularBento", "spotlight" -> default
             // Retired: these now open on the default layout.
             "signature", "typeset", "strata", "moodGradient", "chapters", "glassGallery",
             "afterglow", "offset", "amberCRT", "cyberTerminal", "dosClassic", "soundIndex", "hello", "orbit", "radioDial",
@@ -526,7 +529,7 @@ data class CustomPack(
     fun duplicated() = copy(id = CustomTheme.newId(), name = "$name Copy")
 }
 
-/** The fourteen built-in Experience Packs: a theme, background, layouts and glass budget, as one look. */
+/** The built-in Experience Packs: a theme, background, layouts and glass budget, as one look. */
 enum class ExperiencePack(
     val raw: String,
     val title: String,
@@ -541,39 +544,39 @@ enum class ExperiencePack(
     ESSENTIAL("essential", "Essential", "The plainest, lightest VELORA: your system's colours, solid surfaces, dense lists. Recommended for battery.",
         ThemeId.SYSTEM, AppBackground.THEME_CANVAS, HomeStyle.COMPACT_DAILY, PlayerStyle.CLASSIC, LibraryAppearance.STANDARD, GlassIntensity.REDUCED),
     OLED("oled", "OLED", "True black everywhere, for night listening and OLED screens.",
-        ThemeId.OLED, AppBackground.PURE_BLACK, HomeStyle.MONTHLY_PULSE, PlayerStyle.ESSENTIAL_OLED, LibraryAppearance.INDEX, GlassIntensity.REDUCED),
+        ThemeId.OLED, AppBackground.PURE_BLACK, HomeStyle.MONTHLY_PULSE, PlayerStyle.ESSENTIAL_OLED, LibraryAppearance.STANDARD, GlassIntensity.REDUCED),
     EDITORIAL("editorial", "Editorial", "Type and whitespace, like a well-set magazine.",
-        ThemeId.PORCELAIN, AppBackground.THEME_CANVAS, HomeStyle.EDITORIAL_STUDIO, PlayerStyle.TYPOGRAPHY_FIRST, LibraryAppearance.INDEX, GlassIntensity.STANDARD),
-    CINEMA("cinema", "Cinema", "Artwork large and edge to edge, in warm espresso tones.",
-        ThemeId.ESPRESSO, AppBackground.ARTWORK_ADAPTIVE, HomeStyle.SPOTLIGHT, PlayerStyle.FULL_BLEED, LibraryAppearance.POSTER_WALL, GlassIntensity.REDUCED),
-    STUDIO("studio", "Studio", "Precise and technical, for listening closely.",
-        ThemeId.CARBON, AppBackground.LIQUID_METAL, HomeStyle.MODULAR_BENTO, PlayerStyle.HIFI_STUDIO, LibraryAppearance.STANDARD, GlassIntensity.STANDARD),
+        ThemeId.PORCELAIN, AppBackground.THEME_CANVAS, HomeStyle.EDITORIAL_STUDIO, PlayerStyle.TYPOGRAPHY_FIRST, LibraryAppearance.STANDARD, GlassIntensity.STANDARD),
     LIQUID("liquid", "Liquid", "Glass surfaces on still midnight satin.",
-        ThemeId.MIDNIGHT_INK, AppBackground.SILK, HomeStyle.COVERFLOW, PlayerStyle.GLASS, LibraryAppearance.LIQUID_GLASS, GlassIntensity.RICH),
+        ThemeId.MIDNIGHT_INK, AppBackground.SILK, HomeStyle.COVERFLOW, PlayerStyle.GLASS, LibraryAppearance.STANDARD, GlassIntensity.RICH),
     SOFT("soft", "Soft", "Calm, light and people-first.",
-        ThemeId.SOFT_SAGE, AppBackground.THEME_CANVAS, HomeStyle.ARTIST_FIRST, PlayerStyle.LYRICS_FIRST, LibraryAppearance.MOSAIC_FLOW, GlassIntensity.STANDARD),
+        ThemeId.SOFT_SAGE, AppBackground.THEME_CANVAS, HomeStyle.ARTIST_FIRST, PlayerStyle.LYRICS_FIRST, LibraryAppearance.STANDARD, GlassIntensity.STANDARD),
     AURORA("aurora", "Aurora", "Northern-light colours in liquid pools, covers on a glass stage.",
-        ThemeId.AURORA_FLOW, AppBackground.LIQUID, HomeStyle.COVERFLOW, PlayerStyle.GLASS, LibraryAppearance.AURORA_GLASS, GlassIntensity.RICH),
+        ThemeId.AURORA_FLOW, AppBackground.LIQUID, HomeStyle.COVERFLOW, PlayerStyle.GLASS, LibraryAppearance.STANDARD, GlassIntensity.RICH),
     BLUSH("blush", "Blush", "Warm peach and rose, soft keys and gentle light.",
-        ThemeId.ROSE_QUARTZ, AppBackground.SOFT_BLUSH, HomeStyle.MONTHLY_PULSE, PlayerStyle.SOFT_TOUCH, LibraryAppearance.MOSAIC_FLOW, GlassIntensity.STANDARD),
+        ThemeId.ROSE_QUARTZ, AppBackground.SOFT_BLUSH, HomeStyle.MONTHLY_PULSE, PlayerStyle.SOFT_TOUCH, LibraryAppearance.STANDARD, GlassIntensity.STANDARD),
     LAVENDER("lavender", "Lavender", "Lilac calm with a turning record.",
-        ThemeId.AMETHYST, AppBackground.SOFT_LAVENDER, HomeStyle.MONTHLY_PULSE, PlayerStyle.VINYL, LibraryAppearance.AURORA_GLASS, GlassIntensity.STANDARD),
+        ThemeId.AMETHYST, AppBackground.SOFT_LAVENDER, HomeStyle.MONTHLY_PULSE, PlayerStyle.VINYL, LibraryAppearance.STANDARD, GlassIntensity.STANDARD),
     COAST("coast", "Coast", "Pale sky and sea, tall covers like posters.",
-        ThemeId.OCEAN, AppBackground.SOFT_SKY, HomeStyle.DAYLIGHT, PlayerStyle.PORTRAIT_CINEMA, LibraryAppearance.POSTER_WALL, GlassIntensity.STANDARD),
+        ThemeId.OCEAN, AppBackground.SOFT_SKY, HomeStyle.DAYLIGHT, PlayerStyle.PORTRAIT_CINEMA, LibraryAppearance.STANDARD, GlassIntensity.STANDARD),
     NORDIC("nordic", "Nordic", "Cool mint and clean lines, everything close at hand.",
-        ThemeId.NORDIC, AppBackground.SOFT_MINT, HomeStyle.COMPACT_DAILY, PlayerStyle.QUEUE_FOCUS, LibraryAppearance.INDEX, GlassIntensity.REDUCED),
+        ThemeId.NORDIC, AppBackground.SOFT_MINT, HomeStyle.COMPACT_DAILY, PlayerStyle.QUEUE_FOCUS, LibraryAppearance.STANDARD, GlassIntensity.REDUCED),
     CHROME("chrome", "Chrome", "Polished steel and glass, covers in orbit.",
-        ThemeId.TITANIUM, AppBackground.LIQUID_METAL, HomeStyle.COVERFLOW, PlayerStyle.ORBIT_GLASS, LibraryAppearance.LIQUID_GLASS, GlassIntensity.RICH),
+        ThemeId.TITANIUM, AppBackground.LIQUID_METAL, HomeStyle.COVERFLOW, PlayerStyle.ORBIT_GLASS, LibraryAppearance.STANDARD, GlassIntensity.RICH),
     STAGE("stage", "Stage", "Deep crimson and the cover's own colours, like a concert hall.",
-        ThemeId.CRIMSON, AppBackground.ARTWORK_ADAPTIVE, HomeStyle.EDITORIAL_STUDIO, PlayerStyle.PORTRAIT_CINEMA, LibraryAppearance.POSTER_WALL, GlassIntensity.REDUCED),
+        ThemeId.CRIMSON, AppBackground.ARTWORK_ADAPTIVE, HomeStyle.EDITORIAL_STUDIO, PlayerStyle.PORTRAIT_CINEMA, LibraryAppearance.STANDARD, GlassIntensity.REDUCED),
     MONTHLY_PULSE("monthlyPulse", "Monthly Pulse", "Your month up front in a deep red light, the cover edge to edge in the player.",
-        ThemeId.DARK, AppBackground.THEME_CANVAS, HomeStyle.MONTHLY_PULSE, PlayerStyle.FULL_BLEED, LibraryAppearance.POSTER_WALL, GlassIntensity.STANDARD),
+        ThemeId.DARK, AppBackground.CRIMSON_GLOW, HomeStyle.MONTHLY_PULSE, PlayerStyle.FULL_BLEED, LibraryAppearance.STANDARD, GlassIntensity.STANDARD),
+    REEL("reel", "Reel", "A tall hero that wipes from one Top Pick to the next, on dark, with the cover edge to edge in the player.",
+        ThemeId.DARK, AppBackground.THEME_CANVAS, HomeStyle.REEL, PlayerStyle.FULL_BLEED, LibraryAppearance.STANDARD, GlassIntensity.STANDARD),
+    DAILY_FEED("dailyFeed", "Daily Feed", "Tiles, songs in columns, wide videos and large mixes, on dark with a soft-touch player.",
+        ThemeId.DARK, AppBackground.THEME_CANVAS, HomeStyle.DAILY_FEED, PlayerStyle.SOFT_TOUCH, LibraryAppearance.STANDARD, GlassIntensity.STANDARD),
     DAYLIGHT("daylight", "Daylight", "The sky of this hour behind your music, with soft rounded controls.",
-        ThemeId.ADAPTIVE, AppBackground.THEME_CANVAS, HomeStyle.DAYLIGHT, PlayerStyle.SOFT_TOUCH, LibraryAppearance.MOSAIC_FLOW, GlassIntensity.STANDARD),
+        ThemeId.ADAPTIVE, AppBackground.THEME_CANVAS, HomeStyle.DAYLIGHT, PlayerStyle.SOFT_TOUCH, LibraryAppearance.STANDARD, GlassIntensity.STANDARD),
     DOT_PACK("dotPack", "Dot Matrix", "Home, player, mini player, Library, theme and backdrop of Dot Matrix.",
-        ThemeId.DOT_DARK, AppBackground.DOT_FIELD, HomeStyle.DOT_WIDGETS, PlayerStyle.DOT_TURNTABLE, LibraryAppearance.DOT_INDEX, GlassIntensity.REDUCED),
+        ThemeId.DOT_DARK, AppBackground.DOT_FIELD, HomeStyle.DOT_WIDGETS, PlayerStyle.DOT_TURNTABLE, LibraryAppearance.STANDARD, GlassIntensity.REDUCED),
     BRUTAL_PACK("brutalPack", "Neo Brutalism", "Home, player, mini player, Library, theme and backdrop of Neo Brutalism.",
-        ThemeId.BRUTAL_BANANA, AppBackground.GRID_PAPER, HomeStyle.BRUTAL_POSTER, PlayerStyle.BRUTAL_SLAB, LibraryAppearance.CARD_STACKS, GlassIntensity.REDUCED);
+        ThemeId.BRUTAL_BANANA, AppBackground.GRID_PAPER, HomeStyle.BRUTAL_POSTER, PlayerStyle.BRUTAL_SLAB, LibraryAppearance.STANDARD, GlassIntensity.REDUCED);
 
     companion object {
         val recommended = ESSENTIAL

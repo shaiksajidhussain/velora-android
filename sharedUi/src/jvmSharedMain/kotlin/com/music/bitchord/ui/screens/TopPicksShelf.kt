@@ -280,11 +280,13 @@ internal fun cardText(pick: TopPick, listenerName: String?): CardText {
             title = pick.title,
             subtitle = pick.subtitle,
         )
+        TopPickKind.SONG_RECAP -> CardText(eyebrow = pick.title, title = pick.subtitle.substringBefore(" · "), subtitle = artist)
         TopPickKind.DISCOVERY_STATION -> CardText(
-            eyebrow = stringResource(Res.string.top_pick_made_for_you),
+            eyebrow = pick.title.ifBlank { stringResource(Res.string.top_pick_made_for_you) },
             title = stringResource(Res.string.top_pick_discovery_station),
             subtitle = "",
         )
+        TopPickKind.REPLAY -> CardText(eyebrow = "Replay", title = pick.title, subtitle = "")
     }
 }
 
@@ -407,15 +409,22 @@ private fun TopPickCard(
     }
 }
 
+/** The year the rewrap is for: this one. */
+internal fun rewrapYear(): String = java.time.LocalDate.now().year.toString().takeLast(2)
+
 /** The card's picture, by kind: drawn stations and moods, an artist collage, a release or a photo. */
 @Composable
 internal fun TopPickArt(pick: TopPick) {
     when (pick.kind) {
-        TopPickKind.PERSONAL_STATION -> PersonalStationArt(Modifier.fillMaxSize())
-        TopPickKind.DISCOVERY_STATION -> DiscoveryStationArt(Modifier.fillMaxSize())
+        TopPickKind.SONG_RECAP -> ReleaseArt(pick.images.firstOrNull(), Modifier.fillMaxSize())
+        TopPickKind.REPLAY -> RewrapCardArt(pick.images, rewrapYear(), pick.title, Modifier.fillMaxSize())
+        TopPickKind.PERSONAL_STATION ->
+            if (pick.hasCollage) CoverCollage(pick.images, Modifier.fillMaxSize()) else PersonalStationArt(Modifier.fillMaxSize())
+        TopPickKind.DISCOVERY_STATION ->
+            if (pick.hasCollage) CoverCollage(pick.images, Modifier.fillMaxSize()) else DiscoveryStationArt(Modifier.fillMaxSize())
         TopPickKind.MOOD -> {
             val mood = pick.mood ?: TopPickMood.FEEL_GOOD
-            MoodArt(mood, mood.style(), Modifier.fillMaxSize())
+            MoodGlassCard(stringResource(mood.titleRes()), stringResource(mood.lineRes()), mood.prismPair(), Modifier.fillMaxSize())
         }
         TopPickKind.ARTIST_AND_SIMILAR ->
             ArtistCollageArt(pick.images, collagePalette(pick.artistName.orEmpty()), Modifier.fillMaxSize())

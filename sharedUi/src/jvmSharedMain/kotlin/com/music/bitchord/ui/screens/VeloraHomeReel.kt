@@ -122,7 +122,9 @@ internal fun ReelHero(
         }
         return
     }
-    val pager = rememberPagerState(initialPage = REEL_START) { REEL_PAGES }
+    // Starts on a random card each visit (as on iOS). REEL_START divides evenly by any count up to 7.
+    val startPage = remember(cards.size) { REEL_START + kotlin.random.Random.nextInt(cards.size.coerceAtLeast(1)) }
+    val pager = rememberPagerState(initialPage = startPage) { REEL_PAGES }
     val dragged by pager.interactionSource.collectIsDraggedAsState()
     // A swipe bows the wipe's edge; the automatic turn keeps it straight.
     val bow by animateFloatAsState(if (dragged) 1f else 0f, com.music.bitchord.ui.velora.VeloraMotion.ease(), label = "reelBow")
@@ -196,7 +198,12 @@ internal fun ReelHero(
                 // Dark at the head for the wordmark, and into the page's own colour at the foot, so the
                 // shelves start inside the picture.
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.45f), 0.28f to Color.Transparent)))
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.52f to Color.Transparent, 0.82f to canvas.copy(alpha = 0.78f), 1f to canvas)))
+                // An eased fade to the page colour in 24 steps from 42% down (a straight ramp shows a hard line).
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(*Array(25) { i ->
+                    val t = i / 24f
+                    val eased = t * t * (3f - 2f * t)
+                    (0.42f + 0.58f * t) to canvas.copy(alpha = eased)
+                })))
                 Column(
                     Modifier.align(Alignment.BottomStart).padding(start = 22.dp, end = 22.dp, bottom = 26.dp)
                         .graphicsLayer { reelSettle(pager.currentPage + pager.currentPageOffsetFraction, page, 1f) },
